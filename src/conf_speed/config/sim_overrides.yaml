@@ -1,1 +1,1 @@
-scan_topic: "/scan_raw"
+scan_topic: "/sim/scan_full"

@@ -171,6 +171,26 @@ Melodic용 `ros-melodic-foxglove-bridge` 바이너리 패키지(0.6.3)가 amd64/
 브리지 포트는 보안상 `127.0.0.1`에만 바인딩되어 있습니다. 같은 노트북의 브라우저에서만
 접속할 수 있고, 외부에서는 접속되지 않습니다.
 
+### 브리지가 의심될 때
+
+브라우저에서 아무것도 안 보이면 브리지부터 확인합니다. 브라우저 없이 웹소켓 접속과
+메시지 수신만 점검하는 스크립트가 들어 있습니다. Python 2와 3 모두에서 돌아가고
+외부 라이브러리가 필요 없습니다.
+
+```bash
+# 컨테이너 안에서 (Melodic의 python2)
+python2 tools/ws_check.py /scan
+
+# 또는 노트북에서 (python3)
+python3 tools/ws_check.py /scan 127.0.0.1 8765
+
+# 실차의 Jetson 브리지를 점검할 때
+python3 tools/ws_check.py /scan <Jetson_IP> 8765
+```
+
+`PASS` 가 나오면 브리지와 토픽은 정상이고, 문제는 브라우저 쪽(주소 오타, 레이아웃)
+입니다. 인자는 `[토픽] [호스트] [포트] [측정초]` 순서이고 전부 생략 가능합니다.
+
 ### 데스크톱 앱 (선택)
 
 Foxglove 또는 Lichtblick 데스크톱 앱을 설치했다면 같은 방식으로
@@ -234,17 +254,21 @@ rviz -d /opt/sim_ws/src/f1tenth_simulator/launch/simulator.rviz
 
 그래서 이렇게 분리했습니다.
 
-1. 시뮬레이터는 스캔을 `/scan_raw` 로 내보냅니다
+1. 시뮬레이터는 스캔을 `/sim/scan_full` 로 내보냅니다
    (`src/conf_speed/config/sim_overrides.yaml` 의 `scan_topic`)
-2. `topic_tools/throttle` 노드가 `/scan_raw` 를 40Hz로 줄여 `/scan` 으로 다시 냅니다
+2. `topic_tools/throttle` 노드가 `/sim/scan_full` 을 40Hz로 줄여 `/scan` 으로 다시 냅니다
    (`sim.launch` 의 `scan_rate` 인자, 기본값 40)
 
 물리 업데이트 주기(`update_pose_rate: 0.001`)는 건드리지 않았습니다.
 
 | 토픽 | 주기 | 용도 |
 | --- | --- | --- |
-| `/scan_raw` | 1000Hz | 시뮬레이터 원본 |
+| `/sim/scan_full` | 1000Hz | 시뮬레이터 원본. 시뮬레이터에만 존재합니다 |
 | `/scan` | 40Hz | **우리 노드가 쓰는 토픽. 실차와 동일** |
+
+> **`/scan_raw` 는 비워 둡니다.** 나중에 masking 노드에서 "masking 되지 않은 원본
+> scan(안전 지표용)" 이라는 뜻으로 쓸 이름이라서, 시뮬레이터 원본에는 쓰지 않고
+> `/sim/scan_full` 을 씁니다.
 
 주기를 바꿔보고 싶으면:
 
@@ -392,12 +416,14 @@ f1tenth_ws/
 │   ├── debs/arm64/             # 브리지 .deb (오프라인 설치용, 커밋됨)
 │   ├── fetch_bridge_debs.sh    # .deb 다시 받기 (인터넷 있는 곳에서)
 │   └── install_bridge.sh       # Jetson에서 오프라인 설치
+├── tools/
+│   └── ws_check.py             # 브리지 웹소켓 점검 스크립트 (Python 2/3)
 ├── src/
 │   └── conf_speed/
 │       ├── CMakeLists.txt
 │       ├── package.xml
 │       ├── config/
-│       │   └── sim_overrides.yaml   # scan_topic -> /scan_raw
+│       │   └── sim_overrides.yaml   # scan_topic -> /sim/scan_full
 │       ├── launch/
 │       │   └── sim.launch           # 시뮬레이터(RViz 없음) + 브리지
 │       └── scripts/                 # 우리 노드 (.py, Python 2)
@@ -462,26 +488,29 @@ Ubuntu 22.04 / Docker 29.1.3 / Docker Compose 2.40.3 (amd64) 에서 확인했습
 - 컨테이너 안 `catkin_make` 성공, 컨테이너의 `ubuntu`(1000) 와 호스트 사용자 파일
   소유권이 일치
 - `roslaunch conf_speed sim.launch` 실행 후 `/scan`, `/odom`, `/drive` 확인
-- `rostopic hz /scan` → **39.3Hz** (목표 40Hz), `rostopic hz /scan_raw` → 999.9Hz
-- 웹소켓 테스트 클라이언트로 `ws://127.0.0.1:8765` 접속 확인
+- `rostopic hz /scan` → **39.2Hz** (목표 40Hz), `rostopic hz /sim/scan_full` → 1000.1Hz,
+  `/scan_raw` 는 존재하지 않음(의도대로 비어 있음)
+- `tools/ws_check.py` 로 `ws://127.0.0.1:8765` 접속 확인 (컨테이너의 Python 2.7.17과
+  노트북의 Python 3 양쪽에서 실행)
   - 핸드셰이크 `101 Switching Protocols`, 서브프로토콜 `foxglove.websocket.v1`
   - `/scan` 이 `sensor_msgs/LaserScan` 으로 advertise됨
-  - 4초간 메시지 152건 수신 (약 38Hz), 평균 페이로드 8697바이트
+  - 4초간 메시지 153건 수신 (약 38Hz), 평균 페이로드 8697바이트
   - `/odom` 도 `nav_msgs/Odometry` 로 수신 확인
 - http://localhost:8080 응답 200, Lichtblick 페이지 확인
-- Jetson 오프라인 브리지 설치: 네트워크를 끊은(`--network none`) 스톡 Melodic
-  컨테이너에서 `install_bridge.sh` 로 설치 성공, `foxglove_bridge` 노드 기동 및
-  8765 포트 리스닝 확인
+- Jetson 오프라인 브리지 설치: **실제 arm64**(`--platform linux/arm64`, QEMU)
+  스톡 Melodic 컨테이너에서 네트워크를 끊고(`--network none`) `install_bridge.sh` 로
+  설치 성공. `uname -m` = `aarch64`, `dpkg --print-architecture` = `arm64` 확인,
+  `foxglove_bridge` / `foxglove_nodelet_manager` 노드 기동 및 8765 포트 리스닝 확인
 - `.github/workflows/docker.yml`, `docker-compose.yml`, `docker-compose.x11.yml`,
   `devcontainer.json`, `layout.json`, `sim.launch` 문법 확인
 
 ### 아직 직접 확인하지 못한 것
 
-- **Lichtblick 화면에서 레이아웃을 불러오는 것**: 이 환경에 브라우저 자동화가 없어
+- **Lichtblick 화면에서 레이아웃을 불러오는 것**: 검증 환경에 브라우저 자동화가 없어
   클릭 과정을 대신 해 보지 못했습니다. `layout.json` 이 쓰는 패널 타입(`3D`, `Plot`)과
-  스키마 키가 Lichtblick 1.30.0 번들에 실제로 들어 있는 것까지는 확인했습니다.
+  스키마 키가 Lichtblick 1.30.0 번들에 실제로 들어 있는 것, 그리고 브리지에서
+  `/scan`, `/odom` 이 정상적으로 나가는 것까지는 확인했습니다.
   처음 쓸 때 위 "4. 시각화" 순서대로 한 번 확인해 주세요.
-- **arm64 실제 실행**: 이 노트북에 arm64 에뮬레이션(binfmt)이 등록되어 있지 않아
-  arm64 컨테이너를 돌려보지 못했습니다. 이미지와 패키지가 arm64로 존재하는 것은
-  manifest와 패키지 색인으로 확인했습니다. GitHub Actions에서 arm64 빌드가
-  성공하는지는 첫 푸시 때 확인해야 합니다.
+- **GitHub Actions의 arm64 빌드**: arm64 실행 자체는 위와 같이 확인했지만,
+  Actions 러너에서 멀티 아키텍처 빌드가 끝까지 성공하는지는 첫 푸시 때 확인해야
+  합니다. QEMU로 arm64를 빌드하면 시뮬레이터 컴파일이 느려서 시간이 오래 걸립니다.

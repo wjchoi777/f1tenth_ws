@@ -15,7 +15,7 @@
   </node>
 
   <node pkg="topic_tools" name="scan_throttle" type="throttle"
-        args="messages /scan_raw $(arg scan_rate) /scan"/>
+        args="messages /sim/scan_full $(arg scan_rate) /scan"/>
 
   <node pkg="f1tenth_simulator" name="mux_controller" type="mux" output="screen">
     <rosparam command="load" file="$(find f1tenth_simulator)/params.yaml"/>

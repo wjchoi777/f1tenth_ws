@@ -1,0 +1,9 @@
+:8080 {
+	root * /src
+	@bare {
+		path /
+		not query ds=*
+	}
+	redir @bare /?ds=foxglove-websocket&ds.url=ws://localhost:8765
+	file_server
+}

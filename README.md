@@ -25,7 +25,28 @@ GUI 없는(headless) ROS Melodic 컨테이너 안에서 시뮬레이터와 우�
 
 GUI는 컨테이너에 없습니다. 시각화는 브라우저로만 합니다.
 
-## 1. OS별 사전 준비
+## 1. 사전 준비
+
+### 브라우저 (공통)
+
+**Chrome 또는 Chromium 계열 브라우저를 쓰세요.** Edge, Brave도 Chromium 계열이라
+괜찮습니다. Lichtblick이 Chrome 76 이상을 요구합니다.
+
+| 브라우저 | 상태 |
+| --- | --- |
+| Chrome / Chromium / Edge / Brave | 권장. 모든 기능 동작 |
+| Firefox | 보기와 브리지 연결은 되지만 **일부 기능이 안 됩니다** |
+| Safari | 검증하지 않았습니다. 권장하지 않습니다 |
+
+Firefox에서는 `Layouts` > `Import from file...` 이 동작하지 않습니다
+(`TypeError: window.showOpenFilePicker is not a function`). 레이아웃 파일을
+내보내기/불러오기 하거나 확장 기능을 쓸 때 문제가 생깁니다.
+
+**다만 기본 레이아웃은 이미지에 내장해 두었으므로 Import를 누를 필요가 없습니다.**
+Firefox에서도 접속하면 바로 우리 레이아웃이 뜨고 브리지에 연결됩니다.
+그래도 레이아웃을 직접 수정하고 파일로 주고받으려면 Chromium 계열이 필요합니다.
+
+## 2. OS별 사전 준비
 
 ### Ubuntu
 
@@ -94,7 +115,7 @@ GUI는 컨테이너에 없습니다. 시각화는 브라우저로만 합니다.
 
    VSCode도 WSL 터미널에서 `code ~/f1tenth_ws`로 여세요.
 
-## 2. GHCR 로그인
+## 3. GHCR 로그인
 
 이 저장소가 private이면 GHCR에 올라간 이미지도 private입니다. 이미지를 pull하려면
 `read:packages` 권한이 있는 Personal Access Token(PAT)으로 로그인해야 합니다.
@@ -112,14 +133,14 @@ GUI는 컨테이너에 없습니다. 시각화는 브라우저로만 합니다.
 로그인 정보는 한 번만 넣으면 `~/.docker/config.json`에 저장됩니다.
 Fine-grained token을 쓰는 경우에는 해당 패키지에 대한 "Packages: Read" 권한을 주세요.
 
-## 3. 실행 순서
+## 4. 실행 순서
 
 ```bash
 # 1. 받기 (Windows는 WSL 안에서)
 git clone <저장소 주소> ~/f1tenth_ws
 cd ~/f1tenth_ws
 
-# 2. GHCR 로그인 (위 2번 참고)
+# 2. GHCR 로그인 (위 3번 참고)
 echo $CR_PAT | docker login ghcr.io -u <내_GitHub_아이디> --password-stdin
 
 # 3. VSCode로 열기
@@ -139,7 +160,8 @@ code .
    roslaunch conf_speed sim.launch
    ```
 
-6. 브라우저에서 http://localhost:8080 을 열고 아래 "4. 시각화"대로 연결합니다.
+6. 브라우저에서 **http://localhost:8080** 을 엽니다. 그게 끝입니다.
+   웹소켓 연결과 레이아웃이 자동으로 적용됩니다.
 
 VSCode를 안 쓰고 터미널만 쓰려면:
 
@@ -148,13 +170,15 @@ docker compose up -d
 docker compose exec ros bash
 ```
 
-## 4. 시각화
+## 5. 시각화
 
-1. 브라우저에서 **http://localhost:8080** 접속 (Lichtblick 웹 버전)
-2. **Open connection** > **Foxglove WebSocket** 선택
-3. 주소에 **`ws://localhost:8765`** 입력 후 연결
-4. 왼쪽 위 레이아웃 메뉴 > **Import from file...** 에서 이 저장소의
-   **`foxglove/layout.json`** 을 불러옵니다
+**브라우저에서 http://localhost:8080 만 열면 됩니다.** 클릭할 것이 없습니다.
+
+- 주소창에 `localhost:8080` 만 쳐도 자동으로
+  `?ds=foxglove-websocket&ds.url=ws://localhost:8765` 가 붙어서 브리지에 연결됩니다
+  (`viz/Caddyfile` 의 리다이렉트)
+- `foxglove/layout.json` 이 Lichtblick의 **기본 레이아웃으로 내장**되어 있어서
+  `Import from file...` 을 누를 필요가 없습니다. 이 방식은 Firefox에서도 동작합니다
 
 레이아웃에는 두 개의 패널이 들어 있습니다.
 
@@ -162,6 +186,21 @@ docker compose exec ros bash
 | --- | --- |
 | 3D | `/map`, `/scan`, TF(`map`/`base_link`/`laser`), `/odom` |
 | Plot | `/odom.twist.twist.linear.x` (선속도) |
+
+### 레이아웃을 고치고 팀에 반영하기
+
+화면에서 패널을 고친 뒤 팀 전체에 반영하려면, Lichtblick에서 레이아웃을 파일로
+내보내 `foxglove/layout.json` 을 덮어쓰고 PR을 올리면 됩니다. 내보내기는
+Chromium 계열 브라우저에서만 됩니다 (위 "브라우저" 항목 참고).
+
+`viz` 컨테이너는 `foxglove/layout.json` 을 그대로 읽으므로, 파일을 바꾼 뒤
+`docker compose up -d viz` 로 다시 띄우면 적용됩니다.
+
+이미 Lichtblick을 쓰면서 "Default" 레이아웃을 고쳐 둔 사람은 브라우저에 저장된
+레이아웃이 남아 있어 새 기본 레이아웃이 바로 보이지 않을 수 있습니다. 그 경우
+`Layouts` 에서 기존 "Default" 를 지우고 새로 고치세요.
+
+### 브리지
 
 `sim.launch`가 띄우는 브리지는 `foxglove_bridge`이고 포트는 **8765**입니다.
 Melodic용 `ros-melodic-foxglove-bridge` 바이너리 패키지(0.6.3)가 amd64/arm64 둘 다
@@ -197,7 +236,7 @@ Foxglove 또는 Lichtblick 데스크톱 앱을 설치했다면 같은 방식으�
 `ws://localhost:8765` 에 연결하고 같은 `foxglove/layout.json` 을 불러오면 됩니다.
 브라우저만으로 충분하므로 설치는 필수가 아닙니다.
 
-## 5. 이미지 갱신과 로컬 빌드
+## 6. 이미지 갱신과 로컬 빌드
 
 평소에는 **pull만** 합니다. `docker/` 폴더가 main에 push되면 GitHub Actions가
 멀티 아키텍처(amd64/arm64)로 빌드해서 GHCR에 올립니다.
@@ -226,7 +265,7 @@ docker compose up -d --build
 `amd64 arm64 armhf i386` 를 제공합니다. 따라서 Apple Silicon 맥에서도 에뮬레이션 없이
 네이티브로 돌아가고, `platform:` 고정이나 Rosetta 설정이 필요하지 않습니다.
 
-## 6. 리눅스 선택 사항: RViz를 X11로 띄우기
+## 7. 리눅스 선택 사항: RViz를 X11로 띄우기
 
 리눅스 호스트에서는 컨테이너의 RViz를 호스트 화면에 직접 띄울 수 있습니다.
 rviz는 이미지에 그대로 들어 있습니다.
@@ -242,7 +281,7 @@ rviz -d /opt/sim_ws/src/f1tenth_simulator/launch/simulator.rviz
 끝났으면 `xhost -local:docker` 로 되돌리세요.
 맥과 윈도우에서는 동작하지 않습니다. 그쪽은 브라우저 시각화를 쓰세요.
 
-## 7. scan 발행 주기를 40Hz로 맞춘 이유와 방법
+## 8. scan 발행 주기를 40Hz로 맞춘 이유와 방법
 
 실차의 Hokuyo UST-10LX는 40Hz로 스캔을 냅니다. 시뮬레이터 기본값은 1000Hz라서
 알고리즘이 실차보다 25배 많은 스캔을 받게 되고, 주기에 의존하는 코드가 실차에서
@@ -292,7 +331,7 @@ rostopic pub -1 /key std_msgs/String "r"   # 랜덤 주행 모드
 rostopic pub -1 /key std_msgs/String "b"   # 비상 제동
 ```
 
-## 8. 협업 규칙
+## 9. 협업 규칙
 
 - **`main` 에 직접 push 금지.** 기능별 브랜치를 만들고 PR로 머지합니다.
 
@@ -310,7 +349,7 @@ rostopic pub -1 /key std_msgs/String "b"   # 비상 제동
 - `docker/` 폴더를 고치면 이미지가 다시 빌드되어 모두에게 영향이 갑니다.
   반드시 PR로 올리고 로컬 빌드로 확인한 뒤 머지하세요.
 
-## 9. 네트워크
+## 10. 네트워크
 
 **개발 중에는 네트워크 설정이 필요 없습니다.** ROS, 브리지, 브라우저가 모두 같은
 노트북 안(localhost)에서 돌아가므로 학교 와이파이로 충분하고, 와이파이가 끊겨도
@@ -332,7 +371,7 @@ rostopic pub -1 /key std_msgs/String "b"   # 비상 제동
 차를 멈출 수 있어야 합니다. 비상정지는 차량의 물리 수단(수신기 연동 킬스위치,
 전원 차단)으로 처리하고, 네트워크 기반 정지 명령은 보조 수단으로만 씁니다.
 
-## 10. Jetson Nano(실차)로 옮기기
+## 11. Jetson Nano(실차)로 옮기기
 
 Jetson에는 이 Docker 환경을 올리지 않습니다. Jetson은 이미 Ubuntu 18.04 + ROS
 Melodic + Python 2 라서 패키지만 복사해서 다시 빌드하면 됩니다.
@@ -341,7 +380,7 @@ Melodic + Python 2 라서 패키지만 복사해서 다시 빌드하면 됩니�
 arm64 `.deb` 파일을 이 저장소 `jetson/debs/arm64/` 에 **미리 받아서 커밋해 두었습니다.**
 (합쳐서 1MB 정도입니다. Melodic은 EOL이라 저장소가 내려가도 쓸 수 있게 받아둔 것입니다)
 
-### 10.1 USB로 복사할 것
+### 11.1 USB로 복사할 것
 
 ```
 src/conf_speed/     # 우리 패키지
@@ -351,7 +390,7 @@ jetson/             # 브리지 .deb + 설치 스크립트
 `build/`, `devel/` 은 복사하지 않습니다. 아키텍처(x86_64 / aarch64)가 달라서
 그대로 쓸 수 없고, Jetson에서 다시 빌드해야 합니다.
 
-### 10.2 Jetson에서 브리지 설치 (인터넷 없이)
+### 11.2 Jetson에서 브리지 설치 (인터넷 없이)
 
 ```bash
 cd /media/<USB경로>/jetson
@@ -368,7 +407,7 @@ cd /media/<USB경로>/jetson
 ARCH=arm64 ./jetson/fetch_bridge_debs.sh
 ```
 
-### 10.3 Jetson에서 우리 패키지 빌드
+### 11.3 Jetson에서 우리 패키지 빌드
 
 ```bash
 cp -r /media/<USB경로>/conf_speed ~/catkin_ws/src/
@@ -377,7 +416,7 @@ catkin_make
 source devel/setup.bash
 ```
 
-### 10.4 실차 모니터링
+### 11.4 실차 모니터링
 
 Jetson에서 브리지를 띄웁니다.
 
@@ -391,14 +430,21 @@ roslaunch foxglove_bridge foxglove_bridge.launch port:=8765
 docker compose up -d viz
 ```
 
-브라우저에서 http://localhost:8080 접속 후 `ws://<Jetson_IP>:8765` 로 연결하고
-같은 `foxglove/layout.json` 을 불러오면, 시뮬레이터에서 보던 것과 같은 화면으로
-실차를 모니터링할 수 있습니다.
+노트북 브라우저에서 아래 주소로 접속하면 레이아웃은 그대로 쓰면서 Jetson에
+연결됩니다. (기본 리다이렉트는 `localhost:8765` 를 가리키므로 실차에서는 주소를
+직접 넣어야 합니다)
+
+```
+http://localhost:8080/?ds=foxglove-websocket&ds.url=ws://<Jetson_IP>:8765
+```
+
+시뮬레이터에서 보던 것과 같은 화면으로 실차를 모니터링할 수 있습니다.
+Jetson 주소를 고정해서 쓰고 싶으면 `viz/Caddyfile` 의 리다이렉트 주소를 바꾸세요.
 
 실차에서는 `/scan` 이 Hokuyo에서 직접 40Hz로 나오므로 throttle 노드가 필요 없습니다.
 `sim.launch` 는 시뮬레이터 전용입니다.
 
-## 11. 폴더 구조
+## 12. 폴더 구조
 
 ```
 f1tenth_ws/
@@ -411,7 +457,9 @@ f1tenth_ws/
 ├── docker-compose.yml          # ros + viz 서비스
 ├── docker-compose.x11.yml      # 리눅스 RViz용 선택 오버라이드
 ├── foxglove/
-│   └── layout.json             # Lichtblick / Foxglove 레이아웃
+│   └── layout.json             # Lichtblick 기본 레이아웃 (이미지에 주입됨)
+├── viz/
+│   └── Caddyfile               # localhost:8080 -> 웹소켓 자동 연결 리다이렉트
 ├── jetson/
 │   ├── debs/arm64/             # 브리지 .deb (오프라인 설치용, 커밋됨)
 │   ├── fetch_bridge_debs.sh    # .deb 다시 받기 (인터넷 있는 곳에서)
@@ -431,7 +479,7 @@ f1tenth_ws/
 └── README.md
 ```
 
-## 12. 고정한 버전
+## 13. 고정한 버전
 
 | 대상 | 버전 |
 | --- | --- |
@@ -468,7 +516,7 @@ f1tenth_ws/
 `USER_UID`, `USER_GID` 를 자기 값(`id -u`, `id -g`)으로 바꾸고 로컬 빌드하세요.
 맥과 윈도우(Docker Desktop)는 Docker가 알아서 처리하므로 신경쓰지 않아도 됩니다.
 
-## 13. OWNER 바꿀 곳
+## 14. OWNER 바꿀 곳
 
 GHCR 이미지 경로의 `owner` 를 자기 GitHub 아이디(또는 조직 이름)로 바꿔야 합니다.
 Docker는 저장소 이름에 대문자를 허용하지 않으므로 **소문자로** 쓰세요.
@@ -480,7 +528,7 @@ Docker는 저장소 이름에 대문자를 허용하지 않으므로 **소문자
 `.github/workflows/docker.yml` 은 `${{ github.repository_owner }}` 를 소문자로 바꿔
 자동으로 쓰므로 수정할 필요가 없습니다.
 
-## 14. 검증 기록
+## 15. 검증 기록
 
 Ubuntu 22.04 / Docker 29.1.3 / Docker Compose 2.40.3 (amd64) 에서 확인했습니다.
 
@@ -496,7 +544,17 @@ Ubuntu 22.04 / Docker 29.1.3 / Docker Compose 2.40.3 (amd64) 에서 확인했습
   - `/scan` 이 `sensor_msgs/LaserScan` 으로 advertise됨
   - 4초간 메시지 153건 수신 (약 38Hz), 평균 페이로드 8697바이트
   - `/odom` 도 `nav_msgs/Odometry` 로 수신 확인
-- http://localhost:8080 응답 200, Lichtblick 페이지 확인
+- 시각화 (브라우저)
+  - `http://localhost:8080/` → 302로 `?ds=foxglove-websocket&ds.url=ws://localhost:8765`
+    로 리다이렉트, 한 번만 거쳐 200. 파라미터가 있을 때는 리다이렉트 없음(루프 없음)
+  - 서빙되는 `index.html` 안에 `LICHTBLICK_SUITE_DEFAULT_LAYOUT` 으로 우리 레이아웃이
+    주입된 것 확인 (JSON 파싱해서 패널 `3D!f1tenth`/`Plot!speed`, 3D 토픽
+    `/map`,`/odom`,`/scan`, Plot 경로 `/odom.twist.twist.linear.x` 까지 확인)
+  - Lichtblick 1.30.0 번들에서 `layoutUrl` 처리 코드를 확인: 레이아웃을 `File` 객체로
+    직접 만들어 import 함수에 넘기므로 `window.showOpenFilePicker` 를 쓰지 않음
+  - 팀원이 Firefox에서 브리지 연결과 3D TF 표시를 확인. `Import from file...` 은
+    Firefox에서 실패(`window.showOpenFilePicker is not a function`)하지만,
+    기본 레이아웃 내장 방식으로 우회함
 - Jetson 오프라인 브리지 설치: **실제 arm64**(`--platform linux/arm64`, QEMU)
   스톡 Melodic 컨테이너에서 네트워크를 끊고(`--network none`) `install_bridge.sh` 로
   설치 성공. `uname -m` = `aarch64`, `dpkg --print-architecture` = `arm64` 확인,
@@ -506,11 +564,9 @@ Ubuntu 22.04 / Docker 29.1.3 / Docker Compose 2.40.3 (amd64) 에서 확인했습
 
 ### 아직 직접 확인하지 못한 것
 
-- **Lichtblick 화면에서 레이아웃을 불러오는 것**: 검증 환경에 브라우저 자동화가 없어
-  클릭 과정을 대신 해 보지 못했습니다. `layout.json` 이 쓰는 패널 타입(`3D`, `Plot`)과
-  스키마 키가 Lichtblick 1.30.0 번들에 실제로 들어 있는 것, 그리고 브리지에서
-  `/scan`, `/odom` 이 정상적으로 나가는 것까지는 확인했습니다.
-  처음 쓸 때 위 "4. 시각화" 순서대로 한 번 확인해 주세요.
+- **브라우저 화면에 패널이 그려지는 것**: 검증 환경에 브라우저 자동화가 없어, 주입된
+  레이아웃이 실제로 렌더링되는 모습은 직접 보지 못했습니다. HTML에 레이아웃이
+  주입되는 것과 브리지에서 데이터가 나가는 것까지는 위와 같이 확인했습니다.
 - **GitHub Actions의 arm64 빌드**: arm64 실행 자체는 위와 같이 확인했지만,
   Actions 러너에서 멀티 아키텍처 빌드가 끝까지 성공하는지는 첫 푸시 때 확인해야
   합니다. QEMU로 arm64를 빌드하면 시뮬레이터 컴파일이 느려서 시간이 오래 걸립니다.

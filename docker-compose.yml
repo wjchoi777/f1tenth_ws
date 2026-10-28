@@ -23,6 +23,10 @@ services:
   viz:
     image: ghcr.io/lichtblick-suite/lichtblick:1.30.0
     container_name: f1tenth-viz
+    command: caddy run --config /etc/caddy/Caddyfile
+    volumes:
+      - ./viz/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./foxglove/layout.json:/lichtblick/default-layout.json
     ports:
       - "127.0.0.1:8080:8080"
     restart: unless-stopped

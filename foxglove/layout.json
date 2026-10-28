@@ -2,15 +2,28 @@
   "configById": {
     "3D!f1tenth": {
       "cameraState": {
-        "distance": 18,
+        "distance": 30,
         "perspective": false,
         "phi": 0,
-        "target": [0, 0, 0],
-        "targetOffset": [0, 0, 0],
-        "targetOrientation": [0, 0, 0, 1],
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "targetOffset": [
+          0,
+          0,
+          0
+        ],
+        "targetOrientation": [
+          0,
+          0,
+          0,
+          1
+        ],
         "thetaOffset": 0,
         "fovy": 45,
-        "near": 0.1,
+        "near": 0.5,
         "far": 1000
       },
       "followMode": "follow-position",
@@ -22,25 +35,31 @@
         }
       },
       "transforms": {
-        "frame:map": { "visible": true },
-        "frame:base_link": { "visible": true },
-        "frame:laser": { "visible": true }
+        "frame:map": {
+          "visible": true
+        },
+        "frame:base_link": {
+          "visible": true
+        },
+        "frame:laser": {
+          "visible": true
+        }
       },
       "topics": {
         "/map": {
-          "visible": true
+          "visible": true,
+          "colorMode": "custom",
+          "alpha": 0.4
         },
         "/scan": {
           "visible": true,
-          "colorMode": "colormap",
-          "colorMap": "turbo",
-          "colorField": "intensity",
-          "pointSize": 3
+          "colorMode": "flat",
+          "flatColor": "#ff0000",
+          "pointSize": 8
         },
         "/odom": {
           "visible": true,
-          "type": "arrow",
-          "axisScale": 1
+          "type": "arrow"
         }
       },
       "layers": {},

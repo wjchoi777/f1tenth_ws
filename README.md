@@ -187,14 +187,31 @@ docker compose exec ros bash
 | 3D | `/map`, `/scan`, TF(`map`/`base_link`/`laser`), `/odom` |
 | Plot | `/odom.twist.twist.linear.x` (선속도) |
 
+기본 표시 설정은 이렇게 맞춰 두었습니다.
+
+| 항목 | 값 | 이유 |
+| --- | --- | --- |
+| 3D 카메라 | 위에서 내려다보는 직교 시점, `distance: 30` | 직교 모드에서 `distance` 는 **화면 세로 범위(m)** 입니다. 30이면 차 주변 ±15m가 보입니다 |
+| `/scan` | 빨간색(`#ff0000`), `pointSize: 8` | 기본값 1.5는 너무 작아서 점이 안 보입니다 |
+| `/map` | `alpha: 0.4` | 불투명하면 맵이 흰 판처럼 덮여서 scan과 차가 묻힙니다 |
+| 추적 대상 | `base_link` (`follow-position`) | 차가 항상 화면 중앙에 옵니다 |
+
 ### 레이아웃을 고치고 팀에 반영하기
 
 화면에서 패널을 고친 뒤 팀 전체에 반영하려면, Lichtblick에서 레이아웃을 파일로
 내보내 `foxglove/layout.json` 을 덮어쓰고 PR을 올리면 됩니다. 내보내기는
 Chromium 계열 브라우저에서만 됩니다 (위 "브라우저" 항목 참고).
 
-`viz` 컨테이너는 `foxglove/layout.json` 을 그대로 읽으므로, 파일을 바꾼 뒤
-`docker compose up -d viz` 로 다시 띄우면 적용됩니다.
+`viz` 컨테이너는 `foxglove/layout.json` 을 그대로 읽습니다. 파일을 바꾼 뒤에는
+반드시 **컨테이너를 새로 만들어야** 합니다.
+
+```bash
+docker compose up -d --force-recreate viz
+```
+
+`docker compose restart viz` 는 반영되지 않습니다. 레이아웃 주입이 컨테이너를 처음
+띄울 때 `index.html` 의 자리표시자를 치환하는 방식이라, 이미 치환된 컨테이너를
+재시작해도 자리표시자가 없어서 그대로입니다. (실제로 확인했습니다)
 
 이미 Lichtblick을 쓰면서 "Default" 레이아웃을 고쳐 둔 사람은 브라우저에 저장된
 레이아웃이 남아 있어 새 기본 레이아웃이 바로 보이지 않을 수 있습니다. 그 경우
@@ -552,6 +569,12 @@ Ubuntu 22.04 / Docker 29.1.3 / Docker Compose 2.40.3 (amd64) 에서 확인했습
     `/map`,`/odom`,`/scan`, Plot 경로 `/odom.twist.twist.linear.x` 까지 확인)
   - Lichtblick 1.30.0 번들에서 `layoutUrl` 처리 코드를 확인: 레이아웃을 `File` 객체로
     직접 만들어 import 함수에 넘기므로 `window.showOpenFilePicker` 를 쓰지 않음
+  - 레이아웃 기본값(카메라 `distance: 30`, scan 빨강 `pointSize: 8`, map `alpha: 0.4`)이
+    실제로 주입되는 것을 서빙된 HTML에서 다시 파싱해 확인. 설정 키 이름과 단위는
+    번들의 기본값 정의에서 확인함 (직교 카메라 `top = distance/2`, scan 기본
+    `pointSize: 1.5` / `colorMode: "flat"` + `flatColor`, OccupancyGrid `alpha` 기본 1)
+  - `docker compose restart viz` 로는 레이아웃 변경이 반영되지 않고
+    `up -d --force-recreate viz` 가 필요한 것을 실제로 비교 확인
   - 팀원이 Firefox에서 브리지 연결과 3D TF 표시를 확인. `Import from file...` 은
     Firefox에서 실패(`window.showOpenFilePicker is not a function`)하지만,
     기본 레이아웃 내장 방식으로 우회함

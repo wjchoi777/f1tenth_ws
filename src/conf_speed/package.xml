@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<package format="2">
+  <name>conf_speed</name>
+  <version>0.0.1</version>
+  <description>F1TENTH speed control package</description>
+
+  <maintainer email="wonjun0206@gmail.com">f1tenth team</maintainer>
+  <license>MIT</license>
+
+  <buildtool_depend>catkin</buildtool_depend>
+
+  <depend>rospy</depend>
+  <depend>sensor_msgs</depend>
+  <depend>std_msgs</depend>
+  <depend>nav_msgs</depend>
+  <depend>ackermann_msgs</depend>
+</package>

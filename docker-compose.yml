@@ -1,0 +1,13 @@
+services:
+  f1tenth:
+    build:
+      context: ./docker
+      dockerfile: Dockerfile
+    image: f1tenth-melodic:latest
+    container_name: f1tenth-melodic
+    ports:
+      - "6080:80"
+    shm_size: 512m
+    volumes:
+      - .:/home/ubuntu/f1tenth_ws
+    restart: unless-stopped

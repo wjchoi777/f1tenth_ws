@@ -39,6 +39,16 @@ Docker 컨테이너 안에서 ROS Melodic + f1tenth_simulator를 돌립니다.
    docker compose version
    ```
 
+> 이미 Ubuntu 기본 저장소의 `docker.io`를 쓰고 있다면 위 1번을 건너뛰고
+> Ubuntu 쪽 패키지로 Compose만 추가해도 됩니다. 패키지 이름이 다릅니다.
+>
+> ```bash
+> sudo apt-get install -y docker-compose-v2 docker-buildx
+> ```
+>
+> Docker 공식 저장소를 등록하지 않은 상태에서는 `docker-compose-plugin`,
+> `docker-buildx-plugin` 이라는 이름의 패키지가 없습니다.
+
 ### macOS (맥북)
 
 1. Docker Desktop for Mac 설치 (Apple Silicon이면 Apple Chip용 설치 파일)
@@ -227,11 +237,30 @@ f1tenth_ws/
 
 ## 9. 검증 기록
 
-Ubuntu 22.04 / Docker 29.1.3 (amd64)에서 확인했습니다.
+Ubuntu 22.04 / Docker 29.1.3 / Docker Compose 2.40.3 (amd64)에서 확인했습니다.
 
-- 이미지 빌드 성공 (ROS 키 교체 → `apt-get update` → 패키지 설치 → `/opt/sim_ws` 빌드 100%)
-- 컨테이너 안 `~/f1tenth_ws`에서 `catkin_make` 성공
-- `roslaunch f1tenth_simulator simulator.launch` 실행 후 `rostopic list`에
-  `/scan`, `/odom`, `/drive` 확인
+- `docker compose up -d --build` 성공 (BuildKit으로 전체 재빌드)
+  - ROS 키 교체 후 `apt-get update`에 `EXPKEYSIG` / `NO_PUBKEY` 경고 없음
+  - `/opt/sim_ws` catkin_make 100% 완료
+  - 컨테이너 `f1tenth-melodic` 기동, `0.0.0.0:6080->80/tcp`
+- 컨테이너 안 `~/f1tenth_ws`에서 `catkin_make` 성공, `rospack find conf_speed`가
+  `/home/ubuntu/f1tenth_ws/src/conf_speed`로 잡힘
+- `roslaunch f1tenth_simulator simulator.launch` 실행 후 토픽 확인
+
+  | 토픽 | 타입 |
+  | --- | --- |
+  | `/scan` | `sensor_msgs/LaserScan` |
+  | `/odom` | `nav_msgs/Odometry` |
+  | `/drive` | `ackermann_msgs/AckermannDriveStamped` |
+
 - `/scan`, `/odom` 모두 약 1000Hz로 발행 (시뮬레이터 기본 `update_pose_rate: 0.001`)
 - http://localhost:6080 noVNC 응답 200
+
+### 알려진 로그 메시지
+
+조이스틱을 연결하지 않으면 시뮬레이터 로그에 아래 에러가 1초마다 반복됩니다.
+동작에는 문제가 없고, 키보드(`k`) 조작이나 토픽 발행은 정상입니다.
+
+```
+[ERROR] Couldn't open joystick /dev/input/js0. Will retry every second.
+```

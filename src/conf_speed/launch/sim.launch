@@ -1,0 +1,35 @@
+<?xml version="1.0"?>
+<launch>
+  <arg name="map" default="$(find f1tenth_simulator)/maps/levine.yaml"/>
+  <arg name="scan_rate" default="40"/>
+  <arg name="bridge_port" default="8765"/>
+  <arg name="bridge" default="true"/>
+
+  <node pkg="map_server" name="map_server" type="map_server" args="$(arg map)"/>
+
+  <include file="$(find f1tenth_simulator)/launch/racecar_model.launch"/>
+
+  <node pkg="f1tenth_simulator" name="f1tenth_simulator" type="simulator" output="screen">
+    <rosparam command="load" file="$(find f1tenth_simulator)/params.yaml"/>
+    <rosparam command="load" file="$(find conf_speed)/config/sim_overrides.yaml"/>
+  </node>
+
+  <node pkg="topic_tools" name="scan_throttle" type="throttle"
+        args="messages /scan_raw $(arg scan_rate) /scan"/>
+
+  <node pkg="f1tenth_simulator" name="mux_controller" type="mux" output="screen">
+    <rosparam command="load" file="$(find f1tenth_simulator)/params.yaml"/>
+  </node>
+
+  <node pkg="f1tenth_simulator" name="behavior_controller" type="behavior_controller" output="screen">
+    <rosparam command="load" file="$(find f1tenth_simulator)/params.yaml"/>
+  </node>
+
+  <node pkg="f1tenth_simulator" name="random_walker" type="random_walk" output="screen">
+    <rosparam command="load" file="$(find f1tenth_simulator)/params.yaml"/>
+  </node>
+
+  <include file="$(find foxglove_bridge)/launch/foxglove_bridge.launch" if="$(arg bridge)">
+    <arg name="port" value="$(arg bridge_port)"/>
+  </include>
+</launch>

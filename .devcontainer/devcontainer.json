@@ -1,0 +1,19 @@
+{
+  "name": "f1tenth-melodic",
+  "dockerComposeFile": ["../docker-compose.yml"],
+  "service": "ros",
+  "runServices": ["ros", "viz"],
+  "workspaceFolder": "/home/ubuntu/f1tenth_ws",
+  "remoteUser": "ubuntu",
+  "shutdownAction": "stopCompose",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python"
+      ],
+      "settings": {
+        "terminal.integrated.defaultProfile.linux": "bash"
+      }
+    }
+  }
+}

@@ -570,17 +570,31 @@ f1tenth_ws/
 `USER_UID`, `USER_GID` 를 자기 값(`id -u`, `id -g`)으로 바꾸고 로컬 빌드하세요.
 맥과 윈도우(Docker Desktop)는 Docker가 알아서 처리하므로 신경쓰지 않아도 됩니다.
 
-## 14. OWNER 바꿀 곳
+## 14. GHCR 이미지 경로
 
-GHCR 이미지 경로의 `owner` 를 자기 GitHub 아이디(또는 조직 이름)로 바꿔야 합니다.
-Docker는 저장소 이름에 대문자를 허용하지 않으므로 **소문자로** 쓰세요.
+이미지 경로는 `ghcr.io/wjchoi777/f1tenth_ws:latest` 로 설정되어 있습니다.
+저장소 소유자가 바뀌면 아래 한 곳만 고치면 됩니다. Docker는 저장소 이름에
+대문자를 허용하지 않으므로 **소문자로** 쓰세요.
 
 | 파일 | 줄 | 내용 |
 | --- | --- | --- |
-| `docker-compose.yml` | 3 | `image: ghcr.io/owner/f1tenth_ws:latest` |
+| `docker-compose.yml` | 3 | `image: ghcr.io/wjchoi777/f1tenth_ws:latest` |
 
 `.github/workflows/docker.yml` 은 `${{ github.repository_owner }}` 를 소문자로 바꿔
 자동으로 쓰므로 수정할 필요가 없습니다.
+
+### 이미지 패키지를 public으로 바꾸기
+
+저장소가 private이면 처음 빌드된 이미지도 private입니다. 팀원이 로그인 없이
+pull하려면 패키지를 public으로 바꿔야 합니다. GitHub 화면에서:
+
+1. 저장소 페이지 오른쪽 아래 **Packages** 에서 `f1tenth_ws` 클릭
+   (또는 `https://github.com/users/wjchoi777/packages/container/package/f1tenth_ws`)
+2. 오른쪽 **Package settings** 클릭
+3. 맨 아래 **Danger Zone** > **Change visibility** > **Public** 선택
+4. 확인란에 패키지 이름(`f1tenth_ws`)을 입력하고 확정
+
+패키지는 **첫 Actions 빌드가 끝난 뒤에** 생깁니다. 그 전에는 위 메뉴가 없습니다.
 
 ## 15. 검증 기록
 

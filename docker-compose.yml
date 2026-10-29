@@ -1,6 +1,6 @@
 services:
   ros:
-    image: ghcr.io/owner/f1tenth_ws:latest
+    image: ghcr.io/wjchoi777/f1tenth_ws:latest
     build:
       context: ./docker
       dockerfile: Dockerfile

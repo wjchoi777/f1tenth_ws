@@ -1,5 +1,24 @@
 # f1tenth_ws
 
+## 빠른 시작
+
+1. **설치**: Docker Desktop, Git, VSCode + Dev Containers 확장, Chrome
+   (윈도우는 Docker Desktop 전에 관리자 PowerShell에서 `wsl --install` 먼저)
+2. **확인**: `docker run hello-world` 가 성공하면 준비 완료
+3. **받기**: `git clone <저장소 주소> ~/f1tenth_ws`
+4. **열기**: VSCode로 그 폴더를 열고 우하단 **Reopen in Container** 클릭 (첫 실행은 이미지 pull에 시간이 걸립니다)
+5. **빌드**: 컨테이너 터미널에서 `catkin_make && source devel/setup.bash`
+6. **실행**: `roslaunch conf_speed sim.launch`
+7. **보기**: Chrome에서 **http://localhost:8080** — 연결과 레이아웃이 자동입니다
+
+VSCode 없이: `docker compose up -d` 후 `docker exec -it -u ubuntu f1tenth-melodic bash`
+
+> **윈도우**: 터미널 작업은 전부 **Ubuntu(WSL) 창**에서 하고, 저장소도 WSL 안
+> (`~/f1tenth_ws`)에 clone하세요. `C:\` 경로에 두면 느리고 빌드가 깨집니다.
+
+자세한 내용은 아래 섹션을 보세요. 사전 준비는 [1~2번](#1-사전-준비),
+시각화는 [5번](#5-시각화), 실차 이식은 [11번](#11-jetson-nano실차로-옮기기) 입니다.
+
 F1TENTH 팀 공용 개발 환경입니다. 이 저장소 폴더 자체가 catkin 워크스페이스이고,
 GUI 없는(headless) ROS Melodic 컨테이너 안에서 시뮬레이터와 우리 노드를 돌립니다.
 시각화는 웹소켓으로 내보내서 브라우저에서 봅니다. 데스크톱 앱 설치는 필요 없습니다.
@@ -115,23 +134,16 @@ Firefox에서도 접속하면 바로 우리 레이아웃이 뜨고 브리지에 
 
    VSCode도 WSL 터미널에서 `code ~/f1tenth_ws`로 여세요.
 
-## 3. GHCR 로그인
+## 3. 이미지 받기
 
-이 저장소가 private이면 GHCR에 올라간 이미지도 private입니다. 이미지를 pull하려면
-`read:packages` 권한이 있는 Personal Access Token(PAT)으로 로그인해야 합니다.
+이미지 패키지(`ghcr.io/owner/f1tenth_ws`)는 **public** 이라서 로그인이 필요 없습니다.
+저장소 코드는 private이지만 이미지는 누구나 pull할 수 있습니다.
 
-1. GitHub > Settings > Developer settings > Personal access tokens >
-   **Tokens (classic)** > Generate new token (classic)
-2. 권한에서 **`read:packages`** 만 체크 (이미지를 직접 push할 사람은 `write:packages`도)
-3. 생성된 토큰을 복사해서 로그인
+```bash
+docker compose pull
+```
 
-   ```bash
-   export CR_PAT=<복사한_토큰>
-   echo $CR_PAT | docker login ghcr.io -u <내_GitHub_아이디> --password-stdin
-   ```
-
-로그인 정보는 한 번만 넣으면 `~/.docker/config.json`에 저장됩니다.
-Fine-grained token을 쓰는 경우에는 해당 패키지에 대한 "Packages: Read" 권한을 주세요.
+`docker login ghcr.io` 나 토큰은 필요하지 않습니다.
 
 ## 4. 실행 순서
 
@@ -140,10 +152,7 @@ Fine-grained token을 쓰는 경우에는 해당 패키지에 대한 "Packages: 
 git clone <저장소 주소> ~/f1tenth_ws
 cd ~/f1tenth_ws
 
-# 2. GHCR 로그인 (위 3번 참고)
-echo $CR_PAT | docker login ghcr.io -u <내_GitHub_아이디> --password-stdin
-
-# 3. VSCode로 열기
+# 2. VSCode로 열기
 code .
 ```
 
@@ -167,7 +176,7 @@ VSCode를 안 쓰고 터미널만 쓰려면:
 
 ```bash
 docker compose up -d
-docker compose exec ros bash
+docker exec -it -u ubuntu f1tenth-melodic bash
 ```
 
 ## 5. 시각화
@@ -312,8 +321,8 @@ rviz -d /opt/sim_ws/src/f1tenth_simulator/launch/simulator.rviz
 
 1. 시뮬레이터는 스캔을 `/sim/scan_full` 로 내보냅니다
    (`src/conf_speed/config/sim_overrides.yaml` 의 `scan_topic`)
-2. `topic_tools/throttle` 노드가 `/sim/scan_full` 을 40Hz로 줄여 `/scan` 으로 다시 냅니다
-   (`sim.launch` 의 `scan_rate` 인자, 기본값 40)
+2. `topic_tools/drop` 노드가 25개 중 1개만 통과시켜 `/scan` 으로 다시 냅니다
+   (1000Hz / 25 = 40Hz). `sim.launch` 의 `scan_rate` 인자, 기본값 40
 
 물리 업데이트 주기(`update_pose_rate: 0.001`)는 건드리지 않았습니다.
 
@@ -331,6 +340,34 @@ rviz -d /opt/sim_ws/src/f1tenth_simulator/launch/simulator.rviz
 ```bash
 roslaunch conf_speed sim.launch scan_rate:=20
 ```
+
+`sim.launch` 가 `scan_rate` 와 `sim_rate`(기본 1000, `update_pose_rate: 0.001`에서
+나온 값)로 몇 개마다 하나를 통과시킬지 계산합니다. `update_pose_rate` 를 바꾸면
+`sim_rate` 도 같이 넘겨야 합니다.
+
+```bash
+roslaunch conf_speed sim.launch scan_rate:=40 sim_rate:=500
+```
+
+### 왜 throttle이 아니라 drop인가
+
+처음에는 `topic_tools/throttle messages` 를 썼는데, 실제 측정값이 요청한 40Hz가
+아니라 **33.3Hz(30ms 간격)** 로 나왔습니다. 원인은 `throttle` 의 판정 방식입니다.
+
+```cpp
+if ((now - g_last_time) > g_period)   // throttle.cpp
+```
+
+`throttle` 은 **메시지가 도착한 순간의 시계**를 보고 "지난 발행 이후 25ms가
+지났는가" 를 판정합니다. 그래서 출력 주기가 콜백이 돌아오는 간격의 배수로
+양자화됩니다. 콜백 간격이 5ms면 25ms 직후가 아니라 30ms에서 처음 조건을 만족해서
+33.3Hz가 됩니다. 비교가 `>` 라서 요청값보다 항상 조금 느리기도 합니다.
+입력이 1000Hz라 노드 부하에 따라 이 간격이 바뀌고, 그래서 측정값이 39.3Hz에서
+33.3Hz로 흔들렸습니다.
+
+`topic_tools/drop` 은 시계를 보지 않고 **메시지 개수**로 자릅니다
+(25개 중 24개 버리고 1개 통과). 부하와 무관하게 결정적으로 1000/25 = 40Hz가
+나옵니다. 측정값은 **39.987Hz** (약 1500샘플, std dev 0.2ms) 입니다.
 
 `mux_controller`와 `behavior_controller`는 `params.yaml` 기본값대로 `/scan` 을
 구독하므로, 실차와 똑같이 40Hz 스캔을 보고 동작합니다.
@@ -458,8 +495,8 @@ http://localhost:8080/?ds=foxglove-websocket&ds.url=ws://<Jetson_IP>:8765
 시뮬레이터에서 보던 것과 같은 화면으로 실차를 모니터링할 수 있습니다.
 Jetson 주소를 고정해서 쓰고 싶으면 `viz/Caddyfile` 의 리다이렉트 주소를 바꾸세요.
 
-실차에서는 `/scan` 이 Hokuyo에서 직접 40Hz로 나오므로 throttle 노드가 필요 없습니다.
-`sim.launch` 는 시뮬레이터 전용입니다.
+실차에서는 `/scan` 이 Hokuyo에서 직접 40Hz로 나오므로 decimator 노드가 필요
+없습니다. `sim.launch` 는 시뮬레이터 전용입니다.
 
 ## 12. 폴더 구조
 
@@ -553,7 +590,8 @@ Ubuntu 22.04 / Docker 29.1.3 / Docker Compose 2.40.3 (amd64) 에서 확인했습
 - 컨테이너 안 `catkin_make` 성공, 컨테이너의 `ubuntu`(1000) 와 호스트 사용자 파일
   소유권이 일치
 - `roslaunch conf_speed sim.launch` 실행 후 `/scan`, `/odom`, `/drive` 확인
-- `rostopic hz /scan` → **39.2Hz** (목표 40Hz), `rostopic hz /sim/scan_full` → 1000.1Hz,
+- `rostopic hz /scan` → **39.987Hz** (약 1500샘플/37초, min 0.024s max 0.027s,
+  std dev 0.00022s). `rostopic hz /sim/scan_full` → 999.8Hz로 물리 주기는 그대로.
   `/scan_raw` 는 존재하지 않음(의도대로 비어 있음)
 - `tools/ws_check.py` 로 `ws://127.0.0.1:8765` 접속 확인 (컨테이너의 Python 2.7.17과
   노트북의 Python 3 양쪽에서 실행)
@@ -561,6 +599,7 @@ Ubuntu 22.04 / Docker 29.1.3 / Docker Compose 2.40.3 (amd64) 에서 확인했습
   - `/scan` 이 `sensor_msgs/LaserScan` 으로 advertise됨
   - 4초간 메시지 153건 수신 (약 38Hz), 평균 페이로드 8697바이트
   - `/odom` 도 `nav_msgs/Odometry` 로 수신 확인
+  - decimator 적용 후 브리지에서도 `/scan` 10초간 401건 수신 (40.1Hz)
 - 시각화 (브라우저)
   - `http://localhost:8080/` → 302로 `?ds=foxglove-websocket&ds.url=ws://localhost:8765`
     로 리다이렉트, 한 번만 거쳐 200. 파라미터가 있을 때는 리다이렉트 없음(루프 없음)
@@ -569,12 +608,17 @@ Ubuntu 22.04 / Docker 29.1.3 / Docker Compose 2.40.3 (amd64) 에서 확인했습
     `/map`,`/odom`,`/scan`, Plot 경로 `/odom.twist.twist.linear.x` 까지 확인)
   - Lichtblick 1.30.0 번들에서 `layoutUrl` 처리 코드를 확인: 레이아웃을 `File` 객체로
     직접 만들어 import 함수에 넘기므로 `window.showOpenFilePicker` 를 쓰지 않음
-  - 레이아웃 기본값(카메라 `distance: 30`, scan 빨강 `pointSize: 8`, map `alpha: 0.4`)이
+  - 레이아웃 기본값(카메라 `distance: 30`, scan 빨강 `rgba(255, 0, 0, 1)` `pointSize: 8`,
+    map `alpha: 0.4`)이
     실제로 주입되는 것을 서빙된 HTML에서 다시 파싱해 확인. 설정 키 이름과 단위는
     번들의 기본값 정의에서 확인함 (직교 카메라 `top = distance/2`, scan 기본
     `pointSize: 1.5` / `colorMode: "flat"` + `flatColor`, OccupancyGrid `alpha` 기본 1)
   - `docker compose restart viz` 로는 레이아웃 변경이 반영되지 않고
     `up -d --force-recreate viz` 가 필요한 것을 실제로 비교 확인
+  - 3D 패널의 색 설정값은 hex(`#ff0000`)가 아니라 `rgba(r, g, b, a)` 문자열이어야
+    합니다. 번들의 3D 렌더러 청크에는 hex 파싱이 아예 없고, 기본값 자체가
+    `rgba(255, 255, 255, 1)` 형식으로 생성됩니다 (`ve({r,g,b,a})`).
+    hex로 적으면 점이 보이지 않습니다
   - 팀원이 Firefox에서 브리지 연결과 3D TF 표시를 확인. `Import from file...` 은
     Firefox에서 실패(`window.showOpenFilePicker is not a function`)하지만,
     기본 레이아웃 내장 방식으로 우회함

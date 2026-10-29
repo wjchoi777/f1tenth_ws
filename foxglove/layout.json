@@ -54,7 +54,7 @@
         "/scan": {
           "visible": true,
           "colorMode": "flat",
-          "flatColor": "#ff0000",
+          "flatColor": "rgba(255, 0, 0, 1)",
           "pointSize": 8
         },
         "/odom": {

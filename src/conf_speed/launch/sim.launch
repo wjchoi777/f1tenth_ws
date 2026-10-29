@@ -2,6 +2,9 @@
 <launch>
   <arg name="map" default="$(find f1tenth_simulator)/maps/levine.yaml"/>
   <arg name="scan_rate" default="40"/>
+  <arg name="sim_rate" default="1000"/>
+  <arg name="scan_decimation" default="$(eval int(arg('sim_rate') / arg('scan_rate')))"/>
+  <arg name="scan_drop_count" default="$(eval int(arg('sim_rate') / arg('scan_rate')) - 1)"/>
   <arg name="bridge_port" default="8765"/>
   <arg name="bridge" default="true"/>
 
@@ -14,8 +17,8 @@
     <rosparam command="load" file="$(find conf_speed)/config/sim_overrides.yaml"/>
   </node>
 
-  <node pkg="topic_tools" name="scan_throttle" type="throttle"
-        args="messages /sim/scan_full $(arg scan_rate) /scan"/>
+  <node pkg="topic_tools" name="scan_decimator" type="drop"
+        args="/sim/scan_full $(arg scan_drop_count) $(arg scan_decimation) /scan"/>
 
   <node pkg="f1tenth_simulator" name="mux_controller" type="mux" output="screen">
     <rosparam command="load" file="$(find f1tenth_simulator)/params.yaml"/>

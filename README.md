@@ -511,6 +511,24 @@ rostopic pub -1 /key std_msgs/String " "   # 정지
 - `docker/` 폴더를 고치면 이미지가 다시 빌드되어 모두에게 영향이 갑니다.
   반드시 PR로 올리고 로컬 빌드로 확인한 뒤 머지하세요.
 
+### 연구 코드를 이미지에 넣지 않습니다
+
+**GHCR 이미지 패키지는 public입니다.** 저장소 코드는 private이지만 이미지는 누구나
+pull할 수 있습니다. 따라서 이미지에 들어간 것은 전부 공개된다고 생각해야 합니다.
+
+- `docker/Dockerfile` 에 **`COPY` / `ADD` 를 추가하지 마세요.** 특히 `src/` 나
+  저장소 루트를 이미지에 넣으면 우리 알고리즘이 그대로 공개됩니다
+- 이미지는 **환경(ROS, 시뮬레이터, 브리지)만** 담습니다. 우리 코드는
+  `docker-compose.yml` 의 bind mount로 들어가므로 이미지에 넣을 이유가 없습니다
+- 토큰, 비밀번호, 키를 **build arg로 넘기지 마세요.** build arg는
+  `docker history` 와 빌드 프로비넌스에 그대로 남습니다. 필요하면
+  BuildKit의 `--secret` 을 쓰고 PR에서 상의하세요
+- 맵, rosbag, 대회 자료처럼 공개하면 안 되는 데이터도 이미지에 넣지 않습니다
+
+빌드 컨텍스트가 `./docker` 로 제한되어 있어서 그 폴더에는 `Dockerfile` 하나만
+있습니다. 실수로 `COPY . .` 를 써도 저장소 코드는 들어가지 않는 구조이지만,
+`context` 를 저장소 루트로 바꾸는 변경은 특히 주의해서 리뷰하세요.
+
 ## 10. 네트워크
 
 **개발 중에는 네트워크 설정이 필요 없습니다.** ROS, 브리지, 브라우저가 모두 같은
@@ -766,6 +784,43 @@ Ubuntu 22.04 / Docker 29.1.3 / Docker Compose 2.40.3 (amd64) 에서 확인했습
   `foxglove_bridge` / `foxglove_nodelet_manager` 노드 기동 및 8765 포트 리스닝 확인
 - `.github/workflows/docker.yml`, `docker-compose.yml`, `docker-compose.x11.yml`,
   `devcontainer.json`, `layout.json`, `sim.launch` 문법 확인
+
+### 이미지 public 전환 전 점검 (2026-10-29)
+
+패키지를 public으로 바꾸기 전에 아래를 확인했습니다.
+
+| 항목 | 결과 |
+| --- | --- |
+| Dockerfile의 `COPY`/`ADD` | **없음.** 저장소 파일이 이미지로 들어가지 않습니다 |
+| 빌드 컨텍스트 | `./docker` 에 `Dockerfile` 하나뿐 |
+| `/home/ubuntu/f1tenth_ws` | 이미지 안에서는 **빈 디렉터리** (마운트 지점) |
+| `conf_speed` 코드 | 이미지에 없음 |
+| `.git` | 업스트림 `f1tenth_simulator` clone 하나뿐 (공개 저장소, remote URL에 자격증명 없음) |
+| SSH 키 / `.netrc` / `.docker` / `.git-credentials` | 없음 |
+| 토큰 형태 문자열 (`ghp_`, `github_pat_`, `AKIA...`) | 0건 |
+| `/etc/apt/auth.conf.d` | 비어 있음 |
+| `.pem` 파일 | 시스템 CA 인증서뿐 |
+| `docker history` | 비밀값 없음. build arg는 `SIM_COMMIT`, `USER_UID`, `USER_GID` 뿐 |
+| 이미지 환경변수 | `PATH`, `LANG`, `LC_ALL`, `ROS_DISTRO` 뿐 |
+| CI 로그 | `secrets.GITHUB_TOKEN` 은 `***` 로 마스킹. 토큰 형태 문자열 0건 |
+| CI 토큰 | `docker/login-action` 에만 전달. build arg가 아니므로 레이어에 남지 않고, 런 종료와 함께 만료되는 일회용 토큰 |
+
+라이선스는 전부 재배포를 허용합니다.
+
+```
+f1tenth_simulator MIT | foxglove_bridge MIT | ros_babel_fish MIT
+rviz BSD | map_server BSD | topic_tools BSD | ackermann_msgs BSD | joy BSD | amcl LGPL
+전체 패키지: BSD-3-Clause 80, Boost 63, LGPL-2.1 52, GPL-2 52, MIT 46, ... (모두 재배포 허용)
+```
+
+GPL/LGPL 구성요소는 소스 제공 의무가 따르지만, 모두 공개된 Ubuntu/ROS apt 저장소에서
+그대로 받은 것이고 소스도 같은 저장소에서 공개되어 있습니다. 베이스 이미지인
+`ros:melodic-ros-base` 자체가 이미 public이므로, 우리 이미지를 public으로 바꾸는 것이
+새로운 라이선스 노출을 만들지는 않습니다.
+
+참고로 이미지의 `ubuntu` 사용자는 비밀번호 없는 sudo 권한을 가집니다. 개발
+컨테이너에서는 일반적인 설정이고 비밀값은 아니지만, 이미지를 받는 쪽에서는
+자기 컨테이너 안의 권한이라는 점만 알아두면 됩니다.
 
 ### GitHub Actions 빌드
 

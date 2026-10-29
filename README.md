@@ -767,11 +767,28 @@ Ubuntu 22.04 / Docker 29.1.3 / Docker Compose 2.40.3 (amd64) 에서 확인했습
 - `.github/workflows/docker.yml`, `docker-compose.yml`, `docker-compose.x11.yml`,
   `devcontainer.json`, `layout.json`, `sim.launch` 문법 확인
 
+### GitHub Actions 빌드
+
+첫 빌드는 **성공**했습니다 (12분 55초).
+
+```
+run 40842488574 / workflow_dispatch / main / success
+pushed manifest: sha256:e4a23f52796bb69163eafab67c7f81a03c2cce8c5a924450b0607ab5f3708eca
+platforms: linux/amd64, linux/arm64
+```
+
+브랜치를 새로 만드는 첫 push에서는 경로 필터(`paths: docker/**`)가 비교 대상이 없어
+자동 실행이 걸리지 않습니다. 그때는 Actions 탭에서 **Run workflow**(workflow_dispatch)로
+수동 실행하세요. 이후 `docker/` 를 고쳐서 push하면 자동으로 빌드됩니다.
+
 ### 아직 직접 확인하지 못한 것
 
 - **브라우저 화면에 패널이 그려지는 것**: 검증 환경에 브라우저 자동화가 없어, 주입된
   레이아웃이 실제로 렌더링되는 모습은 직접 보지 못했습니다. HTML에 레이아웃이
   주입되는 것과 브리지에서 데이터가 나가는 것까지는 위와 같이 확인했습니다.
-- **GitHub Actions의 arm64 빌드**: arm64 실행 자체는 위와 같이 확인했지만,
-  Actions 러너에서 멀티 아키텍처 빌드가 끝까지 성공하는지는 첫 푸시 때 확인해야
-  합니다. QEMU로 arm64를 빌드하면 시뮬레이터 컴파일이 느려서 시간이 오래 걸립니다.
+- **arm64 이미지로 실제 개발**: 이미지가 arm64로 빌드되어 올라간 것은 확인했지만,
+  Apple Silicon 맥에서 그 이미지를 받아 시뮬레이터를 돌려본 사람은 아직 없습니다.
+  맥 팀원이 처음 실행할 때 확인해 주세요.
+- **publish 도구로 클릭-드래그**: 브라우저 자동화가 없어 마우스 조작은 대신 해보지
+  못했습니다. 같은 경로(브리지 웹소켓 → `/initialpose`)로 차가 옮겨지는 것은
+  프로토콜 수준에서 확인했습니다.

@@ -300,6 +300,16 @@ docker compose up -d
 docker compose up -d --build
 ```
 
+### 이미지 크기
+
+| 아키텍처 | 다운로드 크기 (압축 기준) |
+| --- | --- |
+| linux/amd64 | 약 600MB |
+| linux/arm64 | 약 570MB |
+
+처음 pull할 때만 받고, 그 뒤에는 바뀐 레이어만 받습니다.
+RViz는 이미지에 포함되어 있습니다.
+
 ### 멀티 아키텍처
 
 | 이미지 | amd64 | arm64 |

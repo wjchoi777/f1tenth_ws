@@ -2,10 +2,12 @@
 
 ## 빠른 시작
 
-1. **설치**: Docker Desktop, Git, VSCode + Dev Containers 확장, Chrome
+1. **설치**: Docker (맥/윈도우는 Docker Desktop, 리눅스는 Docker Engine —
+   [2번](#2-os별-사전-준비) 참고), Git, VSCode + Dev Containers 확장, Chrome
    (윈도우는 Docker Desktop 전에 관리자 PowerShell에서 `wsl --install` 먼저)
 2. **확인**: `docker run hello-world` 가 성공하면 준비 완료
-3. **받기**: `git clone <저장소 주소> ~/f1tenth_ws`
+   (리눅스에서 permission denied가 나면 [2번](#2-os별-사전-준비)의 docker 그룹 설정 먼저)
+3. **받기**: `git clone https://github.com/wjchoi777/f1tenth_ws.git ~/f1tenth_ws`
 4. **열기**: VSCode로 그 폴더를 열고 우하단 **Reopen in Container** 클릭 (첫 실행은 이미지 pull에 시간이 걸립니다)
 5. **빌드**: 컨테이너 터미널에서 `catkin_make && source devel/setup.bash`
 6. **실행**: `roslaunch conf_speed sim.launch`
@@ -129,7 +131,7 @@ Firefox에서도 접속하면 바로 우리 레이아웃이 뜨고 브리지에 
    ```bash
    # WSL 터미널에서
    cd ~
-   git clone <저장소 주소> f1tenth_ws
+   git clone https://github.com/wjchoi777/f1tenth_ws.git f1tenth_ws
    ```
 
    VSCode도 WSL 터미널에서 `code ~/f1tenth_ws`로 여세요.
@@ -149,7 +151,7 @@ docker compose pull
 
 ```bash
 # 1. 받기 (Windows는 WSL 안에서)
-git clone <저장소 주소> ~/f1tenth_ws
+git clone https://github.com/wjchoi777/f1tenth_ws.git ~/f1tenth_ws
 cd ~/f1tenth_ws
 
 # 2. VSCode로 열기
@@ -294,11 +296,33 @@ docker compose pull
 docker compose up -d
 ```
 
-`docker/Dockerfile` 을 직접 고쳐서 시험할 때만 로컬 빌드를 합니다.
+`docker-compose.yml` 에는 `build` 설정이 **없습니다.** 그래서 `docker compose up -d` 는
+항상 이미지를 pull하고, pull이 실패하면 조용히 로컬 빌드로 넘어가는 대신 그 자리에서
+실패합니다.
+
+```
+ghcr.io/wjchoi777/f1tenth_ws:latest: not found
+```
+
+이렇게 나오면 태그나 네트워크, 패키지 공개 여부를 확인하세요.
+
+### Dockerfile을 고칠 때만 로컬 빌드
+
+`docker/Dockerfile` 을 직접 고쳐서 시험할 때는 `docker-compose.build.yml` 을 같이
+넘깁니다. 이 파일에만 `build` 설정이 들어 있습니다.
 
 ```bash
-docker compose up -d --build
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 ```
+
+빌드만 하려면:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.build.yml build
+```
+
+확인이 끝나면 PR로 올리고, 머지 후 Actions가 올린 이미지를 `docker compose pull` 로
+받아 쓰는 상태로 돌아오세요.
 
 ### 이미지 크기
 
@@ -519,7 +543,9 @@ rostopic pub -1 /key std_msgs/String " "   # 정지
   용량이 크고 Git 히스토리를 영구적으로 오염시킵니다. 공유 드라이브에 올리고
   PR이나 이슈에 링크만 남기세요.
 - `docker/` 폴더를 고치면 이미지가 다시 빌드되어 모두에게 영향이 갑니다.
-  반드시 PR로 올리고 로컬 빌드로 확인한 뒤 머지하세요.
+  반드시 PR로 올리고 로컬 빌드
+  (`docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build`)로
+  확인한 뒤 머지하세요.
 
 ### 연구 코드를 이미지에 넣지 않습니다
 
@@ -644,7 +670,8 @@ f1tenth_ws/
 │   └── docker.yml              # GHCR 멀티아키텍처 이미지 빌드
 ├── docker/
 │   └── Dockerfile              # ros:melodic-ros-base 기반, headless
-├── docker-compose.yml          # ros + viz 서비스
+├── docker-compose.yml          # ros + viz 서비스 (pull 전용)
+├── docker-compose.build.yml    # Dockerfile 고칠 때만 쓰는 build 오버라이드
 ├── docker-compose.x11.yml      # 리눅스 RViz용 선택 오버라이드
 ├── foxglove/
 │   └── layout.json             # Lichtblick 기본 레이아웃 (이미지에 주입됨)
@@ -703,7 +730,8 @@ f1tenth_ws/
 호스트와 파일 권한이 어긋나지 않도록 컨테이너에 `ubuntu` 사용자를
 **uid/gid 1000** 으로 만들어 두고 그 사용자로 실행합니다. 리눅스 데스크톱의 첫 번째
 사용자는 보통 1000이라서 그대로 맞습니다. 다르면 `docker-compose.yml` 의
-`USER_UID`, `USER_GID` 를 자기 값(`id -u`, `id -g`)으로 바꾸고 로컬 빌드하세요.
+`docker-compose.build.yml` 의 `USER_UID`, `USER_GID` 를 자기 값(`id -u`, `id -g`)으로
+바꾸고 로컬 빌드하세요.
 맥과 윈도우(Docker Desktop)는 Docker가 알아서 처리하므로 신경쓰지 않아도 됩니다.
 
 ## 14. GHCR 이미지 경로
@@ -736,7 +764,8 @@ pull하려면 패키지를 public으로 바꿔야 합니다. GitHub 화면에서
 
 Ubuntu 22.04 / Docker 29.1.3 / Docker Compose 2.40.3 (amd64) 에서 확인했습니다.
 
-- `docker compose up -d --build` 성공 (ros, viz 두 서비스 기동)
+- `docker compose up -d` 성공 (ros, viz 두 서비스 기동). 로컬 빌드 경로는
+  `-f docker-compose.yml -f docker-compose.build.yml` 로 확인
 - 컨테이너 안 `catkin_make` 성공, 컨테이너의 `ubuntu`(1000) 와 호스트 사용자 파일
   소유권이 일치
 - `roslaunch conf_speed sim.launch` 실행 후 `/scan`, `/odom`, `/drive` 확인

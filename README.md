@@ -372,17 +372,75 @@ if ((now - g_last_time) > g_period)   // throttle.cpp
 `mux_controller`와 `behavior_controller`는 `params.yaml` 기본값대로 `/scan` 을
 구독하므로, 실차와 똑같이 40Hz 스캔을 보고 동작합니다.
 
-### 헤드리스에서 차 움직이기
+### 키보드로 차 조종하기 (teleop)
 
-GUI가 없으므로 `/key` 토픽으로 조작합니다. (원래 RViz가 하던 역할입니다)
+키보드 노드는 **별도 터미널에서 직접 띄웁니다.** `sim.launch` 에는 넣지 않았습니다
+(이유는 아래).
+
+1. 시뮬레이터가 돌아가는 상태에서 터미널을 하나 더 엽니다.
+
+   ```bash
+   docker exec -it -u ubuntu f1tenth-melodic bash
+   ```
+
+2. 키보드 노드를 띄웁니다. **`_keyboard_topic:=/key` 를 꼭 붙여야 합니다.**
+
+   ```bash
+   rosrun f1tenth_simulator keyboard _keyboard_topic:=/key
+   ```
+
+3. 아무것도 출력되지 않지만 정상입니다. **1초쯤 기다린 뒤** `k` 를 누르고,
+   그다음 `w`/`a`/`s`/`d` 로 운전합니다.
+
+| 키 | 동작 |
+| --- | --- |
+| `k` | **키보드 조종 켜기. 먼저 눌러야 나머지가 듣습니다** |
+| `w` | 전진 (1.8m/s, `params.yaml` 의 `keyboard_speed`) |
+| `s` | 후진 |
+| `a` / `d` | 좌 / 우 조향 (속도 유지) |
+| 스페이스 | 정지 |
+| `r` | 랜덤 주행 모드 |
+| `b` | 비상 제동 |
+| `n` | nav 모드 (`/nav` 토픽으로 조종) |
+
+한 번 누르면 그 명령이 유지됩니다. 계속 누를 필요가 없고, 멈추려면 스페이스입니다.
+
+#### 왜 `_keyboard_topic:=/key` 가 필요한가
+
+`keyboard.cpp` 는 private 네임스페이스에서 파라미터를 읽습니다.
+
+```cpp
+ros::NodeHandle n = ros::NodeHandle("~");
+n.getParam("keyboard_topic", keyboard_topic);
+ros::Publisher key_pub = n.advertise<std_msgs::String>(keyboard_topic, 10);
+```
+
+`rosrun` 으로 띄우면 이 파라미터가 없어서 `keyboard_topic` 이 **빈 문자열**이 되고,
+빈 이름은 private 네임스페이스 자신으로 해석되어 `/key` 가 아니라 **`/keyboard`**
+토픽에 발행됩니다. 노드는 멀쩡히 살아 있는데 `mux_controller` 와
+`behavior_controller` 는 `/key` 를 구독하므로 아무도 키를 받지 못합니다.
+그래서 키를 눌러도 차가 안 움직입니다.
+
+#### 왜 터미널(`-it`)이 필요한가
+
+이 노드는 `termios` 로 raw 입력 모드를 켜고 `getchar()` 로 한 글자씩 읽습니다.
+stdin이 터미널이 아니면 raw 모드 설정이 실패해서 키가 터미널에 echo되고 Enter를
+눌러야 전달됩니다. `docker exec` 에 `-it` 를 꼭 붙이세요.
+
+#### 왜 `sim.launch` 에 넣지 않았는가
+
+roslaunch는 노드에 터미널을 주지 않습니다. 그러면 `getchar()` 가 즉시 EOF를
+반환하면서 무한 루프를 돌고, 측정해 보면 `/key` 에 **초당 약 42,000건**을
+쏟아붓습니다. 그래서 별도 터미널 방식으로 두었습니다.
+
+### 키보드 없이 조종하기
+
+터미널에서 직접 `/key` 에 발행해도 됩니다. 스크립트로 자동화할 때 편합니다.
 
 ```bash
 rostopic pub -1 /key std_msgs/String "k"   # 키보드 모드로 전환
 rostopic pub -1 /key std_msgs/String "w"   # 전진
-rostopic pub -1 /key std_msgs/String "a"   # 좌조향
-rostopic pub -1 /key std_msgs/String "d"   # 우조향
-rostopic pub -1 /key std_msgs/String "r"   # 랜덤 주행 모드
-rostopic pub -1 /key std_msgs/String "b"   # 비상 제동
+rostopic pub -1 /key std_msgs/String " "   # 정지
 ```
 
 ## 9. 협업 규칙
@@ -614,6 +672,11 @@ Ubuntu 22.04 / Docker 29.1.3 / Docker Compose 2.40.3 (amd64) 에서 확인했습
   - 4초간 메시지 153건 수신 (약 38Hz), 평균 페이로드 8697바이트
   - `/odom` 도 `nav_msgs/Odometry` 로 수신 확인
   - decimator 적용 후 브리지에서도 `/scan` 10초간 401건 수신 (40.1Hz)
+- 키보드 teleop: `rosrun f1tenth_simulator keyboard _keyboard_topic:=/key` 로 띄운 뒤
+  `k` → `w` 를 보내면 `/key` 수신 2건, `/mux` 가 `[0, 1, 0, 0, 0]` 으로 전환,
+  `/drive` speed 1.8, `/odom` 의 `twist.twist.linear.x` 가 **1.79999995232** 로
+  유지되는 것까지 확인. 파라미터 없이 띄우면 `/keyboard` 토픽에 발행되어 아무
+  반응이 없는 것도 재현함
 - 시각화 (브라우저)
   - `http://localhost:8080/` → 302로 `?ds=foxglove-websocket&ds.url=ws://localhost:8765`
     로 리다이렉트, 한 번만 거쳐 200. 파라미터가 있을 때는 리다이렉트 없음(루프 없음)

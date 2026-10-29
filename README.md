@@ -205,6 +205,28 @@ docker exec -it -u ubuntu f1tenth-melodic bash
 | `/map` | `alpha: 0.4` | 불투명하면 맵이 흰 판처럼 덮여서 scan과 차가 묻힙니다 |
 | 추적 대상 | `base_link` (`follow-position`) | 차가 항상 화면 중앙에 옵니다 |
 
+### 차 위치 재설정 (충돌 후 복구)
+
+RViz의 2D Pose Estimate와 같은 기능이 레이아웃에 들어 있습니다. 맵 위를 클릭-드래그하면
+`/initialpose` 가 발행되고 차가 그 자리로 옮겨집니다.
+
+1. 3D 패널 왼쪽 위 **Publish 아이콘**(화살표 모양)을 눌러 publish 도구를 켭니다
+2. 맵 위에서 **클릭한 뒤 드래그**해서 방향을 정하고 놓습니다
+3. 차가 그 위치/방향으로 즉시 이동합니다
+
+레이아웃의 `publish` 설정이 `type: pose_estimate`, `poseEstimateTopic: /initialpose`
+로 되어 있어서 따로 설정할 필요가 없습니다. 브리지(`foxglove_bridge`)는
+`clientPublish` 기능이 켜져 있고 `client_topic_whitelist` 가 `.*` 라서 브라우저에서
+온 publish를 그대로 ROS로 넘깁니다.
+
+터미널에서 직접 보내도 됩니다.
+
+```bash
+rostopic pub -1 /initialpose geometry_msgs/PoseWithCovarianceStamped \
+  "{header: {frame_id: map}, pose: {pose: {position: {x: 0.0, y: 0.0, z: 0.0},
+   orientation: {x: 0.0, y: 0.0, z: 0.0, w: 1.0}}}}"
+```
+
 ### 레이아웃을 고치고 팀에 반영하기
 
 화면에서 패널을 고친 뒤 팀 전체에 반영하려면, Lichtblick에서 레이아웃을 파일로
@@ -377,20 +399,21 @@ if ((now - g_last_time) > g_period)   // throttle.cpp
 키보드 노드는 **별도 터미널에서 직접 띄웁니다.** `sim.launch` 에는 넣지 않았습니다
 (이유는 아래).
 
-1. 시뮬레이터가 돌아가는 상태에서 터미널을 하나 더 엽니다.
+시뮬레이터가 돌아가는 상태에서 터미널을 하나 더 열고 스크립트 한 줄로 실행합니다.
 
-   ```bash
-   docker exec -it -u ubuntu f1tenth-melodic bash
-   ```
+```bash
+docker exec -it -u ubuntu f1tenth-melodic bash
+./src/conf_speed/scripts/teleop.sh
+```
 
-2. 키보드 노드를 띄웁니다. **`_keyboard_topic:=/key` 를 꼭 붙여야 합니다.**
+스크립트가 `_keyboard_topic:=/key` 로 노드를 띄우고 1초 뒤 조작 안내를 출력합니다.
+`-it` 없이 실행하거나 시뮬레이터가 안 떠 있으면 이유를 알려주고 멈춥니다.
 
-   ```bash
-   rosrun f1tenth_simulator keyboard _keyboard_topic:=/key
-   ```
+직접 띄우려면 (스크립트와 동일):
 
-3. 아무것도 출력되지 않지만 정상입니다. **1초쯤 기다린 뒤** `k` 를 누르고,
-   그다음 `w`/`a`/`s`/`d` 로 운전합니다.
+```bash
+rosrun f1tenth_simulator keyboard _keyboard_topic:=/key
+```
 
 | 키 | 동작 |
 | --- | --- |
@@ -404,6 +427,33 @@ if ((now - g_last_time) > g_period)   // throttle.cpp
 | `n` | nav 모드 (`/nav` 토픽으로 조종) |
 
 한 번 누르면 그 명령이 유지됩니다. 계속 누를 필요가 없고, 멈추려면 스페이스입니다.
+
+> **`k` 는 토글입니다.** 켜고 끄기가 번갈아 됩니다. 키를 눌러도 반응이 없으면 이미
+> 꺼진 상태일 수 있으니 `k` 를 한 번 더 누르세요. 노드를 띄운 직후 바로 누른 첫 키는
+> 구독자 연결이 끝나기 전이라 유실될 수 있습니다. 1초쯤 기다렸다 누르세요.
+
+### 충돌했을 때
+
+충돌하면 차가 멈추고 `Collision detected` 가 뜹니다. **전진 명령이 남아서 멈춘 것이
+아닙니다.** 소스를 확인한 결과 두 곳에서 명령을 끊습니다.
+
+- `simulator.cpp` 의 `first_ttc_actions()` → `desired_speed = 0` 으로 시뮬레이터가
+  스스로 속도 명령을 지웁니다
+- `behavior_controller.cpp` 의 `collision_helper()` → **mux의 모든 채널을 끕니다.**
+  즉 키보드 채널도 꺼지므로 아무 채널도 주행 명령을 내지 않습니다
+
+문제는 차가 **벽에 붙은 상태로 멈춘다**는 점입니다. 그 자리에서 다시 전진시키면
+움직이는 순간 TTC가 또 걸려서 즉시 멈추고 메시지가 다시 뜹니다. 실제로 확인해 보면
+벽에 붙은 상태에서는 `k` 와 `w` 를 눌러도 차가 빠져나오지 못합니다.
+
+**복구 방법:**
+
+1. **스페이스**로 정지합니다
+2. 브라우저 3D 패널에서 **차 위치를 재설정**합니다
+   (위 ["차 위치 재설정"](#차-위치-재설정-충돌-후-복구) 참고)
+3. `k` 로 키보드 조종을 다시 켜고 `w` 로 출발합니다
+
+벽에서 떨어진 위치로 옮기면 정상적으로 다시 달립니다.
 
 #### 왜 `_keyboard_topic:=/key` 가 필요한가
 
@@ -672,6 +722,17 @@ Ubuntu 22.04 / Docker 29.1.3 / Docker Compose 2.40.3 (amd64) 에서 확인했습
   - 4초간 메시지 153건 수신 (약 38Hz), 평균 페이로드 8697바이트
   - `/odom` 도 `nav_msgs/Odometry` 로 수신 확인
   - decimator 적용 후 브리지에서도 `/scan` 10초간 401건 수신 (40.1Hz)
+- `/initialpose` 로 차 위치 재설정: `rostopic pub` 으로 x=5,y=2 전송 → `/odom` 위치가
+  정확히 그 값으로 바뀜. **브리지 웹소켓을 통해서도** 확인 (foxglove 프로토콜로
+  client advertise 후 ros1 직렬화한 `geometry_msgs/PoseWithCovarianceStamped` 363바이트를
+  보내 x=-3.5,y=1.25 로 이동). 브리지의 `capabilities` 에 `clientPublish` 포함 확인
+- 충돌 동작: 벽까지 주행 후 정지(x=50.8)하고, 그 자리에서는 `k`+`w` 로도 복구되지 않음.
+  위치를 원점으로 재설정한 뒤 `k` → `/mux` 가 `[0, 1, 0, 0, 0]` 으로 켜지고 `w` 로
+  재주행(x=12.5, 1.8m/s) 확인. `rosout` 로그의 `Keyboard turned on/off` 로 `k` 가
+  토글인 것도 확인
+- `teleop.sh`: 실제 pty로 실행해 `k`, `w` 가 `/key` 에 **정확히 2건만** 발행되고
+  차가 원점에서 x=21.2까지 1.8m/s로 주행. `-it` 없이 실행하면 안내 메시지와 함께
+  종료되어 EOF 폭주가 발생하지 않음
 - 키보드 teleop: `rosrun f1tenth_simulator keyboard _keyboard_topic:=/key` 로 띄운 뒤
   `k` → `w` 를 보내면 `/key` 수신 2건, `/mux` 가 `[0, 1, 0, 0, 0]` 으로 전환,
   `/drive` speed 1.8, `/odom` 의 `twist.twist.linear.x` 가 **1.79999995232** 로

@@ -5,6 +5,8 @@
 다음 작업과 완료 기준은 [NEXT_STEPS.md](NEXT_STEPS.md)를 확인하세요.
 개발 도구 공통 규칙은 [AGENTS.md](AGENTS.md)에 있으며 `CLAUDE.md`는 같은 파일의 심볼릭 링크입니다.
 
+실차 명령어는 **[조향·스로틀 테스트 모음](docs/ACTUATOR_TESTS.md)**을 확인하세요.
+
 ## 빠른 시작
 
 1. **설치**: Docker (맥/윈도우는 Docker Desktop, 리눅스는 Docker Engine —
@@ -665,6 +667,10 @@ Jetson 주소를 고정해서 쓰고 싶으면 `viz/Caddyfile` 의 리다이렉�
 
 실차에서는 `/scan` 이 Hokuyo에서 직접 40Hz로 나오므로 decimator 노드가 필요
 없습니다. `sim.launch` 는 시뮬레이터 전용입니다.
+
+### 11.5 실차 조향·스로틀 테스트
+
+[명령어와 점검 순서](docs/ACTUATOR_TESTS.md)에 서보 중앙/소각도 테스트, ERPM 테스트, 정지 명령, 상태 확인을 모았습니다. 현장에서 사람이 수행하는 절차이며 구동 테스트는 아직 미검증입니다.
 
 ## 12. 폴더 구조
 

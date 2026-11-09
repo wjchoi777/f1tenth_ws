@@ -1,5 +1,10 @@
 # f1tenth_ws
 
+최신 팀 공유 기준은 `main` 브랜치입니다.
+현재 구현과 검증 결과는 [Scan 분리 및 M2 masking](#scan-분리-및-m2-masking),
+다음 작업과 완료 기준은 [NEXT_STEPS.md](NEXT_STEPS.md)를 확인하세요.
+개발 도구 공통 규칙은 [AGENTS.md](AGENTS.md)에 있으며 `CLAUDE.md`는 같은 파일의 심볼릭 링크입니다.
+
 ## 빠른 시작
 
 1. **설치**: Docker (맥/윈도우는 Docker Desktop, 리눅스는 Docker Engine —
@@ -385,11 +390,12 @@ rviz -d /opt/sim_ws/src/f1tenth_simulator/launch/simulator.rviz
 | 토픽 | 주기 | 용도 |
 | --- | --- | --- |
 | `/sim/scan_full` | 1000Hz | 시뮬레이터 원본. 시뮬레이터에만 존재합니다 |
-| `/scan` | 40Hz | **우리 노드가 쓰는 토픽. 실차와 동일** |
+| `/scan` | 40Hz | scan_mask 노드 입력 |
+| `/scan_raw` | 40Hz | 입력을 그대로 보존한 안전 지표용 scan |
+| `/scan_loc` | 40Hz | localization 입력 전용 scan; L0는 원본과 동일 |
 
-> **`/scan_raw` 는 비워 둡니다.** 나중에 masking 노드에서 "masking 되지 않은 원본
-> scan(안전 지표용)" 이라는 뜻으로 쓸 이름이라서, 시뮬레이터 원본에는 쓰지 않고
-> `/sim/scan_full` 을 씁니다.
+`sim.launch`는 scan_mask 노드를 함께 띄웁니다. 시야는 270°, 빔 수는 1081개입니다.
+레벨 선택과 실행 중 변경은 [M2 masking 사용법](#scan-분리-및-m2-masking)을 참고하세요.
 
 주기를 바꿔보고 싶으면:
 
@@ -688,10 +694,18 @@ f1tenth_ws/
 │       ├── CMakeLists.txt
 │       ├── package.xml
 │       ├── config/
-│       │   └── sim_overrides.yaml   # scan_topic -> /sim/scan_full
+│       │   ├── sim_overrides.yaml   # /sim/scan_full, 270°, 1081빔
+│       │   └── scan_mask.yaml       # L0/L1/L2 프리셋과 노드 설정
 │       ├── launch/
-│       │   └── sim.launch           # 시뮬레이터(RViz 없음) + 브리지
-│       └── scripts/                 # 우리 노드 (.py, Python 2)
+│       │   └── sim.launch           # 시뮬레이터 + scan 분리/masking + 브리지
+│       ├── scripts/
+│       │   ├── scan_mask_node.py    # Python 2, 항상 적용 모드
+│       │   └── teleop.sh
+│       └── tests/
+│           └── verify_scan_mask.py  # 컨테이너 통합 검증
+├── AGENTS.md                       # 공통 작업 규칙
+├── CLAUDE.md -> AGENTS.md
+├── NEXT_STEPS.md                   # 팀 공유 진행 현황과 다음 작업
 ├── .gitignore
 └── README.md
 ```

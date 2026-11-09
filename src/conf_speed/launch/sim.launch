@@ -1,5 +1,6 @@
 <?xml version="1.0"?>
 <launch>
+  <arg name="scan_mask_level" default="L0"/>
   <arg name="map" default="$(find f1tenth_simulator)/maps/levine.yaml"/>
   <arg name="scan_rate" default="40"/>
   <arg name="sim_rate" default="1000"/>
@@ -15,6 +16,11 @@
   <node pkg="f1tenth_simulator" name="f1tenth_simulator" type="simulator" output="screen">
     <rosparam command="load" file="$(find f1tenth_simulator)/params.yaml"/>
     <rosparam command="load" file="$(find conf_speed)/config/sim_overrides.yaml"/>
+  </node>
+
+  <node pkg="conf_speed" name="scan_mask" type="scan_mask_node.py" output="screen">
+    <rosparam command="load" file="$(find conf_speed)/config/scan_mask.yaml"/>
+    <param name="level" value="$(arg scan_mask_level)"/>
   </node>
 
   <node pkg="topic_tools" name="scan_decimator" type="drop"

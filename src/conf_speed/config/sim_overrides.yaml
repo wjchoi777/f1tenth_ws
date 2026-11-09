@@ -1,1 +1,4 @@
 scan_topic: "/sim/scan_full"
+# 실차와 같은 관측 시야에서 masking 각도를 비교하기 위함이다.
+scan_field_of_view: 4.71238898038469
+scan_beams: 1081

@@ -1,0 +1,23 @@
+input_topic: /scan
+raw_topic: /scan_raw
+loc_topic: /scan_loc
+level_topic: /scan_mask/set_level
+state_topic: /scan_mask/state
+level: L0
+seed: 42
+no_return: inf
+# range_max 초과값 선택 시 더할 거리(m)
+over_max_margin: 1.0
+queue_size: 10
+state_rate: 2.0
+# 아래 강도는 임시값: Phase 8 전에 동결. 각도는 laser frame의 rad, 양 끝 포함.
+levels:
+  L0:
+    angle_intervals: []
+    random_drop_ratio: 0.0
+  L1:
+    angle_intervals: [[-0.35, 0.35]]
+    random_drop_ratio: 0.1
+  L2:
+    angle_intervals: [[-0.8, 0.8]]
+    random_drop_ratio: 0.3

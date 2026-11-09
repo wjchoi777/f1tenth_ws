@@ -886,3 +886,128 @@ platforms: linux/amd64, linux/arm64
 - **publish 도구로 클릭-드래그**: 브라우저 자동화가 없어 마우스 조작은 대신 해보지
   못했습니다. 같은 경로(브리지 웹소켓 → `/initialpose`)로 차가 옮겨지는 것은
   프로토콜 수준에서 확인했습니다.
+
+## Scan 분리 및 M2 masking
+
+`/scan` → `scan_mask` → `/scan_raw`(안전 지표 d_min), `/scan_loc`(localization).
+물리 환경과 원본 scan은 변경하지 않는다. 현재는 **항상 적용**만 지원한다.
+시뮬레이터 관측 시야는 270°(±2.35619449 rad), 1081빔으로 설정하고,
+기존 1000Hz 입력의 1/25을 통과시켜 약 40Hz를 유지한다.
+
+```bash
+docker exec -it -u ubuntu f1tenth-melodic bash
+source /home/ubuntu/f1tenth_ws/devel/setup.bash
+rosnode list  # 기존 sim.launch가 있으면 중복 실행하지 않는다
+roslaunch conf_speed sim.launch scan_mask_level:=L2
+# 다른 터미널에서 같은 ROS 환경을 source한 후 실행
+rostopic pub -1 /scan_mask/set_level std_msgs/String "data: 'L0'"
+rostopic echo /scan_mask/state
+```
+
+AMCL을 추가할 때 해당 노드 안에 `<remap from="scan" to="/scan_loc"/>`를 둔다.
+현재 sim.launch에는 AMCL이 없으므로 이 변경은 AMCL 실행 자체를 추가하지 않는다.
+안전 지표는 반드시 `/scan_raw`를 사용한다. Lichtblick 기본 3D 패널은
+원본을 빨강(큰 점), localization 입력을 청록(작은 점)으로 겹쳐 표시한다.
+기존에 저장된 브라우저 레이아웃을 쓰는 경우 `foxglove/layout.json`을 다시 가져온다.
+
+### 파라미터와 재현성
+
+모든 노드 설정은 `src/conf_speed/config/scan_mask.yaml`에 있다.
+
+| 파라미터 | 의미 |
+|---|---|
+| input_topic / raw_topic / loc_topic | 입력, 원본 출력, masking 출력 토픽 |
+| level_topic / state_topic | 레벨 변경 String 입력 / JSON String 상태 출력 |
+| level | 초기 레벨; sim.launch의 scan_mask_level 인자가 덮어쓴다 |
+| seed | 난수 seed, 기본 42 |
+| no_return | `inf`(기본), `nan`, `over_max` |
+| over_max_margin | over_max에서 입력 range_max에 더하는 양수 거리(m) |
+| queue_size | 입력 및 출력 큐 크기 |
+| state_rate | 상태 발행 주기(Hz), 기본 2 |
+| levels.*.angle_intervals | laser frame rad 구간 목록, 양 끝 포함; 빈 목록이면 비활성 |
+| levels.*.random_drop_ratio | 각도 구간 **밖에 남은 빔** 중 탈락 비율; 0이면 비활성 |
+
+L0는 무변경이다. L1은 [-0.35, 0.35] rad와 잔여 빔의 10%,
+L2는 [-0.8, 0.8] rad와 잔여 빔의 30%이다.
+**강도 숫자는 임시값이며 Phase 8 전에 동결한다.** 검증 결과에 맞춰 강도를 조정하지 않았다.
+랜덤 탈락 수는 `floor(잔여 빔 수 × 비율)`로, 중복 없이 매 scan마다 선택한다.
+이미 무반사인 빔도 모집단에 포함한다. 따라서 실제 유효 반사의 추가 손실 수와 선택 수는 다를 수 있다.
+각도 구간 중첩은 한 번만 센다. ranges 이외의 필드와 header 전체는 보존한다.
+rospy가 보통 출력 header.seq를 덮어쓰므로 이 노드는 직렬화 시 그 자동 갱신을 막는다.
+
+노드 시작과 **다른 레벨로 전환할 때** 난수열을 seed로 초기화한다.
+동일 레벨 명령은 난수열을 초기화하지 않는다. 같은 seed, scan 형상, 입력 처리 순서,
+레벨 전환 순서와 Python 2 런타임에서 같은 masking 순서를 얻는다.
+실시간 입력 누락이나 전환 시점이 다르면 동일 timestamp에 같은 패턴을 보장하지 않는다.
+잘못된 레벨 명령은 경고 후 무시한다. 레벨 전환과 scan 처리는 잠금으로 직렬화한다.
+
+기본 `inf`는 Melodic AMCL의 `likelihood_field` / `likelihood_field_prob`가
+최대 거리 이상의 관측을 건너뛰기 때문에 선택했다.
+`nan`도 이 두 모델에서는 건너뛰지만 다른 소비자에서의 취급 차이가 있다.
+`over_max`는 range_max + margin으로 같은 최대 거리 조건을 만족한다.
+**AMCL의 `beam` 모델은 동일한 무시 동작을 보장하지 않으므로 이 실험에는 사용하지 않는다.**
+근거: [Melodic AMCL laser 모델 소스](https://github.com/ros-planning/navigation/blob/melodic-devel/amcl/src/amcl/sensors/amcl_laser.cpp).
+이는 Confidence가 실제 오차를 측정한다는 의미가 아니다.
+
+`/scan_mask/state`는 latched JSON String으로 레벨, 실제 프리셋, seed, 무반사 방식,
+토픽 설정, always 모드, epoch, 처리 scan 수, 마지막 scan의 timestamp/seq,
+각도/랜덤 선택 빔 수와 callback 처리 시간을 주기적으로 기록한다.
+레벨 명령 직후에도 발행한다. rosbag에 두 출력 scan 및 state를 함께 기록한다.
+state는 저주기 조건 태그이며 모든 scan별 감사 로그는 아니다.
+`processing_ms`는 callback 진입부터 마스킹과 두 publish 호출 완료까지의 wall time이다.
+네트워크 전달 완료나 AMCL 처리 시간은 포함하지 않는다.
+
+### 구간 열화 설계 (미구현)
+
+localization pose로 s_start~s_end를 판정하면 열화가 판정 입력을 바꾸는 순환이 생긴다.
+시뮬은 분석/실험 트리거 전용 `/gt_pose`로 구간을 판정할 수 있지만,
+이 값은 속도 제어 로직에 사용하지 않는다. 실차 선택지는 다음과 같다.
+
+| 실차 트리거 | 장점 | 단점 |
+|---|---|---|
+| 출발 기준점 + 휠 엔코더/IMU 누적 거리 | localization과 독립, 외부 시설 불필요 | 슬립/누적 오차로 구간 경계 이동; 매 lap 기준점 재설정 필요 |
+| 고정 광센서·바닥 마커·RFID의 진입/이탈 이벤트 | 물리 위치로 반복 가능, localization과 독립 | 센서/설치 필요, 누락 이벤트 처리와 시간 동기화 필요 |
+| 외부 카메라 또는 모션캡처 | 공간 구간을 직접 판정하고 검증 가능 | 비용, 가림, 설치·보정 범위 제한 |
+| 출발 후 고정 시간 또는 수동 버튼 | 구현 단순, 초기 점검에 적합 | 속도 조건마다 실제 구간이 달라져 본 비교 실험에는 부적합 |
+
+실차는 고정 진입/이탈 마커를 우선 검토하고, 설치가 어렵다면 기준점으로 리셋하는
+엔코더/IMU 거리 방식을 검토한다. 선택 방식, 경계 오차 허용치, 이벤트 누락 시 정책,
+독립적인 경계 검증 절차를 Phase 8 전에 정한다. 현재 노드는 pose/GT를 구독하지 않는다.
+
+### 컨테이너 검증
+
+```bash
+docker exec -u ubuntu f1tenth-melodic bash -lc '
+  source /home/ubuntu/f1tenth_ws/devel/setup.bash
+  cd /home/ubuntu/f1tenth_ws
+  catkin_make
+  rosnode list
+  python src/conf_speed/tests/verify_scan_mask.py
+'
+```
+
+검증 스크립트는 기존 ROS master가 있으면 중단한다. 자체 sim.launch 하나를 시작하고
+L0/L2를 각각 6초간 수집하여 header/값의 직렬화 일치, 각도/빔 수, masking 수,
+상태 전환, 약 40Hz를 확인한다. 합성 입력으로 seed 재현성 및 세 무반사 방식을 검사한다.
+검증용 launch 프로세스 그룹은 성공/실패와 관계없이 finally에서 종료한다.
+`/tmp/scan_mask_verify_launch.log`에 launch 로그를 남긴다.
+관측자 수신 시각 차이는 콜백 스케줄링 영향을 받으므로 순수 노드 지연과 구분한다.
+
+2026-11-09 노트북의 f1tenth-melodic 컨테이너(Python 2.7.17) 측정 결과:
+
+| 항목 | L0 | L2 |
+|---|---:|---:|
+| 입력/원본/열화 대응 scan 수 | 241 | 240 |
+| /scan_raw 주기 | 40.002 Hz | 40.001 Hz |
+| /scan_loc 주기 | 40.001 Hz | 40.001 Hz |
+| callback 평균 / 관측 최대 | 0.234 / 0.436 ms | 0.990 / 1.456 ms |
+| 관측자 수신 시각 차이 평균 / 최대 | 0.569 / 3.689 ms | 1.304 / 4.576 ms |
+| masking 빔 수 | 0 | 581 (각도 367 + 잔여 714 중 214) |
+
+angle_min/max는 -2.356194496 / +2.356194496 rad, 1081빔이었다.
+원본 출력은 전체 직렬화 바이트가 입력과 같았고 L0도 같았다.
+L2는 지정 구간과 잔여 비율을 만족했고 ranges 외 필드는 같았다.
+실행 중 L0→L2 상태 전환과 세 무반사 방식의 동일 seed 재현성 검증을 통과했다.
+1000회 L2 순수 masking 측정은 평균 0.485ms, p95 0.563ms, 최대 0.870ms였다.
+callback 측정은 2Hz state에 기록된 표본이며 모든 callback의 최대 지연 보장은 아니다.
+노트북에서 측정한 값으로 Jetson의 실시간 성능을 보장하지 않는다.

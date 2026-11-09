@@ -52,7 +52,7 @@
           "alpha": 0.4
         },
         "/scan": {
-          "visible": true,
+          "visible": false,
           "colorMode": "flat",
           "flatColor": "rgba(255, 0, 0, 1)",
           "pointSize": 8
@@ -60,6 +60,18 @@
         "/odom": {
           "visible": true,
           "type": "arrow"
+        },
+        "/scan_raw": {
+          "visible": true,
+          "colorMode": "flat",
+          "flatColor": "rgba(255, 0, 0, 1)",
+          "pointSize": 8
+        },
+        "/scan_loc": {
+          "visible": true,
+          "colorMode": "flat",
+          "flatColor": "rgba(0, 220, 255, 1)",
+          "pointSize": 5
         }
       },
       "layers": {},

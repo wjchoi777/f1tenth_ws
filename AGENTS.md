@@ -13,7 +13,7 @@
 - 준비(재매핑, bringup, 안전 확인, 속도 보정, 기본 rosbag) → AMCL + Quality 추출, rosbag으로 L0/L2 비교 → Phase 5 GO/NO-GO(6블록) → MPC + B0 → P(Confidence → MPC 목표 속도), P 평균 속도에 맞춘 B1 → 소규모 pilot(L2에서 P vs B1 (+B0), 약 5블록) → 분석과 보고
 - Phase 5가 NO-GO면 Quality 신호 분석을 결과로 보고하고 종료한다
 - pilot 결과는 탐색적 결과로 보고하고 검정 결과처럼 쓰지 않는다
-- 제외: S자 전환, L1, B3, M1 보조 검증, P-shuffled, 검정력 시뮬레이션과 N 결정, 본실험, L자 코너
+- 제외: S자 코스(전환 기준, 박스 포함), L1, B3, M1 보조 검증, P-shuffled, 검정력 시뮬레이션과 N 결정, 본실험, L자 코너. 내용은 docs/experiment_design.md 10절 향후 과제에 있다
 - Confidence 유효성은 /scan_raw 기반 좌우 위치 오차 하나만 보조로 본다. 핵심 주장은 "통제된 열화에 일관되게 반응한다"이고, 이 대용 GT도 같은 라이다에서 나와 완전히 독립적이지 않다는 한계를 같이 적는다
 
 ## 실험 구조
@@ -21,7 +21,7 @@
 - 코스: 맵 track_20261113_160423의 위쪽 가로 복도(폭 약 2.9m)를 서쪽으로 편도 주행하는 **직선**이다. 서쪽 재매핑 전에는 zones_preset straight_mapped(점검용), 재매핑 후 straight_remapped(pilot용)
 - 열화 구간은 특징 없는 구간(x -15.5 ~ -9.1)에 둔다
 - 직선으로 끝까지 간다. 효과가 작아도 코스를 바꾸지 않고 그대로 보고한다. 결과를 보고 코스를 바꾸면 선택 편향이 생긴다
-- S자(boxes.count 2, chicane_remapped)는 향후 확장으로 설정만 남긴다. 지우지 않는다
+- S자 코스는 이번 프로젝트 범위에서 제외한다(향후 과제). course.yaml의 S자 설정(boxes.count 2, chicane_remapped, chicane_path)은 지우지 않고 비활성으로 남긴다. boxes.count는 0으로 고정한다
 - 구간 (앞에서부터, 출발점 기준 station): 출발 구역 → 가속 → 진입 → 열화 → 회복 → 감속/정지
 - trial 1회: 출발점에서 출발해 열화 구간을 한 번 통과하고 정지한다
 - 수동 재배치: 복도에서 U턴할 수 없으므로(최소 회전 반경 = wheelbase 0.33 / tan 0.21 = 1.55m) 매 trial 후 사람이 차를 들어 출발점에 같은 위치, 같은 방향으로 다시 놓는다. 배치 확인 결과를 trial 기록에 남긴다

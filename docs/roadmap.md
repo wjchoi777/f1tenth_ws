@@ -72,7 +72,10 @@
   pilot 블록 수를 줄이는 쪽으로 조정한다(결정은 결과를 보기 전에 기록).
 - Phase 5 NO-GO면 M3, M4의 제어·pilot은 하지 않는다.
 
-## 향후 확장 (이번 범위 밖)
+## 향후 과제 (이번 프로젝트 범위 밖)
 
-S자 코스(`chicane_remapped`), L1, B3, M1 보조 검증, P-shuffled, 검정력 시뮬레이션과 N 결정, 본실험,
-Confidence 유효성의 앞뒤 위치·점프 검증.
+내용은 [experiment_design.md 10절](experiment_design.md#10-향후-과제)에 있다. 이번 일정에는 넣지 않는다.
+
+- S자 코스(박스 2개 시케인), 직선 → S자 전환 기준, 박스 조건과 운영. course.yaml에 비활성으로 남김
+- L1, B3, M1 보조 검증, P-shuffled, 검정력 시뮬레이션과 N 결정, 본실험
+- Confidence 유효성의 앞뒤 위치·AMCL 점프 검증, L자 코너

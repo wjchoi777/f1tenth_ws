@@ -1,5 +1,6 @@
 # 실험 코스: 맵 track_20261113_160423의 위쪽 가로 복도를 서쪽으로 편도 주행. 상태: DRAFT.
-# 기본은 직선 코스(boxes.count 0)다. S자(박스 2개)는 선택지로 남겨 둔다(박스를 구하는 중).
+# 직선 코스(boxes.count 0)만 쓴다. S자(박스 2개)는 이번 프로젝트 범위에서 제외했고, 아래 S자 설정은 지우지 않고
+# 비활성으로 남긴다(향후 과제, docs/experiment_design.md 10절).
 # 숫자는 맵 분석과 실측으로 채운 초안이다. "실측" 표시가 없는 값은 전부 "실측 후 확정".
 # 근거: docs/experiment_design.md 2~4절
 status: DRAFT
@@ -40,7 +41,8 @@ zone_presets:
     degradation: [3.1, 9.5]
     recovery: [9.5, 12.5]
     stop: [12.5, 17.0]
-  # (b) 서쪽 재매핑 + 박스 2개 S자. S자(9.7m)가 특징 없는 구간(6.4m)보다 길어서 열화 구간이 x -19.1까지 늘어난다.
+  # [비활성, 향후 과제] 서쪽 재매핑 + 박스 2개 S자. 이번 프로젝트에서는 고르지 않는다.
+  # S자(9.7m)가 특징 없는 구간(6.4m)보다 길어서 열화 구간이 x -19.1까지 늘어난다.
   # boxes.count 2와 같이 쓴다. 박스를 놓은 상태로 다시 딴 맵이 필요하다.
   chicane_remapped:
     start_zone: [-1.0, 0.0]
@@ -51,7 +53,8 @@ zone_presets:
     recovery: [13.1, 15.0]
     stop: [15.0, 18.0]
 
-# 박스(선택지). count 0이면 직선(중심선), 2면 S자. items의 앞에서부터 count개를 쓴다.
+# 박스. count 0이면 직선(중심선), 2면 S자. items의 앞에서부터 count개를 쓴다.
+# 이번 프로젝트는 0으로 고정한다. items와 아래 chicane_path는 [비활성, 향후 과제] 설정이다.
 # 박스 조건(높이 30cm 이상, 막힌 면, 폭 40~60cm 등)은 docs/experiment_design.md 5절.
 # length는 진행 방향, width는 가로. lateral은 중심선에서 박스 중심까지(+는 진행 방향 왼쪽 = 서쪽으로 갈 때 아래쪽 벽).
 # 아래 s, lateral은 chicane_remapped 배치 기준이다. 박스 1(위쪽 벽 쪽)은 특징 없는 구간 안, 박스 2(아래쪽 벽 쪽)는 x 약 -16.2.
@@ -62,7 +65,7 @@ boxes:
     - {name: box1, s: 5.95, lateral: -0.30}
     - {name: box2, s: 10.15, lateral: 0.30}
 
-# S자 기준 경로. 박스 반대쪽으로 path_offset만큼 비켜 지나간다.
+# [비활성, 향후 과제] S자 기준 경로. boxes.count가 0이면 쓰이지 않는다. 박스 반대쪽으로 path_offset만큼 비켜 지나간다.
 # 박스 옆에서는 hold 길이(박스 길이 + 2*hold_margin) 동안 오프셋을 유지하고, 그 사이를 코사인 곡선으로 잇는다.
 # wheelbase 0.33에서 전이 길이 2.15 / 3.0 / 2.15m(설계 한계 안 최소 2.09 / 2.95 / 2.09m), S자 전체 9.7m.
 chicane_path:

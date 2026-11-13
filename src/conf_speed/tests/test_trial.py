@@ -72,7 +72,8 @@ class ZoneTest(unittest.TestCase):
         self.assertEqual(zone_of(0.0, z), 'accel')
         self.assertEqual(zone_of(z['entry'][0], z), 'entry')
         self.assertEqual(zone_of(z['degradation'][0], z), 'degradation')
-        self.assertEqual(zone_of(z['chicane'][0], z), 'degradation+chicane')
+        if 'chicane' in z:
+            self.assertEqual(zone_of(z['chicane'][0], z), 'degradation+chicane')
         self.assertEqual(zone_of(z['recovery'][0], z), 'recovery')
         self.assertEqual(zone_of(z['stop'][1], z), 'beyond_stop')
 
@@ -83,7 +84,7 @@ class ZoneTest(unittest.TestCase):
 
     def test_chicane_outside_degradation_is_rejected(self):
         z = dict(ZONES)
-        z['chicane'] = [z['degradation'][0] - 1.0, z['chicane'][1]]
+        z['chicane'] = [z['degradation'][0] - 1.0, z['degradation'][1]]
         self.assertRaises(ValueError, validate_zones, z)
 
 

@@ -6,6 +6,7 @@ boxes.count가 0이면 직선(중심선), 2면 S자 경로다. 박스 여유는 
 벽 여유는 map.yaml의 맵으로 계산한다(S자로 가면 박스를 놓고 다시 딴 맵으로 바꾼다).
 예) python tools/make_course_path.py
     python tools/make_course_path.py --no-map        # 맵 없이 곡률과 박스 여유만
+    python tools/make_course_path.py --preset chicane_remapped --boxes 2   # S자 선택지 검사
 곡률이 조향 한계를 넘거나 여유가 부족하면 0이 아닌 값으로 끝나고 고칠 방법을 출력한다.
 """
 from __future__ import division, print_function
@@ -20,7 +21,7 @@ PKG = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(PKG, 'src'))
 
 from conf_speed.course import (GridMap, box_clearances, build_path, curvature_limit,  # noqa: E402
-                               lateral_keypoints, layout_name, load_yaml, min_transition_length,
+                               lateral_keypoints, layout_name, load_course, min_transition_length,
                                peak_curvature, transitions)
 
 
@@ -28,9 +29,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--config', default=os.path.join(PKG, 'config', 'course.yaml'))
     parser.add_argument('--no-map', action='store_true', help='맵 벽 여유 계산을 건너뛴다')
+    parser.add_argument('--preset', default=None, help='zones_preset 대신 쓸 구간 배치(예: chicane_remapped)')
+    parser.add_argument('--boxes', type=int, default=None, help='boxes.count 대신 쓸 박스 수(0 또는 2)')
     parser.add_argument('--out', default=None, help='CSV 경로(기본: course.yaml의 path.csv)')
     args = parser.parse_args()
-    course = load_yaml(args.config)
+    course = load_course(args.config, args.preset, args.boxes)
     veh, pcfg = course['vehicle'], course['path']
     kmax = curvature_limit(veh)
     kdesign = kmax * veh['curvature_design_ratio']
@@ -39,7 +42,9 @@ def main():
     layout = layout_name(course)
     keys = lateral_keypoints(course)
     pts = build_path(course)
-    print('layout: %s (boxes.count %d)' % (layout, course['boxes']['count']))
+    print('layout: %s (boxes.count %d, zones_preset %s)' % (layout, course['boxes']['count'], course['zones_preset']))
+    print('zones: ' + ', '.join('%s %.1f..%.1f' % (k, v[0], v[1]) for k, v in
+                                sorted(course['zones'].items(), key=lambda kv: kv[1][0])))
     peak = max(pts, key=lambda p: abs(p['curvature']))
     print('vehicle: wheelbase %.3f m, max steering %.3f rad -> curvature limit %.3f 1/m (R_min %.2f m)'
           % (veh['wheelbase'], veh['max_steering'], kmax, 1.0 / kmax))

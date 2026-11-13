@@ -1,59 +1,78 @@
-# 실험 코스: 위쪽 가로 복도 직선 + 박스 2개 S자(시케인). 상태: DRAFT.
-# 숫자는 전부 맵(maps/track_20261113_160423, 2026-11-13) 분석으로 채운 초안이다. 전부 "실측 후 확정".
-# 분석 근거와 남은 확인 사항은 docs/experiment_design.md 2절에 있다.
+# 실험 코스: 맵 track_20261113_160423의 위쪽 가로 복도를 서쪽으로 편도 주행. 상태: DRAFT.
+# 기본은 직선 코스(boxes.count 0)다. S자(박스 2개)는 선택지로 남겨 둔다(박스를 구하는 중).
+# 숫자는 맵 분석과 실측으로 채운 초안이다. "실측" 표시가 없는 값은 전부 "실측 후 확정".
+# 근거: docs/experiment_design.md 2~4절
 status: DRAFT
 
-# 경로 여유 검사에 쓰는 맵. S자로 가면 박스를 실제로 놓고 다시 매핑한 맵으로 바꾼다(맵에 박스를 그려 넣지 않는다).
+# 경로 여유 검사에 쓰는 맵. 서쪽을 다시 매핑하거나 S자로 박스를 놓고 다시 매핑하면 새 맵으로 바꾼다.
 map:
   yaml: maps/track_20261113_160423.yaml
 
-# 복도 중심선(맵 분석): 위·아래 벽 직선 맞춤의 가운데. y = slope * x + intercept
-# 벽 기울기 -0.0292 / -0.0284, 폭(수직) 2.92~2.94m. 실측 후 확정.
+# 복도 중심선(맵 분석): 위·아래 벽 직선 맞춤의 가운데. y = slope * x + intercept, 폭(수직) 2.92~2.94m.
 corridor:
   slope: -0.028795
   intercept: 12.1505
-  # 진행 방향: 서쪽(-x). 동쪽(출발 구역 근처)에 문·개구부가 많아 AMCL 초기화가 쉽다.
+  # 진행 방향: 서쪽(-x)
   heading: 3.11280
   width: 2.92
 
-# 출발점(map x, y, yaw). 중심선 위 x=-6.0. 동쪽 x -4.70~-4.40에 있는 물체(0.3x0.25m, 중심선에서 약 0.2m)를
-# 피해 그 서쪽에 둔다. 물체를 치울 수 있으면 출발점을 동쪽으로 옮겨 코스를 늘릴 수 있다. 실측 후 확정.
+# 출발점(map x, y, yaw). 중심선 위 x = -6.0. 복도 중앙 물체(x -4.70~-4.40)는 치우지 않으므로
+# 출발 구역(station -1~0, x -5.0~-6.0)이 그 서쪽에 오게 둔다. 실측 후 확정.
 start_pose: [-6.0, 12.3233, 3.11280]
 
-# 구간 경계: 출발점에서 잰 경로 길이 s(m). S자 구간은 열화 구간 안에 둔다(주 지표가 S자 통과를 포함하도록).
-# 실측 후 확정.
-zones:
-  start_zone: [-1.0, 0.0]
-  accel: [0.0, 3.0]
-  entry: [3.0, 3.5]
-  degradation: [3.5, 12.8]
-  chicane: [3.8, 12.5]
-  recovery: [12.8, 14.5]
-  stop: [14.5, 18.0]
+# 구간 경계(출발점 기준 station, m). 세 가지 배치 중 zones_preset으로 고른다.
+# 열화 구간은 특징 없는 구간(x -15.5 ~ -9.1, station 3.1 ~ 9.5) 안에 둔다. station s ≈ x -6.0 - s.
+zones_preset: straight_mapped
+zone_presets:
+  # (a) 지금 맵에서 그려진 구간 안(x -16.5까지, station 10.5). 파일럿·장비 점검용. S자는 들어가지 않는다.
+  straight_mapped:
+    start_zone: [-1.0, 0.0]
+    accel: [0.0, 2.6]
+    entry: [2.6, 3.1]
+    degradation: [3.1, 7.6]
+    recovery: [7.6, 8.1]
+    stop: [8.1, 10.5]
+  # (b) 서쪽(x -25까지)을 다시 매핑한 뒤의 직선. 열화 구간이 특징 없는 구간 전체(6.4m)다.
+  straight_remapped:
+    start_zone: [-1.0, 0.0]
+    accel: [0.0, 2.6]
+    entry: [2.6, 3.1]
+    degradation: [3.1, 9.5]
+    recovery: [9.5, 12.5]
+    stop: [12.5, 17.0]
+  # (b) 서쪽 재매핑 + 박스 2개 S자. S자(9.7m)가 특징 없는 구간(6.4m)보다 길어서 열화 구간이 x -19.1까지 늘어난다.
+  # boxes.count 2와 같이 쓴다. 박스를 놓은 상태로 다시 딴 맵이 필요하다.
+  chicane_remapped:
+    start_zone: [-1.0, 0.0]
+    accel: [0.0, 2.6]
+    entry: [2.6, 3.1]
+    degradation: [3.1, 13.1]
+    chicane: [3.2, 12.9]
+    recovery: [13.1, 15.0]
+    stop: [15.0, 18.0]
 
-# 박스(종이 상자 등). length는 진행 방향, width는 가로. 높이는 라이다 높이보다 충분히 높아야 한다.
-# lateral은 중심선에서 박스 중심까지(+는 진행 방향 왼쪽). 서쪽으로 갈 때 왼쪽은 아래쪽(남쪽) 벽이다.
-# 1번은 오른쪽(위쪽 벽 쪽), 2번은 왼쪽(아래쪽 벽 쪽). 2번 근처 위쪽 벽에는 x -16.5~-15.6 돌출물이 있다.
-# 실측 후 확정.
+# 박스(선택지). count 0이면 직선(중심선), 2면 S자. items의 앞에서부터 count개를 쓴다.
+# 박스 조건(높이 30cm 이상, 막힌 면, 폭 40~60cm 등)은 docs/experiment_design.md 5절.
+# length는 진행 방향, width는 가로. lateral은 중심선에서 박스 중심까지(+는 진행 방향 왼쪽 = 서쪽으로 갈 때 아래쪽 벽).
+# 아래 s, lateral은 chicane_remapped 배치 기준이다. 박스 1(위쪽 벽 쪽)은 특징 없는 구간 안, 박스 2(아래쪽 벽 쪽)는 x 약 -16.2.
 boxes:
-  # 쓸 박스 개수: 0이면 직선 코스(중심선), 2면 S자 코스. items의 앞에서부터 count개를 쓴다.
-  # 직선이면 zones.chicane과 chicane_path는 쓰지 않는다.
-  count: 2
+  count: 0
   size: {length: 0.6, width: 0.4, height: 0.4}
   items:
-    - {name: box1, s: 6.25, lateral: -0.30}
-    - {name: box2, s: 10.05, lateral: 0.30}
+    - {name: box1, s: 5.95, lateral: -0.30}
+    - {name: box2, s: 10.15, lateral: 0.30}
 
 # S자 기준 경로. 박스 반대쪽으로 path_offset만큼 비켜 지나간다.
 # 박스 옆에서는 hold 길이(박스 길이 + 2*hold_margin) 동안 오프셋을 유지하고, 그 사이를 코사인 곡선으로 잇는다.
+# wheelbase 0.33에서 전이 길이 2.15 / 3.0 / 2.15m(설계 한계 안 최소 2.09 / 2.95 / 2.09m), S자 전체 9.7m.
 chicane_path:
   path_offset: 0.40
   hold_margin: 0.30
 
-# 차량. wheelbase와 폭은 실측 전이다(robo 설정 wheelbase 0.25).
+# 차량. wheelbase와 폭은 2026-11-13 실측값.
 vehicle:
-  wheelbase: 0.25
-  width: 0.30
+  wheelbase: 0.33
+  width: 0.27
   max_steering: 0.21
   # 경로 곡률을 조향 한계의 이 비율 안에 둔다. 추종 지연과 조향 오차 여유.
   curvature_design_ratio: 0.7

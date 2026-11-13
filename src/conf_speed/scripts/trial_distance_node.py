@@ -15,6 +15,7 @@ from nav_msgs.msg import Odometry
 from std_msgs.msg import Float64, String
 from std_srvs.srv import Trigger, TriggerResponse
 
+from conf_speed.course import resolve_zones
 from conf_speed.trial import DistanceAccumulator, validate_zones, zone_of
 
 
@@ -22,8 +23,8 @@ class TrialDistanceNode(object):
     def __init__(self):
         self.lock = threading.Lock()
         cfg = rospy.get_param('~distance')
-        # 구간 경계는 course.yaml(launch가 ~course 아래에 로드)에서만 읽는다.
-        self.zones = rospy.get_param('~course/zones')
+        # 구간 경계는 course.yaml(launch가 ~course 아래에 로드)의 zones_preset 배치에서만 읽는다.
+        self.zones = resolve_zones(rospy.get_param('~course'))
         validate_zones(self.zones)
         self.acc = DistanceAccumulator(cfg['max_step_m'], cfg['min_speed'])
         self.resets = 0

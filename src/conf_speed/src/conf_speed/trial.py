@@ -107,8 +107,9 @@ def validate_zones(zones):
 
 def load_trial_config(path, pkg):
     """trial.yaml을 읽고 course.yaml의 출발점과 구간을 붙인다. 코스 기하는 course.yaml 한 곳에만 둔다."""
+    from conf_speed.course import load_course
     cfg = load_yaml(path)
-    course = load_yaml(os.path.join(pkg, cfg['course_file']))
+    course = load_course(os.path.join(pkg, cfg['course_file']))
     validate_zones(course['zones'])
     cfg['course'] = course
     cfg['start_pose'] = course['start_pose']

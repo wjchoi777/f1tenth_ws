@@ -3,7 +3,6 @@
 """코스 경로 순수 함수 테스트(ROS master, 맵 불필요). python src/conf_speed/tests/test_course.py"""
 from __future__ import division, print_function
 
-import copy
 import math
 import os
 import sys
@@ -13,16 +12,15 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'src'))
 
 from conf_speed.course import (active_boxes, box_clearances, build_path, curvature_limit,  # noqa: E402
-                               lateral_at, lateral_keypoints, layout_name, load_yaml,
-                               peak_curvature, to_world)
+                               lateral_at, lateral_keypoints, layout_name, load_course,
+                               peak_curvature, resolve_zones, to_world)
 
-COURSE = load_yaml(os.path.join(ROOT, 'config', 'course.yaml'))
+PATH = os.path.join(ROOT, 'config', 'course.yaml')
 
 
 def with_count(n):
-    c = copy.deepcopy(COURSE)
-    c['boxes']['count'] = n
-    return c
+    # S자는 chicane 구간이 있는 배치와 같이 써야 한다
+    return load_course(PATH, 'chicane_remapped' if n else None, n)
 
 
 class LayoutTest(unittest.TestCase):
@@ -60,7 +58,31 @@ class LayoutTest(unittest.TestCase):
             self.assertAlmostEqual(clear, expect, places=6)
 
     def test_bad_count_rejected(self):
-        self.assertRaises(ValueError, active_boxes, with_count(3))
+        c = with_count(2)
+        c['boxes']['count'] = 3
+        self.assertRaises(ValueError, active_boxes, c)
+
+    def test_default_is_straight(self):
+        c = load_course(PATH)
+        self.assertEqual(c['boxes']['count'], 0)
+        self.assertEqual(layout_name(c), 'straight')
+
+    def test_boxes_need_chicane_preset(self):
+        self.assertRaises(ValueError, load_course, PATH, 'straight_mapped', 2)
+
+    def test_all_presets_are_valid(self):
+        from conf_speed.trial import validate_zones
+        c = load_course(PATH)
+        for name in c['zone_presets']:
+            c['zones_preset'] = name
+            validate_zones(resolve_zones(c))
+
+    def test_degradation_in_featureless_section_for_straight(self):
+        # 직선 배치의 열화 구간은 특징 없는 구간(station 3.1 ~ 9.5) 안
+        c = load_course(PATH)
+        for name in ('straight_mapped', 'straight_remapped'):
+            d = c['zone_presets'][name]['degradation']
+            self.assertTrue(3.1 <= d[0] < d[1] <= 9.5)
 
 
 class GeometryTest(unittest.TestCase):

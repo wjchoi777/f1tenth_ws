@@ -8,18 +8,38 @@
 - 실험 단위는 trial이다. 복도 코스를 편도로 한 번 통과하며 열화 구간을 한 번 지나고 정지한다. 루프와 랩은 쓰지 않는다
 - 개발과 검증은 실차와 rosbag으로만 한다. 시뮬레이션(f1tenth_simulator)은 쓰지 않는다
 
+## 범위 (최소 완료선, 2026-11-13)
+남은 작업 순서와 예상 작업일은 docs/roadmap.md, 설계와 근거는 docs/experiment_design.md에 있다.
+- 준비(재매핑, bringup, 안전 확인, 속도 보정, 기본 rosbag) → AMCL + Quality 추출, rosbag으로 L0/L2 비교 → Phase 5 GO/NO-GO(6블록) → MPC + B0 → P(Confidence → MPC 목표 속도), P 평균 속도에 맞춘 B1 → 소규모 pilot(L2에서 P vs B1 (+B0), 약 5블록) → 분석과 보고
+- Phase 5가 NO-GO면 Quality 신호 분석을 결과로 보고하고 종료한다
+- pilot 결과는 탐색적 결과로 보고하고 검정 결과처럼 쓰지 않는다
+- 제외: S자 전환, L1, B3, M1 보조 검증, P-shuffled, 검정력 시뮬레이션과 N 결정, 본실험, L자 코너
+- Confidence 유효성은 /scan_raw 기반 좌우 위치 오차 하나만 보조로 본다. 핵심 주장은 "통제된 열화에 일관되게 반응한다"이고, 이 대용 GT도 같은 라이다에서 나와 완전히 독립적이지 않다는 한계를 같이 적는다
+
 ## 실험 구조
-자세한 설계와 계획서 변경 항목은 docs/experiment_design.md에 있다. 코스 기하(출발점, 구간 경계, 박스)는 config/course.yaml 한 곳에만 두고 "실측 후 확정"으로 표시한다. trial 운영 설정은 config/trial.yaml에 둔다.
-- 코스: 맵 track_20261113_160423의 위쪽 가로 복도(폭 약 2.9m)를 서쪽으로 편도 주행한다
-- 측정 구간에 박스 2개를 좌우로 엇갈리게 놓아 S자(시케인)를 만든다. 순수 직선은 속도에 따른 d_min 차이가 작아 P와 B1 비교가 어려울 수 있어서다. 박스는 localization 특징과 M1(구조물 변경) 보조 검증에도 쓴다. course.yaml의 boxes.count를 0으로 하면 직선, 2면 S자다
-- 구간 (앞에서부터, 출발점 기준 경로 길이 s): 출발 구역 → 가속 → 진입 → 열화(S자 포함) → 회복 → 감속/정지
+코스 기하(출발점, 구간 배치, 박스)는 config/course.yaml 한 곳에만 두고 "실측 후 확정"으로 표시한다. trial 운영 설정은 config/trial.yaml에 둔다.
+- 코스: 맵 track_20261113_160423의 위쪽 가로 복도(폭 약 2.9m)를 서쪽으로 편도 주행하는 **직선**이다. 서쪽 재매핑 전에는 zones_preset straight_mapped(점검용), 재매핑 후 straight_remapped(pilot용)
+- 열화 구간은 특징 없는 구간(x -15.5 ~ -9.1)에 둔다
+- 직선으로 끝까지 간다. 효과가 작아도 코스를 바꾸지 않고 그대로 보고한다. 결과를 보고 코스를 바꾸면 선택 편향이 생긴다
+- S자(boxes.count 2, chicane_remapped)는 향후 확장으로 설정만 남긴다. 지우지 않는다
+- 구간 (앞에서부터, 출발점 기준 station): 출발 구역 → 가속 → 진입 → 열화 → 회복 → 감속/정지
 - trial 1회: 출발점에서 출발해 열화 구간을 한 번 통과하고 정지한다
-- 수동 재배치: 복도에서 U턴할 수 없으므로(최소 회전 반경 = wheelbase / tan 0.21) 매 trial 후 사람이 차를 들어 출발점에 같은 위치, 같은 방향으로 다시 놓는다. 배치 확인 결과를 trial 기록에 남긴다
-- 박스: 바닥 표시에 맞춰 놓고 고정한다. 매 trial 전에 위치를 확인하고, 충돌로 밀리면 그 trial은 실패로 기록한 뒤 표시에 다시 맞춘다(docs/experiment_design.md 5절)
-- AMCL 맵에는 실제로 놓인 박스가 들어 있어야 한다. S자로 가면 박스를 놓은 상태로 맵을 다시 딴다. 맵 이미지에 박스를 그려 넣지 않는다
+- 수동 재배치: 복도에서 U턴할 수 없으므로(최소 회전 반경 = wheelbase 0.33 / tan 0.21 = 1.55m) 매 trial 후 사람이 차를 들어 출발점에 같은 위치, 같은 방향으로 다시 놓는다. 배치 확인 결과를 trial 기록에 남긴다
+- 복도 중앙 물체(x -4.5)는 치우지 않는다. 출발 구역을 그 서쪽에 둔다. 문 상태는 매핑 때와 실험 때 같게 유지한다
 - 열화 구간 판정은 localization pose가 아니라 출발점 기준 주행 거리(VESC 오도메트리 누적 거리)로 한다. masking이 판정 입력을 바꾸는 순환을 피하기 위해서다. 거리는 trial 시작 때 0으로 리셋한다
 - 정지는 localization에 의존하지 않는다. 주행 거리 기반 정지와 /scan_raw 전방 거리 기반 비상 정지를 쓴다
-- 지표 변경: 랩타임 → 측정 구간 통과 시간, 첫 실패 랩 → trial별 실패 여부. primary 지표(열화 구간 d_min, 실패 trial은 0)는 그대로다
+- 지표: primary는 열화 구간 d_min 5퍼센타일, 실패 trial은 0. 랩타임 대신 측정 구간 통과 시간, 첫 실패 랩 대신 trial별 실패 여부
+- d_min은 /scan_raw 기반, 차량 외형 반영, 충돌·미관측 처리 규칙을 pilot 전에 확정한다
+- rosbag 재생으로 볼 수 있는 것은 masking, Quality, Confidence, 속도 명령(열린 루프)까지다. 궤적, d_min, 충돌은 실차로만 본다
+
+## 제어기 (MPC)
+- 선형화한 kinematic bicycle MPC + OSQP. 비선형 MPC는 쓰지 않는다. 상태 [x, y, yaw, v], 입력 [조향, 가속]
+- Jetson에서 제어 주기를 맞추려고 C++ 노드로 구현한다. Melodic이라 C++14 기준
+- 제약: 조향 ±0.21rad, 조향 변화율 제한, 가속 범위, 속도 0 이상
+- Confidence는 MPC의 목표 속도만 조절한다. 비용함수와 제약조건은 조건(B0/B1/P)과 Confidence에 따라 바꾸지 않는다
+- MPC 튜닝 동안 trial 도구, rosbag, Confidence 테스트용으로 임시 Pure Pursuit를 둔다. 본 결과(B0, B1, P)는 MPC로만 낸다
+- 보고서 제목과 방법은 실제로 실험한 구현에 맞춘다
+- OSQP 설치: docs/osqp_jetson.md
 
 ## 환경
 - 실차: Jetson Nano, Ubuntu 18.04, ROS Melodic, ~/catkin_ws (이 저장소는 ~/conf_ws/src/conf_speed로 링크해 빌드)
@@ -31,6 +51,7 @@
 ## 코드 규칙
 - 코드에는 한국어 주석을 단다. 무엇을 하는지보다 왜 그렇게 하는지 위주로
 - Python은 Python 2에서 동작해야 한다 (f-string 금지, print는 괄호 사용, 스크립트 첫 줄 #!/usr/bin/env python)
+- C++ 노드(MPC)는 C++14로 쓴다 (Melodic, GCC 7.5)
 - 토픽 이름은 코드에 박지 말고 launch에서 remap하거나 파라미터로 받는다
 - 파라미터와 숫자는 config yaml에 두고, 코드에 상수로 박지 않는다
 - 위치 참값(GT)은 없다. /scan_raw 벽 맞춤, 바닥 눈금, 주행 거리 같은 독립 기준은 분석과 검증에만 쓰고 제어 로직에 넣지 않는다
@@ -45,7 +66,8 @@
 
 ## 실차 제한값
 - 조향: ±0.21 rad (서보 0.27~0.80, 중앙 0.53)
-- 모터: 2000 ERPM 미만은 기동이 불안정하므로 제어 코드에서 최저 속도를 제한한다
+- 모터: 2000 ERPM 미만은 기동이 불안정하므로 제어 코드에서 최저 속도를 제한한다. 최저 속도 제한은 주행 중일 때만 적용하고, 정지·비상 정지·disabled에는 반드시 속도 0을 허용한다
+- 차량 실측: wheelbase 0.33m, 차 폭 0.27m, base_link→laser x 0.24m
 - 속도 gain(speed_to_erpm_gain)은 아직 보정 전이다 (현재 2000)
 - 최저 속도 제한, 클리핑은 우리 제어 코드에서 하고, 하위 노드(ackermann_to_vesc 등)에서 명령값을 몰래 바꾸지 않는다. 로그의 명령값과 실제 명령이 달라지면 분석이 틀어진다
 

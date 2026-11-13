@@ -11,5 +11,5 @@ steering_angle_to_servo_offset: 0.5304
 # ackermann_to_vesc 안전망(Jetson 패치된 버전에만 있음). 제어기가 먼저 ±0.21로 자르므로 평소에는 값이 바뀌지 않는다.
 # 바뀌면 /ackermann_cmd와 /commands/servo/position 기록이 달라지므로 bag에서 확인할 수 있다.
 max_steering_angle: 0.21
-# vesc_to_odom이 조향으로 yaw 변화를 계산할 때 쓴다(측정 후 확정, robo 설정값 0.25).
-wheelbase: 0.25
+# vesc_to_odom이 조향으로 yaw 변화를 계산할 때 쓴다. 2026-11-13 실측 0.33m(robo 설정값 0.25와 다르다).
+wheelbase: 0.33

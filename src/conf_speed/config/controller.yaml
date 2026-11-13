@@ -9,7 +9,8 @@ path_file: $(find conf_speed)/config/paths/levine_loop.csv
 rate: 40.0
 # 조향: 세 조건 공통
 lookahead: 1.0
-wheelbase: 0.3302
+# 실차 실측값(2026-11-13). 이전 값 0.3302는 시뮬레이터 값이었다.
+wheelbase: 0.33
 # 실차 제한 ±0.21rad (서보 0.27~0.80, 중앙 0.53)
 max_steering: 0.21
 # 속도(m/s)

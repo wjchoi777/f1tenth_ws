@@ -19,6 +19,29 @@ def load_yaml(path):
         return yaml.safe_load(f)
 
 
+def resolve_zones(course):
+    """zones_preset으로 고른 구간 배치. 박스를 쓰면(S자) chicane 구간이 있는 배치여야 한다."""
+    name = course['zones_preset']
+    presets = course['zone_presets']
+    if name not in presets:
+        raise ValueError('unknown zones_preset %s (choose from %s)' % (name, ', '.join(sorted(presets))))
+    zones = presets[name]
+    if active_boxes(course) and 'chicane' not in zones:
+        raise ValueError('boxes.count > 0 needs a zone preset with a chicane zone (e.g. chicane_remapped)')
+    return zones
+
+
+def load_course(path, preset=None, box_count=None):
+    """course.yaml을 읽고 고른 구간 배치를 course['zones']에 넣는다. 인자로 배치와 박스 수를 바꿔 볼 수 있다."""
+    course = load_yaml(path)
+    if preset is not None:
+        course['zones_preset'] = preset
+    if box_count is not None:
+        course['boxes']['count'] = box_count
+    course['zones'] = resolve_zones(course)
+    return course
+
+
 def curvature_limit(vehicle):
     # 자전거 모델: 조향 δ에서 곡률 = tan(δ) / wheelbase
     return math.tan(vehicle['max_steering']) / vehicle['wheelbase']

@@ -7,6 +7,7 @@
 ## 끝난 작업 (기록)
 
 - [x] 개발 환경: Melodic 컨테이너, 시각화(Lichtblick, foxglove_bridge)
+- [x] 팀원 초대: GitHub 저장소 `wjchoi777/f1tenth_ws` collaborator 초대 완료
 - [x] 하드웨어 점검: VESC 전압·통신, 서보 범위 0.27~0.80(중앙 0.53), 모터 저속 특성(2000 ERPM부터 안정), 조이스틱, 라이다 링크
 - [x] VESC 드라이버 FW 6.x 파싱 패치, ackermann 조향 제한(Jetson `~/catkin_ws` 브랜치 `inharobo-fw6`)
 - [x] scan 분리와 M2 masking(L0/L1/L2), `/scan_raw`, `/scan_loc`

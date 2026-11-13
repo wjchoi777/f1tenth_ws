@@ -1,10 +1,11 @@
 <?xml version="1.0"?>
-<!-- 실차(Jetson)용 연구 노드 묶음. 상태: 미검증 템플릿 (실차에서 한 번도 띄우지 않았다).
-     차량 드라이버(VESC, Hokuyo, vesc_to_odom)는 Jetson의 기존 bringup이 띄운다고 가정한다.
-     띄우기 전에 rosnode list로 같은 이름의 노드가 없는지 확인한다.
-     필요한 입력: /scan(40Hz), /odom + TF odom->base_link(vesc_to_odom), TF base_link->laser.
-     이 launch는 모터를 직접 움직이지 않는다. 제어기는 /speed_control/enable=true를 받기 전까지
-     0 명령만 내며, enable과 주행은 docs/JETSON_VALIDATION.md 절차대로 사람이 한다. -->
+<!-- 실차(Jetson) 복도 직선 편도 trial용 launch. 상태: DRAFT.
+     bringup:=true(기본)면 car_bringup.launch가 VESC 드라이버, ackermann 변환, vesc_to_odom,
+     urg_node, base_link→laser TF를 함께 띄운다. 이미 다른 bringup(robo/inha.launch 등)이 떠 있으면
+     bringup:=false로 띄우거나 그쪽을 먼저 끈다. 띄우기 전에 rosnode list로 같은 이름의 노드가 없는지 확인한다.
+     제어기는 /speed_control/enable=true를 받기 전까지 0 명령(속도 0, 조향 0)만 낸다. 그래서 controller:=true로
+     띄우면 서보가 중앙으로 간다. 출발(enable)은 사람이 한다(docs/experiment_design.md).
+     주의: 현재 제어기 경로(path.py)는 닫힌 루프 전용이다. 직선 편도 경로 지원은 다음 작업이다. -->
 <launch>
   <arg name="map"/>
   <arg name="path_file"/>
@@ -15,10 +16,22 @@
   <!-- 차량 bringup의 Ackermann 입력 토픽에 맞춘다(예: /vesc/high_level/ackermann_cmd_mux/input/nav_0). -->
   <arg name="drive_topic" default="/ackermann_cmd"/>
   <arg name="controller" default="true"/>
+  <arg name="bringup" default="true"/>
+  <arg name="odom_tf" default="true"/>
+  <arg name="trial_config" default="$(find conf_speed)/config/trial.yaml"/>
+
+  <include file="$(find conf_speed)/launch/car_bringup.launch" if="$(arg bringup)">
+    <arg name="odom_tf" value="$(arg odom_tf)"/>
+  </include>
+
+  <!-- 출발점 기준 주행 거리. 열화 구간과 정지를 localization과 독립적으로 판정하기 위한 기준이다. -->
+  <node pkg="conf_speed" name="trial_distance" type="trial_distance_node.py" output="screen">
+    <rosparam command="load" file="$(arg trial_config)"/>
+  </node>
 
   <node pkg="map_server" name="map_server" type="map_server" args="$(arg map)"/>
 
-  <!-- 실차는 구간 트리거 방식이 아직 정해지지 않아 always 모드만 쓴다. -->
+  <!-- 주행 거리 기반 구간 모드는 설계만 있고 미구현이다(docs/experiment_design.md). 지금은 always 모드만 쓴다. -->
   <node pkg="conf_speed" name="scan_mask" type="scan_mask_node.py" output="screen">
     <rosparam command="load" file="$(find conf_speed)/config/scan_mask.yaml"/>
     <param name="level" value="$(arg scan_mask_level)"/>

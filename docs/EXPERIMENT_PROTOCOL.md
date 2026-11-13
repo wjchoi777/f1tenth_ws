@@ -1,5 +1,9 @@
 # 실험 프로토콜 (7단계: 조건 동결안)
 
+> **2026-11-13: 실험 공간이 루프 트랙에서 복도 직선 편도(trial)로 바뀌었다.** 이 문서의 루프·랩 기준 내용
+> (경로, 구간, 측정 구간, 지표, 절차)은 [experiment_design.md](experiment_design.md)로 대체될 예정이다.
+> 이 문서는 시뮬 파일럿 기록으로 남기고, trial 기준 프로토콜은 다시 쓴다.
+
 > **상태: DRAFT.** 아래 숫자는 제안값이고 아직 팀이 동결하지 않았다.
 > 동결은 9절 체크리스트를 팀이 확인하고 `config/experiment.yaml`의 `status`를 `FROZEN`으로
 > 바꿔 커밋하는 것으로 한다. `run_experiment.py`는 `FROZEN`이 아니면 main 단계 실행을 거부한다.

@@ -1,5 +1,8 @@
 # Jetson 검증 절차 (8단계 실차 부분)
 
+> **2026-11-13:** 실차 bringup은 이제 `car.launch`가 포함한다(`car_bringup.launch`). trial 운영은
+> [experiment_design.md](experiment_design.md) 4절과 README "실차 bringup과 trial 운영" 절을 따른다.
+
 > **상태: 미실행.** 이 문서는 사람이 수행하는 절차다. 작성 과정에서 Jetson이나 실차에서
 > 아무것도 실행하지 않았다. 모터·서보를 움직이는 단계는 [ACTUATOR_TESTS.md](ACTUATOR_TESTS.md)의
 > 안전 조건(지지대, 물리 차단 수단)을 먼저 만족해야 한다.

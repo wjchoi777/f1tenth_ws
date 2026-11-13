@@ -1068,3 +1068,52 @@ python src/conf_speed/tools/run_experiment.py --phase pilot --out ~/conf_speed_r
 python src/conf_speed/tools/analyze_runs.py ~/conf_speed_runs
 python src/conf_speed/tests/test_logic.py      # 계산식 단위 테스트(ROS master 불필요)
 ```
+
+## 실차 bringup과 trial 운영 (복도 직선 편도)
+
+실험은 복도를 편도로 한 번 통과하는 trial 단위다. 구조와 근거는
+[docs/experiment_design.md](docs/experiment_design.md), 숫자는 `config/trial.yaml`(전부 측정 후 확정)에 있다.
+
+`car.launch`는 기본(`bringup:=true`)으로 `car_bringup.launch`를 포함한다.
+
+| 노드 | 역할 | 설정 |
+|---|---|---|
+| vesc_driver_node | VESC 시리얼 드라이버. 속도 ±5000 ERPM, 서보 0.27~0.80 | `config/car_bringup.yaml` |
+| ackermann_to_vesc_node | `/ackermann_cmd` → `/commands/motor/speed`, `/commands/servo/position` | `config/car_vesc.yaml` |
+| vesc_to_odom | `/sensors/core` → `/odom`, TF odom→base_link(`odom_tf` 인자) | `config/car_vesc.yaml`, `car_bringup.yaml` |
+| urg_node | Hokuyo 192.168.0.10 → `/scan`(frame `laser`) | `config/car_bringup.yaml` |
+| laser_static_tf | TF base_link→laser(오프셋 측정 후 확정) | `config/car_bringup.yaml` |
+| trial_distance | `/odom` → `/trial/distance`, `/trial/reset_distance` 서비스 | `config/trial.yaml` |
+
+> **경고: 다른 bringup과 같이 띄우지 마세요.** Jetson에는 같은 하드웨어를 여는 launch가 여러 개 있습니다.
+> `robo/inha.launch`, `robo/joy_teleop.launch`(inha와 같이 쓰는 경우), `robo/mapping.launch`,
+> `k3/k3.launch`, `k3/joy_to_vesc.launch`, `k3/start.launch`, `sensor_bundle/sensor_bundle_all.launch`,
+> KORA_K3 launch들, `racecar/teleop.launch`가 VESC 드라이버나 urg_node를 띄웁니다.
+> 같이 띄우면 다음 문제가 생깁니다.
+> - VESC 드라이버 두 개가 `/dev/ttyACM0`를 동시에 열어 패킷이 섞인다(`Out-of-sync with VESC`). 같은 이름(`vesc_driver_node`)이면 앞 노드가 꺼진다
+> - urg_node 두 개가 라이다 하나에 접속을 다툰다
+> - 변환 파라미터(`speed_to_erpm_gain` 등)가 루트 네임스페이스에서 서로 덮어쓴다
+> - 제어 명령 발행자가 둘이 되어(예: 조이스틱과 제어기) 기록과 실제 명령이 달라진다
+>
+> 띄우기 전에 `rosnode list`로 확인하고, 이미 bringup이 떠 있으면 그쪽을 끄거나 `bringup:=false`로 띄웁니다.
+
+```bash
+# 세션 시작: 조건과 레벨을 정해 띄운다(제어기는 disabled로 시작하고 0 명령을 내므로 서보가 중앙으로 간다)
+roslaunch conf_speed car.launch map:=<복도맵.yaml> path_file:=<경로.csv> condition:=B0 scan_mask_level:=L0
+
+# 하드웨어와 기록만 점검할 때(구동 명령 없음)
+roslaunch conf_speed car.launch map:=<복도맵.yaml> controller:=false
+
+# trial마다: 차를 출발 마커에 놓은 뒤
+python src/conf_speed/tools/start_trial.py --condition B0 --level L0 --trial 1 --placement "marker ok"
+# 출발은 사람이 다른 터미널에서
+rostopic pub -1 /speed_control/enable std_msgs/Bool "data: true"
+# 정지 후 disable, start_trial 터미널에서 Ctrl+C → 결과 입력 → ~/conf_speed_trials/trials.csv
+
+# AMCL 초기 위치만 다시 보낼 때
+python src/conf_speed/tools/set_initial_pose.py
+python src/conf_speed/tests/test_trial.py        # trial 계산 단위 테스트(ROS master 불필요)
+```
+
+주의: 현재 제어기 경로는 닫힌 루프 전용이라 직선 편도 경로로는 아직 주행할 수 없다(다음 작업, 설계 문서 7.3절).
+주행 거리 기반 열화 구간과 자동 정지도 설계만 있다(7.1, 7.2절).

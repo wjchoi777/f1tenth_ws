@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<!-- 실차 trial용 하드웨어 bringup: VESC 드라이버, ackermann 변환, VESC 오도메트리, Hokuyo, laser TF.
+     Jetson robo/inha.launch와 같은 VESC 값(config/car_vesc.yaml)을 쓴다.
+     robo/inha.launch, robo/mapping.launch, k3.launch, sensor_bundle 등과 같이 띄우지 않는다.
+     드라이버와 urg_node가 중복된다(README "실차 bringup" 절).
+     이 launch는 모터·서보 명령을 직접 내지 않는다. 명령은 /ackermann_cmd 발행자가 있을 때만 나간다. -->
+<launch>
+  <!-- AMCL은 TF odom→base_link가 필요하다. 오도메트리만 기록할 때는 false로 끈다. -->
+  <arg name="odom_tf" default="true"/>
+  <arg name="vesc_config" default="$(find conf_speed)/config/car_vesc.yaml"/>
+  <arg name="bringup_config" default="$(find conf_speed)/config/car_bringup.yaml"/>
+
+  <!-- ackermann_to_vesc, vesc_to_odom은 변환 파라미터를 public 네임스페이스에서 읽으므로 루트에 로드한다. -->
+  <rosparam file="$(arg vesc_config)" command="load"/>
+  <!-- 최상위 키가 노드 이름이라 루트에 로드하면 각 노드의 private 파라미터가 된다. -->
+  <rosparam file="$(arg bringup_config)" command="load"/>
+
+  <node pkg="vesc_driver" type="vesc_driver_node" name="vesc_driver_node" output="screen"/>
+
+  <node pkg="vesc_ackermann" type="ackermann_to_vesc_node" name="ackermann_to_vesc_node" output="screen"/>
+
+  <node pkg="vesc_ackermann" type="vesc_to_odom_node" name="vesc_to_odom" output="screen">
+    <param name="publish_tf" value="$(arg odom_tf)"/>
+  </node>
+
+  <node pkg="urg_node" type="urg_node" name="urg_node" output="screen"/>
+
+  <node pkg="conf_speed" type="static_tf_node.py" name="laser_static_tf" output="screen"/>
+</launch>

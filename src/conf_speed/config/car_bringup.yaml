@@ -1,0 +1,32 @@
+# 실차 bringup 노드 설정(launch/car_bringup.launch). 상태: DRAFT.
+# 최상위 키를 노드 이름과 같게 두고 루트에 로드한다. 그러면 각 블록이 그 노드의 private 파라미터가 된다.
+# 노드 이름은 Jetson robo/inha.launch와 같게 했다. 실수로 둘을 같이 띄우면 같은 이름의 앞 노드가
+# 꺼져서, 드라이버 두 개가 한 시리얼 포트를 동시에 여는 일은 생기지 않는다.
+
+# vesc_driver 한계. robo/inha.launch와 같은 값이다. 처음 trial 동안은 속도를 ±5000 ERPM으로 묶는다.
+vesc_driver_node:
+  port: /dev/ttyACM0
+  speed_min: -5000
+  speed_max: 5000
+  servo_min: 0.27
+  servo_max: 0.80
+
+# Hokuyo UST-10LX
+urg_node:
+  ip_address: 192.168.0.10
+  frame_id: laser
+
+# base_link → laser 고정 변환(m, rad). x는 2026-11-13 매핑 때 뒷바퀴 축 중심에서 잰 값이다.
+# y, z, yaw는 아직 재지 않았다(측정 후 확정).
+laser_static_tf:
+  parent_frame: base_link
+  child_frame: laser
+  x: 0.24
+  y: 0.0
+  z: 0.0
+  yaw: 0.0
+
+# AMCL이 TF odom→base_link를 쓰므로 기본은 발행한다(publish_tf는 launch의 odom_tf 인자로 정한다).
+vesc_to_odom:
+  odom_frame: odom
+  base_frame: base_link

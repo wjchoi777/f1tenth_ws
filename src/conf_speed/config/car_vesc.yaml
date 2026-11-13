@@ -1,0 +1,15 @@
+# 실차 VESC 변환 파라미터. Jetson ~/catkin_ws/src/robo(inha.launch, config/vesc.yaml)와 같은 값이다.
+# ackermann_to_vesc와 vesc_to_odom은 이 값을 노드의 public 네임스페이스에서 읽으므로 루트에 로드한다.
+# 같은 roscore에서 robo/inha.launch를 함께 띄우면 같은 이름으로 덮어쓰니 둘 중 하나만 쓴다.
+
+# ERPM = gain * speed[m/s] + offset. gain은 보정 전이다(측정 후 확정).
+speed_to_erpm_gain: 2000
+speed_to_erpm_offset: 0.0
+# servo = gain * steering[rad] + offset. 2026-11-06 실측: 중앙 0.53, 좌 0.27, 우 0.80.
+steering_angle_to_servo_gain: -1.2135
+steering_angle_to_servo_offset: 0.5304
+# ackermann_to_vesc 안전망(Jetson 패치된 버전에만 있음). 제어기가 먼저 ±0.21로 자르므로 평소에는 값이 바뀌지 않는다.
+# 바뀌면 /ackermann_cmd와 /commands/servo/position 기록이 달라지므로 bag에서 확인할 수 있다.
+max_steering_angle: 0.21
+# vesc_to_odom이 조향으로 yaw 변화를 계산할 때 쓴다(측정 후 확정, robo 설정값 0.25).
+wheelbase: 0.25

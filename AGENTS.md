@@ -5,6 +5,16 @@
 - localization 입력 scan에만 인위적 열화(M2 masking)를 넣고, 물리 환경과 안전 지표용 scan은 그대로 둔다
 - 조건: B0(표준), B1(고정 감속), P(Confidence 기반), 레벨: L0(정상), L2(강한 열화)
 - Confidence는 실제 오차가 아니라 제어용 지표다. GT가 없으므로 "통제된 열화에 일관되게 반응한다"까지만 주장한다
+- 실험 단위는 trial이다. 복도 직선 경로를 편도로 한 번 통과하며 열화 구간을 한 번 지나고 정지한다. 루프와 랩은 쓰지 않는다
+
+## 실험 구조
+자세한 설계와 계획서 변경 항목은 docs/experiment_design.md에 있다. 숫자(길이, 폭, 구간 경계)는 전부 config/trial.yaml에 두고 "측정 후 확정"으로 표시한다.
+- trial 1회: 출발점에서 출발해 열화 구간을 한 번 통과하고 정지한다
+- 복도 구간 (앞에서부터): 출발 구역 → 가속 구간 → 측정 구간(열화 구간 포함) → 감속/정지 구간
+- 수동 재배치: 복도에서 U턴할 수 없으므로(최소 회전 반경 = wheelbase / tan 0.21) 매 trial 후 사람이 차를 들어 출발점에 같은 위치, 같은 방향으로 다시 놓는다. 배치 확인 결과를 trial 기록에 남긴다
+- 열화 구간 판정은 localization pose가 아니라 출발점 기준 주행 거리(VESC 오도메트리 누적 거리)로 한다. masking이 판정 입력을 바꾸는 순환을 피하기 위해서다. 거리는 trial 시작 때 0으로 리셋한다
+- 정지는 localization에 의존하지 않는다. 주행 거리 기반 정지와 /scan_raw 전방 거리 기반 비상 정지를 쓴다
+- 지표 변경: 랩타임 → 측정 구간 통과 시간, 첫 실패 랩 → trial별 실패 여부. primary 지표(열화 구간 d_min, 실패 trial은 0)는 그대로다
 
 ## 환경
 - 개발: 노트북 Docker 컨테이너 f1tenth-melodic (Ubuntu 18.04, ROS Melodic, Python 2)
@@ -25,6 +35,8 @@
 - /scan_raw: masking 안 된 원본. 안전 지표(d_min) 계산용
 - /scan_loc: masking이 적용된 scan. localization 입력용
 - /ackermann_cmd: 주행 명령 (speed m/s, steering_angle rad)
+- /trial/distance: 출발점 기준 주행 거리 s (m, VESC 오도메트리). /trial/reset_distance 서비스로 0으로 리셋한다
+- /trial/info: trial 태그(조건, 레벨, 번호, 시각, 배터리 전압). latch되어 rosbag에 같이 기록된다
 
 ## 실차 제한값
 - 조향: ±0.21 rad (서보 0.27~0.80, 중앙 0.53)

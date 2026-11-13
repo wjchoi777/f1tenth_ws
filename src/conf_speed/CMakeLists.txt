@@ -36,5 +36,7 @@ catkin_install_python(PROGRAMS
   scripts/d_min_node.py
   scripts/speed_controller_node.py
   scripts/segment_trigger_node.py
+  scripts/trial_distance_node.py
+  scripts/static_tf_node.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )

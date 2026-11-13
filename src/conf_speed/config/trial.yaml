@@ -1,32 +1,14 @@
-# 복도 직선 편도 trial 구조와 운영 도구 설정. 상태: DRAFT.
-# 실험 복도의 길이, 폭, 구간 경계는 아직 측정 전이다. 숫자는 전부 "측정 후 확정" 자리표시값이다.
+# trial 운영 설정(주행 거리 노드, 초기 위치, trial 시작 도구, 기록). 상태: DRAFT.
+# 코스 기하(출발점, 구간 경계, 박스)는 config/course.yaml 한 곳에만 둔다. 이 파일에 다시 적지 않는다.
 # 설계 근거: docs/experiment_design.md
 status: DRAFT
+# 코스 파일(패키지 기준 상대 경로). 출발점과 구간 경계를 여기서 읽는다.
+course_file: config/course.yaml
 
-# 출발점(map 좌표 x[m], y[m], yaw[rad]). 실험 복도 맵 위 바닥 출발 마커의 좌표(측정 후 확정).
-# AMCL 초기 위치로 보낸다. 사람이 차를 이 위치, 이 방향에 놓는다.
-start_pose: [0.0, 0.0, 0.0]
-# /initialpose 공분산. 수동 재배치 오차를 덮을 만큼만 넓게 둔다(측정 후 확정).
+# /initialpose 공분산. 수동 재배치 오차를 덮을 만큼만 넓게 둔다(실측 후 확정).
 # 너무 좁으면 마커와 맵 좌표가 어긋났을 때 AMCL이 회복하지 못하고, 너무 넓으면 수렴이 늦다.
 initial_cov_xy: 0.01
 initial_cov_yaw: 0.0076
-
-# 구간 경계는 출발점에서 잰 주행 거리 s[m]다. localization pose가 아니라 VESC 오도메트리 누적 거리로 판정한다.
-# 출발 구역(s <= 0, 차를 놓는 곳) → 가속 → 측정(열화 구간 포함) → 감속/정지 순서다.
-zones:
-  # 출발점 뒤로 차를 놓을 수 있는 길이(측정 후 확정)
-  start_zone_length: 1.0
-  # 가속 구간 끝 = 측정 구간 시작(측정 후 확정)
-  accel_end: 6.0
-  # 측정 구간 끝 = 감속/정지 구간 시작(측정 후 확정)
-  measure_end: 26.0
-  # 이 거리 안에서 반드시 선다. 그 뒤는 끝벽까지의 여유다(측정 후 확정)
-  stop_end: 34.0
-
-# 열화 구간. 측정 구간 안쪽에 두고, 앞뒤로 오도메트리 오차 여유를 남긴다(측정 후 확정).
-degradation:
-  s_start: 12.0
-  s_end: 20.0
 
 # 주행 거리 노드(scripts/trial_distance_node.py)
 distance:

@@ -27,11 +27,12 @@ from std_msgs.msg import Float64, String
 PKG = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(PKG, 'src'))
 
-from conf_speed.trial import load_yaml  # noqa: E402
+from conf_speed.course import active_boxes, layout_name  # noqa: E402
+from conf_speed.trial import load_trial_config  # noqa: E402
 from conf_speed.trial_ros import (git_info, read_battery, reset_distance,  # noqa: E402
                                   send_initial_pose, wait_json)
 
-CSV_FIELDS = ['trial', 'date', 'wall_start', 'wall_end', 'condition', 'level', 'trial_dir',
+CSV_FIELDS = ['trial', 'date', 'wall_start', 'wall_end', 'condition', 'level', 'layout', 'trial_dir',
               'battery_start_v', 'battery_end_v', 'initialpose_converged', 'initialpose_position_error',
               'initialpose_yaw_error', 'initialpose_std_xy', 'distance_at_end', 'placement', 'outcome',
               'note', 'git_commit', 'git_dirty', 'config_status']
@@ -126,7 +127,8 @@ def main():
                         help='제어기 없이 기록만 점검할 때(controller:=false)')
     args = parser.parse_args()
 
-    cfg = load_yaml(args.config)
+    cfg = load_trial_config(args.config, PKG)
+    layout = layout_name(cfg['course'])
     t = cfg['tools']
     root = os.path.expanduser(t['out_dir'])
     csv_path = os.path.join(root, t['log_csv'])
@@ -137,7 +139,7 @@ def main():
     rospy.init_node('start_trial', anonymous=True, disable_signals=True)
 
     mask, ctrl = check_setup(cfg, args)
-    print('[1/5] check ok: condition=%s level=%s' % (args.condition, args.level))
+    print('[1/5] check ok: condition=%s level=%s layout=%s' % (args.condition, args.level, layout))
     reset_msg = reset_distance(cfg)
     print('[2/5] distance reset: %s' % reset_msg)
     pose = send_initial_pose(cfg, wait_amcl=True)
@@ -155,7 +157,8 @@ def main():
     git = git_info()
     tags = dict(trial=args.trial, condition=args.condition, level=args.level,
                 wall_start=now.isoformat(), battery_start_v=battery_start, placement=args.placement,
-                note=args.note, start_pose=cfg['start_pose'], initialpose=pose,
+                note=args.note, start_pose=cfg['start_pose'], initialpose=pose, layout=layout,
+                boxes=active_boxes(cfg['course']), course_status=cfg['course']['status'],
                 scan_mask=dict(level=mask['level'], mode=mask['mode'], seed=mask['seed']),
                 controller=ctrl, git=git, config_status=cfg['status'])
     manifest_path = os.path.join(out, 'manifest.json')
@@ -195,7 +198,8 @@ def main():
         json.dump(tags, f, indent=2, sort_keys=True)
 
     row = dict(trial=args.trial, date=now.strftime('%Y-%m-%d'), wall_start=now.isoformat(),
-               wall_end=end.isoformat(), condition=args.condition, level=args.level, trial_dir=out,
+               wall_end=end.isoformat(), condition=args.condition, level=args.level, layout=layout,
+               trial_dir=out,
                battery_start_v=battery_start, battery_end_v=battery_end,
                initialpose_converged=pose['converged'], initialpose_position_error=pose['position_error'],
                initialpose_yaw_error=pose['yaw_error'], initialpose_std_xy=pose['std_xy'],

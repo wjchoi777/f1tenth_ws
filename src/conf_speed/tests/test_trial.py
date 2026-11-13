@@ -11,10 +11,11 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'src'))
 
-from conf_speed.trial import (DistanceAccumulator, initialpose_values, load_yaml,  # noqa: E402
+from conf_speed.trial import (DistanceAccumulator, initialpose_values, load_trial_config,  # noqa: E402
                               pose_error, validate_zones, zone_of)
 
-CFG = load_yaml(os.path.join(ROOT, 'config', 'trial.yaml'))
+CFG = load_trial_config(os.path.join(ROOT, 'config', 'trial.yaml'), ROOT)
+ZONES = CFG['course']['zones']
 
 
 class DistanceTest(unittest.TestCase):
@@ -62,22 +63,28 @@ class DistanceTest(unittest.TestCase):
 
 class ZoneTest(unittest.TestCase):
     def test_config_is_valid(self):
-        validate_zones(CFG['zones'], CFG['degradation'])
+        validate_zones(ZONES)
+        self.assertEqual(CFG['start_pose'], CFG['course']['start_pose'])
 
     def test_zone_names(self):
-        z, d = CFG['zones'], CFG['degradation']
-        self.assertEqual(zone_of(0.0, z, d), 'start')
-        self.assertEqual(zone_of(z['accel_end'] - 0.01, z, d), 'accel')
-        self.assertEqual(zone_of(z['accel_end'], z, d), 'measure')
-        self.assertEqual(zone_of(d['s_start'], z, d), 'measure_degradation')
-        self.assertEqual(zone_of(d['s_end'], z, d), 'measure')
-        self.assertEqual(zone_of(z['measure_end'], z, d), 'stop')
-        self.assertEqual(zone_of(z['stop_end'], z, d), 'beyond_stop')
+        z = ZONES
+        self.assertEqual(zone_of(-0.5, z), 'start_zone')
+        self.assertEqual(zone_of(0.0, z), 'accel')
+        self.assertEqual(zone_of(z['entry'][0], z), 'entry')
+        self.assertEqual(zone_of(z['degradation'][0], z), 'degradation')
+        self.assertEqual(zone_of(z['chicane'][0], z), 'degradation+chicane')
+        self.assertEqual(zone_of(z['recovery'][0], z), 'recovery')
+        self.assertEqual(zone_of(z['stop'][1], z), 'beyond_stop')
 
-    def test_invalid_order(self):
-        z = dict(CFG['zones'])
-        d = dict(s_start=z['measure_end'] + 1.0, s_end=z['measure_end'] + 2.0)
-        self.assertRaises(ValueError, validate_zones, z, d)
+    def test_gap_is_rejected(self):
+        z = dict(ZONES)
+        z['recovery'] = [z['recovery'][0] + 0.5, z['recovery'][1]]
+        self.assertRaises(ValueError, validate_zones, z)
+
+    def test_chicane_outside_degradation_is_rejected(self):
+        z = dict(ZONES)
+        z['chicane'] = [z['degradation'][0] - 1.0, z['chicane'][1]]
+        self.assertRaises(ValueError, validate_zones, z)
 
 
 class InitialPoseTest(unittest.TestCase):

@@ -1,5 +1,10 @@
 # f1tenth_ws
 
+> **2026-11-13: 시뮬레이션은 더 쓰지 않는다.** 개발과 검증은 실차와 rosbag으로만 한다.
+> 아래 시뮬(f1tenth_simulator, levine, sim.launch, run_experiment.py) 설명은 과거 기록이다.
+> 현재 실험 구조는 [docs/experiment_design.md](docs/experiment_design.md), 실차 실행은
+> [실차 bringup과 trial 운영](#실차-bringup과-trial-운영-복도-s자-편도) 절을 본다.
+
 최신 팀 공유 기준은 `main` 브랜치입니다.
 현재 구현과 검증 결과는 [Scan 분리 및 M2 masking](#scan-분리-및-m2-masking),
 다음 작업과 완료 기준은 [NEXT_STEPS.md](NEXT_STEPS.md)를 확인하세요.
@@ -1069,10 +1074,17 @@ python src/conf_speed/tools/analyze_runs.py ~/conf_speed_runs
 python src/conf_speed/tests/test_logic.py      # 계산식 단위 테스트(ROS master 불필요)
 ```
 
-## 실차 bringup과 trial 운영 (복도 직선 편도)
+## 실차 bringup과 trial 운영 (복도 S자 편도)
 
-실험은 복도를 편도로 한 번 통과하는 trial 단위다. 구조와 근거는
-[docs/experiment_design.md](docs/experiment_design.md), 숫자는 `config/trial.yaml`(전부 측정 후 확정)에 있다.
+실험은 복도 코스를 편도로 한 번 통과하는 trial 단위다. 구조와 근거는
+[docs/experiment_design.md](docs/experiment_design.md)에 있다. 코스 기하(출발점, 구간, 박스)는 `config/course.yaml`,
+trial 운영 설정은 `config/trial.yaml`에 있다(전부 실측 후 확정).
+
+```bash
+# 코스 기준 경로 생성과 곡률·여유 검사(boxes.count 0 = 직선, 2 = S자)
+python src/conf_speed/tools/make_course_path.py
+python src/conf_speed/tests/test_course.py
+```
 
 `car.launch`는 기본(`bringup:=true`)으로 `car_bringup.launch`를 포함한다.
 

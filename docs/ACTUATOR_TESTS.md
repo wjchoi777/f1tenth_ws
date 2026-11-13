@@ -2,7 +2,7 @@
 
 Jetson Nano / Ubuntu 18.04 / ROS Melodic / `~/catkin_ws` 기준이다.
 이 문서는 사람이 실행하는 점검 절차다. 작성 과정에서 실차 구동 명령을 실행하지 않았다.
-시뮬 키보드 조종은 [README의 teleop 절](../README.md#키보드로-차-조종하기-teleop)을 본다.
+시뮬레이션은 쓰지 않는다(2026-11-13). trial 운영은 [experiment_design.md](experiment_design.md)를 본다.
 
 ## 1. 과거 점검 상태와 실행 전 조건
 

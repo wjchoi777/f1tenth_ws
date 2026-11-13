@@ -22,9 +22,9 @@ class TrialDistanceNode(object):
     def __init__(self):
         self.lock = threading.Lock()
         cfg = rospy.get_param('~distance')
-        self.zones = rospy.get_param('~zones')
-        self.degradation = rospy.get_param('~degradation')
-        validate_zones(self.zones, self.degradation)
+        # 구간 경계는 course.yaml(launch가 ~course 아래에 로드)에서만 읽는다.
+        self.zones = rospy.get_param('~course/zones')
+        validate_zones(self.zones)
         self.acc = DistanceAccumulator(cfg['max_step_m'], cfg['min_speed'])
         self.resets = 0
         self.reset_stamp = None
@@ -54,7 +54,7 @@ class TrialDistanceNode(object):
     def publish(self, event=None):
         with self.lock:
             s = self.acc.s
-            data = dict(s=s, travel=self.acc.travel, zone=zone_of(s, self.zones, self.degradation),
+            data = dict(s=s, travel=self.acc.travel, zone=zone_of(s, self.zones),
                         resets=self.resets, reset_stamp=self.reset_stamp, skipped_jumps=self.acc.skipped,
                         last_odom_t=self.last_odom_t, source='odom', stamp=rospy.get_time())
         self.dist_pub.publish(Float64(data=s))

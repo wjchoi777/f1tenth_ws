@@ -73,27 +73,43 @@ class DistanceAccumulator(object):
         return self.s
 
 
-def zone_of(s, zones, degradation):
-    """기록과 화면 표시용 구간 이름. 판정 로직(열화, 정지)은 다음 작업에서 이 경계를 쓴다."""
-    if s <= 0.0:
-        return 'start'
-    if s < zones['accel_end']:
-        return 'accel'
-    if s < zones['measure_end']:
-        if degradation['s_start'] <= s < degradation['s_end']:
-            return 'measure_degradation'
-        return 'measure'
-    if s < zones['stop_end']:
-        return 'stop'
-    return 'beyond_stop'
+SEQUENCE = ('accel', 'entry', 'degradation', 'recovery', 'stop')
 
 
-def validate_zones(zones, degradation):
-    order = [0.0, zones['accel_end'], degradation['s_start'], degradation['s_end'],
-             zones['measure_end'], zones['stop_end']]
-    if zones['start_zone_length'] <= 0:
-        raise ValueError('start_zone_length must be positive')
-    if any(b < a for a, b in zip(order, order[1:])) or not order[1] > 0:
-        raise ValueError('zones must satisfy 0 < accel_end <= s_start < s_end <= measure_end < stop_end')
-    if not degradation['s_start'] < degradation['s_end'] or not zones['measure_end'] < zones['stop_end']:
-        raise ValueError('degradation and stop zones must have positive length')
+def zone_of(s, zones):
+    """기록과 화면 표시용 구간 이름. 겹치는 구간(열화 안의 S자)은 '+'로 잇는다.
+
+    판정 로직(열화, 정지)은 다음 작업에서 같은 경계를 쓴다.
+    """
+    names = [name for name in ('start_zone',) + SEQUENCE + ('chicane',)
+             if name in zones and zones[name][0] <= s < zones[name][1]]
+    if names:
+        return '+'.join(names)
+    return 'beyond_stop' if s >= zones['stop'][1] else 'outside'
+
+
+def validate_zones(zones):
+    """course.yaml의 zones: 출발 구역은 s=0에서 끝나고, 가속→진입→열화→회복→정지가 빈틈없이 이어진다."""
+    for name in ('start_zone',) + SEQUENCE:
+        a, b = zones[name]
+        if not b > a:
+            raise ValueError('zone %s must have positive length' % name)
+    if zones['start_zone'][1] != 0.0 or zones['accel'][0] != 0.0:
+        raise ValueError('start_zone must end and accel must start at s = 0')
+    for prev, cur in zip(SEQUENCE, SEQUENCE[1:]):
+        if abs(zones[prev][1] - zones[cur][0]) > 1e-9:
+            raise ValueError('zone %s must start where %s ends' % (cur, prev))
+    if 'chicane' in zones:
+        d, c = zones['degradation'], zones['chicane']
+        if not d[0] <= c[0] < c[1] <= d[1]:
+            raise ValueError('zone chicane must lie inside degradation')
+
+
+def load_trial_config(path, pkg):
+    """trial.yaml을 읽고 course.yaml의 출발점과 구간을 붙인다. 코스 기하는 course.yaml 한 곳에만 둔다."""
+    cfg = load_yaml(path)
+    course = load_yaml(os.path.join(pkg, cfg['course_file']))
+    validate_zones(course['zones'])
+    cfg['course'] = course
+    cfg['start_pose'] = course['start_pose']
+    return cfg

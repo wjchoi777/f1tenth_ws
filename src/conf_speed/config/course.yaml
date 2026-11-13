@@ -1,0 +1,70 @@
+# 실험 코스: 위쪽 가로 복도 직선 + 박스 2개 S자(시케인). 상태: DRAFT.
+# 숫자는 전부 맵(maps/track_20261113_160423, 2026-11-13) 분석으로 채운 초안이다. 전부 "실측 후 확정".
+# 분석 근거와 남은 확인 사항은 docs/experiment_design.md 2절에 있다.
+status: DRAFT
+
+# 경로 여유 검사에 쓰는 맵. S자로 가면 박스를 실제로 놓고 다시 매핑한 맵으로 바꾼다(맵에 박스를 그려 넣지 않는다).
+map:
+  yaml: maps/track_20261113_160423.yaml
+
+# 복도 중심선(맵 분석): 위·아래 벽 직선 맞춤의 가운데. y = slope * x + intercept
+# 벽 기울기 -0.0292 / -0.0284, 폭(수직) 2.92~2.94m. 실측 후 확정.
+corridor:
+  slope: -0.028795
+  intercept: 12.1505
+  # 진행 방향: 서쪽(-x). 동쪽(출발 구역 근처)에 문·개구부가 많아 AMCL 초기화가 쉽다.
+  heading: 3.11280
+  width: 2.92
+
+# 출발점(map x, y, yaw). 중심선 위 x=-6.0. 동쪽 x -4.70~-4.40에 있는 물체(0.3x0.25m, 중심선에서 약 0.2m)를
+# 피해 그 서쪽에 둔다. 물체를 치울 수 있으면 출발점을 동쪽으로 옮겨 코스를 늘릴 수 있다. 실측 후 확정.
+start_pose: [-6.0, 12.3233, 3.11280]
+
+# 구간 경계: 출발점에서 잰 경로 길이 s(m). S자 구간은 열화 구간 안에 둔다(주 지표가 S자 통과를 포함하도록).
+# 실측 후 확정.
+zones:
+  start_zone: [-1.0, 0.0]
+  accel: [0.0, 3.0]
+  entry: [3.0, 3.5]
+  degradation: [3.5, 12.8]
+  chicane: [3.8, 12.5]
+  recovery: [12.8, 14.5]
+  stop: [14.5, 18.0]
+
+# 박스(종이 상자 등). length는 진행 방향, width는 가로. 높이는 라이다 높이보다 충분히 높아야 한다.
+# lateral은 중심선에서 박스 중심까지(+는 진행 방향 왼쪽). 서쪽으로 갈 때 왼쪽은 아래쪽(남쪽) 벽이다.
+# 1번은 오른쪽(위쪽 벽 쪽), 2번은 왼쪽(아래쪽 벽 쪽). 2번 근처 위쪽 벽에는 x -16.5~-15.6 돌출물이 있다.
+# 실측 후 확정.
+boxes:
+  # 쓸 박스 개수: 0이면 직선 코스(중심선), 2면 S자 코스. items의 앞에서부터 count개를 쓴다.
+  # 직선이면 zones.chicane과 chicane_path는 쓰지 않는다.
+  count: 2
+  size: {length: 0.6, width: 0.4, height: 0.4}
+  items:
+    - {name: box1, s: 6.25, lateral: -0.30}
+    - {name: box2, s: 10.05, lateral: 0.30}
+
+# S자 기준 경로. 박스 반대쪽으로 path_offset만큼 비켜 지나간다.
+# 박스 옆에서는 hold 길이(박스 길이 + 2*hold_margin) 동안 오프셋을 유지하고, 그 사이를 코사인 곡선으로 잇는다.
+chicane_path:
+  path_offset: 0.40
+  hold_margin: 0.30
+
+# 차량. wheelbase와 폭은 실측 전이다(robo 설정 wheelbase 0.25).
+vehicle:
+  wheelbase: 0.25
+  width: 0.30
+  max_steering: 0.21
+  # 경로 곡률을 조향 한계의 이 비율 안에 둔다. 추종 지연과 조향 오차 여유.
+  curvature_design_ratio: 0.7
+
+# 경로 출력과 검사
+path:
+  spacing: 0.05
+  # {layout}은 boxes.count에 따라 straight 또는 chicane
+  csv: config/paths/course_{layout}.csv
+  # 차 폭을 뺀 최소 여유가 이 값보다 작으면 경고한다
+  min_box_clearance: 0.25
+  min_wall_clearance: 0.30
+  # 벽 여유 계산에서 맵의 미지(unknown) 셀도 장애물로 본다(보수적)
+  unknown_is_obstacle: true

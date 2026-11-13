@@ -26,12 +26,20 @@ laser_z_rand: 0.05
 laser_sigma_hit: 0.2
 laser_likelihood_max_dist: 2.0
 
-# 오도메트리 모델: Ackermann 차량은 옆으로 움직이지 않으므로 diff를 쓴다.
-odom_model_type: diff
-odom_alpha1: 0.2
-odom_alpha2: 0.2
-odom_alpha3: 0.2
-odom_alpha4: 0.2
+# 오도메트리 모델: Ackermann 차량은 옆으로 움직이지 않으므로 diff 계열을 쓴다.
+# 'diff'(구버전)는 표준편차 자리에 분산을 넣는 버그가 있어 노이즈가 이동거리 제곱에 비례해 아주 작다.
+# 그러면 파티클이 진행 방향으로 퍼지지 못해 odom 스케일 오차를 못 따라간다.
+# 2026-11-13 B0/L0 점검에서 위 복도 끝 추정 오차 0.55m로 코너 충돌이 재현되어 diff-corrected로 바꿨다.
+# (L0/B0만 보고 바꿨고 조건 간 비교 결과는 보지 않았다.)
+odom_model_type: diff-corrected
+# alpha는 config/odom_noise.yaml 오차 모델에서 계산한 값보다 조금 크게 둔다(0.1m 갱신 기준).
+#  - 이동 오차 std ≈ 2% 스케일 + 0.02/sqrt(m) -> 이동량의 약 7% -> alpha3 = 0.1^2 = 0.01
+#  - 이동에 따른 회전 오차 ≈ 0.005rad/m + 0.01/sqrt(m) -> alpha2 = 0.005
+#  - 회전에 따른 오차(alpha1, alpha4)는 시뮬 odom에 따로 넣지 않았으므로 작게 둔다.
+odom_alpha1: 0.05
+odom_alpha2: 0.005
+odom_alpha3: 0.01
+odom_alpha4: 0.005
 
 # 파티클
 min_particles: 500

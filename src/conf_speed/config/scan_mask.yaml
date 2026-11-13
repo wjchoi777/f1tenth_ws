@@ -5,6 +5,8 @@ level_topic: /scan_mask/set_level
 state_topic: /scan_mask/state
 level: L0
 seed: 42
+# always(레벨 고정) 또는 segment(segment_trigger가 레벨 명령). sim.launch의 mask_mode가 덮어쓴다.
+mode: always
 no_return: inf
 # range_max 초과값 선택 시 더할 거리(m)
 over_max_margin: 1.0

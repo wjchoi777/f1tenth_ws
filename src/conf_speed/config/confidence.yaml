@@ -1,0 +1,16 @@
+# Confidence 매핑. 임시값이며 Phase 8 전에 동결한다.
+# 경계값은 결과를 보기 전에 물리적 의미로 정했다(2026-11-13).
+#  - 위치 0.05m 이하: 복도 폭 1.5m, 차폭 0.2m에서 무시할 수 있는 수준 -> 1
+#  - 위치 0.30m 이상: 경로-벽 최소 여유(0.43m)의 대부분을 잃는 수준 -> 0
+#  - yaw 0.03rad / 0.15rad: lookahead 1m에서 각각 약 3cm / 15cm 측면 오차
+pose_topic: /amcl_pose
+output_topic: /confidence
+sigma_xy_good: 0.05
+sigma_xy_bad: 0.30
+sigma_yaw_good: 0.03
+sigma_yaw_bad: 0.15
+# 1차 필터 시간 상수(s). AMCL 갱신(약 10Hz)의 들쭉날쭉함을 줄이되 반응이 0.3s 안에 오도록.
+filter_tau: 0.3
+# AMCL pose가 이보다 오래되면 raw=0. 최저 속도(1m/s)에서도 AMCL은 0.1m마다(0.1s) 갱신된다.
+pose_timeout: 1.0
+rate: 40.0

@@ -9,6 +9,17 @@
   <arg name="bridge_port" default="8765"/>
   <arg name="bridge" default="true"/>
   <arg name="amcl" default="true"/>
+  <!-- 시뮬 odom을 GT 그대로 쓰면 AMCL이 scan 없이도 맞아서 열화 효과가 사라진다. -->
+  <arg name="odom_noise" default="$(arg amcl)"/>
+  <!-- scan_mask와 odom 노이즈 난수 seed. 실행마다 실험 러너가 정한다. -->
+  <arg name="seed" default="42"/>
+  <!-- always: scan_mask_level 고정, segment: 구간 안에서만 segment_level 적용 -->
+  <arg name="mask_mode" default="always"/>
+  <arg name="segment_level" default="L2"/>
+  <!-- 자율 주행 제어기. 기본은 꺼 두어 키보드 조종 사용법을 그대로 유지한다. -->
+  <arg name="controller" default="false"/>
+  <arg name="condition" default="B0"/>
+  <arg name="b1_speed" default="none"/>
 
   <node pkg="map_server" name="map_server" type="map_server" args="$(arg map)"/>
 
@@ -22,14 +33,52 @@
          odom->base_link로 내려서 실차와 같은 map->odom->base_link 구조를 만든다.
          /odom 메시지의 frame_id도 같이 odom이 된다. GT는 /gt_pose(map 기준)로 따로 남는다. -->
     <param name="map_frame" value="odom" if="$(arg amcl)"/>
+    <!-- odom 노이즈를 쓰면 시뮬레이터의 참 odom/TF는 노이즈 노드 입력으로만 쓴다. -->
+    <param name="odom_topic" value="/sim/odom_true" if="$(arg odom_noise)"/>
+    <param name="broadcast_transform" value="false" if="$(arg odom_noise)"/>
+  </node>
+
+  <node pkg="conf_speed" name="odom_noise" type="odom_noise_node.py" output="screen"
+        if="$(arg odom_noise)">
+    <rosparam command="load" file="$(find conf_speed)/config/odom_noise.yaml"/>
+    <param name="seed" value="$(arg seed)"/>
   </node>
 
   <include file="$(find conf_speed)/launch/amcl.launch" if="$(arg amcl)"/>
 
   <node pkg="conf_speed" name="scan_mask" type="scan_mask_node.py" output="screen">
     <rosparam command="load" file="$(find conf_speed)/config/scan_mask.yaml"/>
-    <param name="level" value="$(arg scan_mask_level)"/>
+    <param name="level" value="$(arg scan_mask_level)" if="$(eval mask_mode == 'always')"/>
+    <!-- segment 모드는 구간 밖 레벨(L0)로 시작하고 트리거 명령으로만 바뀐다. -->
+    <param name="level" value="L0" if="$(eval mask_mode == 'segment')"/>
+    <param name="mode" value="$(arg mask_mode)"/>
+    <param name="seed" value="$(arg seed)"/>
   </node>
+
+  <node pkg="conf_speed" name="segment_trigger" type="segment_trigger_node.py" output="screen"
+        if="$(eval mask_mode == 'segment')">
+    <rosparam command="load" file="$(find conf_speed)/config/segment_trigger.yaml" subst_value="true"/>
+    <param name="active_level" value="$(arg segment_level)"/>
+  </node>
+
+  <node pkg="conf_speed" name="confidence" type="confidence_node.py" output="screen" if="$(arg amcl)">
+    <rosparam command="load" file="$(find conf_speed)/config/confidence.yaml"/>
+  </node>
+
+  <node pkg="conf_speed" name="d_min" type="d_min_node.py" output="screen">
+    <rosparam command="load" file="$(find conf_speed)/config/d_min.yaml"/>
+  </node>
+
+  <group if="$(arg controller)">
+    <node pkg="conf_speed" name="speed_controller" type="speed_controller_node.py" output="screen">
+      <rosparam command="load" file="$(find conf_speed)/config/controller.yaml" subst_value="true"/>
+      <param name="condition" value="$(arg condition)"/>
+      <param name="v_b1" value="$(arg b1_speed)"/>
+    </node>
+    <!-- 시뮬은 mux의 nav 채널(/nav)로만 주행 명령을 받는다. relay와 mux는 값을 바꾸지 않고
+         그대로 넘긴다. nav 채널은 /key에 'n'을 보내 켠다(실험 러너가 한다). -->
+    <node pkg="topic_tools" name="ackermann_relay" type="relay" args="/ackermann_cmd /nav"/>
+  </group>
 
   <node pkg="topic_tools" name="scan_decimator" type="drop"
         args="/sim/scan_full $(arg scan_drop_count) $(arg scan_decimation) /scan"/>
@@ -40,6 +89,10 @@
 
   <node pkg="f1tenth_simulator" name="behavior_controller" type="behavior_controller" output="screen">
     <rosparam command="load" file="$(find f1tenth_simulator)/params.yaml"/>
+    <!-- 충돌(TTC) 검사가 실제 scan 형상(270도, 1081빔)과 같은 각도표를 쓰게 한다.
+         params.yaml 기본값(360도, 1080빔)이면 각도가 어긋나고 배열 범위를 넘는다. -->
+    <rosparam command="load" file="$(find conf_speed)/config/sim_overrides.yaml"/>
+    <param name="scan_topic" value="/scan"/>
   </node>
 
   <node pkg="f1tenth_simulator" name="random_walker" type="random_walk" output="screen">

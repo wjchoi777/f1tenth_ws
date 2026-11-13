@@ -1,0 +1,60 @@
+# 실험 계획. 상태: DRAFT (팀 동결 전). 동결 절차는 docs/EXPERIMENT_PROTOCOL.md를 따른다.
+# 이 파일과 다른 config/*.yaml을 동결 커밋으로 고정한 뒤에만 main 단계를 실행한다.
+status: DRAFT
+
+# 기존 시뮬(11311)을 건드리지 않도록 실험은 별도 master 포트에서 돈다.
+ros_master_port: 11312
+# 실행 하나에서 측정할 바퀴 수(GT lap 기준)
+laps: 2
+# 2바퀴(123m)를 최저 속도 1m/s로 돌아도 끝나는 시간 + 여유
+run_timeout_s: 180
+startup_timeout_s: 60
+# 기록 시작 후 출발 전 대기(AMCL/Confidence 초기화)
+settle_s: 3.0
+bag_compression: lz4
+
+# 분석 지표 정의(analyze_runs.py). 결과를 보기 전에 정했다(2026-11-13).
+metrics:
+  # d_min이 이 값보다 작은 scan 비율을 근접 위험 지표로 쓴다. 경로-벽 최소 여유 0.43m보다 작게 둔다.
+  d_safe: 0.25
+  # 주 지표(primary): 실행별 d_min의 5퍼센타일(열화 구간 안). 보조: 전체 최소, d_safe 미만 비율, 충돌.
+  primary: d_min_p05_segment
+  # B1-P 평균 속도 일치 허용 오차(상대). 넘으면 해당 쌍은 '속도 불일치'로 표시하고 그대로 보고한다.
+  speed_match_tolerance: 0.05
+
+record_topics:
+  - /scan_raw
+  - /scan_loc
+  - /scan_mask/state
+  - /segment_trigger/state
+  - /amcl_pose
+  - /confidence
+  - /speed_control/state
+  - /ackermann_cmd
+  - /drive
+  - /mux
+  - /safety/d_min
+  - /odom
+  - /odom_noise/state
+  - /gt_pose
+  - /tf
+  - /tf_static
+  - /rosout
+
+# 단계별 실행 계획. seed 집합은 단계마다 겹치지 않는다(보정 데이터와 본 데이터 분리).
+# 실행 순서는 order_seed로 섞어 시간에 따른 영향이 한 조건에 몰리지 않게 한다.
+phases:
+  # 파이프라인 점검용. 결과를 결론에 쓰지 않는다.
+  pilot:
+    cells: [[B0, L0], [B0, L2], [P, L0], [P, L2], [B1, L0], [B1, L2]]
+    seeds: [900]
+    order_seed: 1
+  # B1 속도 보정: P의 레벨별 평균 속도를 잰다.
+  calibration:
+    cells: [[P, L0], [P, L2]]
+    seeds: [1, 2, 3, 4, 5]
+    order_seed: 2
+  main:
+    cells: [[B0, L0], [B0, L2], [B1, L0], [B1, L2], [P, L0], [P, L2]]
+    seeds: [101, 102, 103, 104, 105, 106, 107, 108, 109, 110]
+    order_seed: 3

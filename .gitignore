@@ -5,3 +5,6 @@ logs/
 install/
 .catkin_workspace
 src/CMakeLists.txt
+
+# 실험 출력(rosbag, manifest, 결과표)은 커밋하지 않는다
+conf_speed_runs/

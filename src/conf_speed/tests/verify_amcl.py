@@ -47,8 +47,13 @@ def wait_for(predicate, timeout, message):
 def check_graph():
     # AMCL이 /scan_loc만 구독하는지 master에 등록된 구독 관계로 확인한다.
     master = rosgraph.Master('/verify_amcl')
-    unused, subscribers, unused2 = master.getSystemState()
-    subscribed = sorted(topic for topic, nodes in subscribers if '/amcl' in nodes)
+
+    def amcl_topics():
+        unused, subscribers, unused2 = master.getSystemState()
+        return sorted(topic for topic, nodes in subscribers if '/amcl' in nodes)
+    # 노드가 늘어 AMCL 기동이 늦을 수 있으므로 구독이 생길 때까지 기다린다.
+    wait_for(lambda: '/scan_loc' in amcl_topics(), 30, 'AMCL did not subscribe /scan_loc')
+    subscribed = amcl_topics()
     assert '/scan_loc' in subscribed, subscribed
     assert '/scan' not in subscribed and '/scan_raw' not in subscribed, subscribed
     sim_map_frame = rospy.get_param('/f1tenth_simulator/map_frame')

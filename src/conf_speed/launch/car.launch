@@ -1,0 +1,49 @@
+<?xml version="1.0"?>
+<!-- 실차(Jetson)용 연구 노드 묶음. 상태: 미검증 템플릿 (실차에서 한 번도 띄우지 않았다).
+     차량 드라이버(VESC, Hokuyo, vesc_to_odom)는 Jetson의 기존 bringup이 띄운다고 가정한다.
+     띄우기 전에 rosnode list로 같은 이름의 노드가 없는지 확인한다.
+     필요한 입력: /scan(40Hz), /odom + TF odom->base_link(vesc_to_odom), TF base_link->laser.
+     이 launch는 모터를 직접 움직이지 않는다. 제어기는 /speed_control/enable=true를 받기 전까지
+     0 명령만 내며, enable과 주행은 docs/JETSON_VALIDATION.md 절차대로 사람이 한다. -->
+<launch>
+  <arg name="map"/>
+  <arg name="path_file"/>
+  <arg name="condition" default="B0"/>
+  <arg name="b1_speed" default="none"/>
+  <arg name="scan_mask_level" default="L0"/>
+  <arg name="seed" default="42"/>
+  <!-- 차량 bringup의 Ackermann 입력 토픽에 맞춘다(예: /vesc/high_level/ackermann_cmd_mux/input/nav_0). -->
+  <arg name="drive_topic" default="/ackermann_cmd"/>
+  <arg name="controller" default="true"/>
+
+  <node pkg="map_server" name="map_server" type="map_server" args="$(arg map)"/>
+
+  <!-- 실차는 구간 트리거 방식이 아직 정해지지 않아 always 모드만 쓴다. -->
+  <node pkg="conf_speed" name="scan_mask" type="scan_mask_node.py" output="screen">
+    <rosparam command="load" file="$(find conf_speed)/config/scan_mask.yaml"/>
+    <param name="level" value="$(arg scan_mask_level)"/>
+    <param name="mode" value="always"/>
+    <param name="seed" value="$(arg seed)"/>
+  </node>
+
+  <include file="$(find conf_speed)/launch/amcl.launch"/>
+
+  <node pkg="conf_speed" name="confidence" type="confidence_node.py" output="screen">
+    <rosparam command="load" file="$(find conf_speed)/config/confidence.yaml"/>
+  </node>
+
+  <node pkg="conf_speed" name="d_min" type="d_min_node.py" output="screen">
+    <rosparam command="load" file="$(find conf_speed)/config/d_min.yaml"/>
+  </node>
+
+  <node pkg="conf_speed" name="speed_controller" type="speed_controller_node.py" output="screen"
+        if="$(arg controller)">
+    <rosparam command="load" file="$(find conf_speed)/config/controller.yaml" subst_value="true"/>
+    <param name="condition" value="$(arg condition)"/>
+    <param name="v_b1" value="$(arg b1_speed)"/>
+    <param name="path_file" value="$(arg path_file)"/>
+    <!-- 실차는 시작 시 반드시 비활성. 파라미터 파일 값과 상관없이 여기서 다시 고정한다. -->
+    <param name="start_enabled" value="false"/>
+    <param name="drive_topic" value="$(arg drive_topic)"/>
+  </node>
+</launch>

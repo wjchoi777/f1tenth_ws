@@ -910,7 +910,7 @@ platforms: linux/amd64, linux/arm64
 ## Scan 분리 및 M2 masking
 
 `/scan` → `scan_mask` → `/scan_raw`(안전 지표 d_min), `/scan_loc`(localization).
-물리 환경과 원본 scan은 변경하지 않는다. 현재는 **항상 적용**만 지원한다.
+물리 환경과 원본 scan은 변경하지 않는다. 기본은 **항상 적용**(always)이고, 시뮬에서는 `mask_mode:=segment`로 경로 구간 안에서만 적용할 수 있다([연구 파이프라인](#연구-파이프라인-amclconfidence속도-제어)).
 시뮬레이터 관측 시야는 270°(±2.35619449 rad), 1081빔으로 설정하고,
 기존 1000Hz 입력의 1/25을 통과시켜 약 40Hz를 유지한다.
 
@@ -924,8 +924,7 @@ rostopic pub -1 /scan_mask/set_level std_msgs/String "data: 'L0'"
 rostopic echo /scan_mask/state
 ```
 
-AMCL을 추가할 때 해당 노드 안에 `<remap from="scan" to="/scan_loc"/>`를 둔다.
-현재 sim.launch에는 AMCL이 없으므로 이 변경은 AMCL 실행 자체를 추가하지 않는다.
+AMCL은 `launch/amcl.launch`에서 `scan`을 `/scan_loc`로 remap해 쓴다(sim.launch 기본 포함, `amcl:=false`로 끔).
 안전 지표는 반드시 `/scan_raw`를 사용한다. Lichtblick 기본 3D 패널은
 원본을 빨강(큰 점), localization 입력을 청록(작은 점)으로 겹쳐 표시한다.
 기존에 저장된 브라우저 레이아웃을 쓰는 경우 `foxglove/layout.json`을 다시 가져온다.
@@ -977,7 +976,7 @@ state는 저주기 조건 태그이며 모든 scan별 감사 로그는 아니다
 `processing_ms`는 callback 진입부터 마스킹과 두 publish 호출 완료까지의 wall time이다.
 네트워크 전달 완료나 AMCL 처리 시간은 포함하지 않는다.
 
-### 구간 열화 설계 (미구현)
+### 구간 열화 설계 (시뮬 구현, 실차 미구현)
 
 localization pose로 s_start~s_end를 판정하면 열화가 판정 입력을 바꾸는 순환이 생긴다.
 시뮬은 분석/실험 트리거 전용 `/gt_pose`로 구간을 판정할 수 있지만,
@@ -992,7 +991,8 @@ localization pose로 s_start~s_end를 판정하면 열화가 판정 입력을 �
 
 실차는 고정 진입/이탈 마커를 우선 검토하고, 설치가 어렵다면 기준점으로 리셋하는
 엔코더/IMU 거리 방식을 검토한다. 선택 방식, 경계 오차 허용치, 이벤트 누락 시 정책,
-독립적인 경계 검증 절차를 Phase 8 전에 정한다. 현재 노드는 pose/GT를 구독하지 않는다.
+독립적인 경계 검증 절차를 Phase 8 전에 정한다. scan_mask 노드 자체는 pose/GT를 구독하지 않는다.
+시뮬은 `segment_trigger` 노드가 `/gt_pose`로 판정해 `/scan_mask/set_level`을 보낸다(실험 장치, 제어기는 구독하지 않음).
 
 ### 컨테이너 검증
 
@@ -1031,3 +1031,40 @@ L2는 지정 구간과 잔여 비율을 만족했고 ranges 외 필드는 같았
 1000회 L2 순수 masking 측정은 평균 0.485ms, p95 0.563ms, 최대 0.870ms였다.
 callback 측정은 2Hz state에 기록된 표본이며 모든 callback의 최대 지연 보장은 아니다.
 노트북에서 측정한 값으로 Jetson의 실시간 성능을 보장하지 않는다.
+
+## 연구 파이프라인 (AMCL·Confidence·속도 제어)
+
+2~6단계 구현이다. 숫자는 모두 **DRAFT**이며 동결 절차는
+[docs/EXPERIMENT_PROTOCOL.md](docs/EXPERIMENT_PROTOCOL.md), 실차 절차는
+[docs/JETSON_VALIDATION.md](docs/JETSON_VALIDATION.md)에 있다.
+
+| 노드 | 입력 → 출력 | 설정 |
+|---|---|---|
+| amcl | `/scan_loc` → `/amcl_pose`, TF map→odom | `config/amcl.yaml` |
+| odom_noise (시뮬 전용) | `/sim/odom_true` → `/odom`, TF odom→base_link | `config/odom_noise.yaml` |
+| confidence | `/amcl_pose` → `/confidence` (`conf_speed/Confidence`) | `config/confidence.yaml` |
+| speed_controller | TF map→base_link, `/confidence` → `/ackermann_cmd`, `/speed_control/state` | `config/controller.yaml` |
+| d_min | `/scan_raw` → `/safety/d_min` (`conf_speed/DMin`) | `config/d_min.yaml` |
+| segment_trigger (시뮬 전용) | `/gt_pose` → `/scan_mask/set_level`, `/segment_trigger/state` | `config/segment_trigger.yaml` |
+
+- AMCL을 켜면 시뮬레이터 TF는 `odom→base_link`로 내려가고, odom 노이즈를 켜면(기본) 시뮬레이터의
+  참 odom은 `/sim/odom_true`로 바뀌어 노이즈 노드만 읽는다. 시뮬 odom을 그대로 쓰면 AMCL이 scan 없이도
+  맞아서 열화 효과가 사라지기 때문이다.
+- 제어기 조향은 AMCL pose 기반 pure pursuit(levine 루프, `config/paths/levine_loop.csv`)다.
+  최저 속도와 ±0.21rad 클리핑은 제어기에서만 한다. 시뮬에서는 `/ackermann_cmd`를 relay로 mux의
+  nav 채널(`/nav`)에 넣으므로 `/key`에 `n`을 보내야 주행한다.
+- `behavior_controller`는 이제 실제 scan 형상(270도, 1081빔)으로 TTC를 계산한다.
+  이전에는 params.yaml 기본값(360도, 1080빔)을 써서 각도표가 어긋났다.
+
+```bash
+# 손으로 보기: 제어기와 구간 열화를 켜고 띄운 뒤 enable
+roslaunch conf_speed sim.launch controller:=true condition:=P mask_mode:=segment segment_level:=L2
+rostopic pub -1 /key std_msgs/String "n"
+rostopic pub -1 /speed_control/enable std_msgs/Bool "data: true"
+
+# 자동 실행(별도 master 포트, rosbag + manifest)과 분석
+export ROS_MASTER_URI=http://localhost:11312
+python src/conf_speed/tools/run_experiment.py --phase pilot --out ~/conf_speed_runs --b1-file <b1.yaml>
+python src/conf_speed/tools/analyze_runs.py ~/conf_speed_runs
+python src/conf_speed/tests/test_logic.py      # 계산식 단위 테스트(ROS master 불필요)
+```

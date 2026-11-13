@@ -8,9 +8,9 @@
   <arg name="scan_drop_count" default="$(eval int(arg('sim_rate') / arg('scan_rate')) - 1)"/>
   <arg name="bridge_port" default="8765"/>
   <arg name="bridge" default="true"/>
-  <arg name="amcl" default="true"/>
+  <arg name="amcl" default="false"/>
   <!-- 시뮬 odom을 GT 그대로 쓰면 AMCL이 scan 없이도 맞아서 열화 효과가 사라진다. -->
-  <arg name="odom_noise" default="$(arg amcl)"/>
+  <arg name="odom_noise" default="false"/>
   <!-- scan_mask와 odom 노이즈 난수 seed. 실행마다 실험 러너가 정한다. -->
   <arg name="seed" default="42"/>
   <!-- always: scan_mask_level 고정, segment: 구간 안에서만 segment_level 적용 -->

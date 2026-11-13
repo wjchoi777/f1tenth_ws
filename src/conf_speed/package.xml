@@ -14,4 +14,12 @@
   <depend>std_msgs</depend>
   <depend>nav_msgs</depend>
   <depend>ackermann_msgs</depend>
+  <depend>geometry_msgs</depend>
+  <depend>tf2_ros</depend>
+  <build_depend>message_generation</build_depend>
+  <exec_depend>message_runtime</exec_depend>
+  <exec_depend>amcl</exec_depend>
+  <exec_depend>map_server</exec_depend>
+  <exec_depend>topic_tools</exec_depend>
+  <exec_depend>rosbag</exec_depend>
 </package>

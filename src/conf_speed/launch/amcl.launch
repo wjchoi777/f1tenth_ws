@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<!-- AMCL 단독 launch. 시뮬(sim.launch)과 실차 launch에서 같이 include해 설정을 한 곳에서 관리한다. -->
+<launch>
+  <!-- localization에는 반드시 masking된 scan만 넣는다. 안전 지표용 /scan_raw와 섞이면 안 된다. -->
+  <arg name="scan_topic" default="/scan_loc"/>
+  <arg name="config" default="$(find conf_speed)/config/amcl.yaml"/>
+
+  <node pkg="amcl" type="amcl" name="amcl" output="screen">
+    <rosparam command="load" file="$(arg config)"/>
+    <remap from="scan" to="$(arg scan_topic)"/>
+  </node>
+</launch>

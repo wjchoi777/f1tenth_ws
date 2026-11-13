@@ -1,0 +1,6 @@
+# 안전 지표. 반드시 masking 안 된 /scan_raw를 쓴다.
+scan_topic: /scan_raw
+output_topic: /safety/d_min
+# 270도 시야 전체. 측면 벽 근접도 위험으로 보기 위함이다(laser frame rad).
+angle_min: -2.35619449
+angle_max: 2.35619449

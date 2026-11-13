@@ -1,0 +1,20 @@
+# 시뮬 전용 휠 odometry 오차 모델. 임시값이며 Phase 8 전에 동결한다.
+# 값은 Confidence/제어 결과를 보기 전에(2026-11-13) VESC 휠 odom의 일반적 수준을 가정해 정했다.
+input_topic: /sim/odom_true
+output_topic: /odom
+state_topic: /odom_noise/state
+odom_frame: odom
+base_frame: base_link
+# 거리 스케일 오차(2%): speed_to_erpm_gain 보정 오차를 흉내 낸다.
+scale_error: 0.02
+# 거리당 yaw 편향(rad/m): 조향 중앙값 오차로 생기는 꾸준한 방향 drift.
+yaw_bias_per_m: 0.005
+# 거리 제곱근에 비례하는 무작위 오차. 분산이 이동 거리에 비례한다.
+trans_std_per_sqrt_m: 0.02
+yaw_std_per_sqrt_m: 0.01
+# 한 메시지 사이에 이보다 크게 움직이면 /initialpose 순간이동으로 보고 참값으로 다시 맞춘다.
+reset_jump_m: 0.5
+seed: 42
+# TF/odom 발행 주기. AMCL(40Hz scan)이 보간할 수 있으면 충분하다.
+publish_rate: 100.0
+state_rate: 1.0

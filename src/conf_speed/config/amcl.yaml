@@ -1,0 +1,68 @@
+# AMCL 설정. 아래 숫자는 임시값이며 Phase 8(실험 조건 동결) 전에 동결한다.
+# 결과를 보고 숫자를 바꾸지 않는다. 바꾸면 이유와 날짜를 커밋 메시지에 남긴다.
+
+# 프레임: AMCL은 map->odom만 발행한다. odom->base_link는 시뮬레이터(실차는 VESC odom)가 낸다.
+global_frame_id: map
+odom_frame_id: odom
+base_frame_id: base_link
+tf_broadcast: true
+# 시뮬 TF는 1000Hz라 여유가 크지만, Jetson의 지연을 고려해 기본 0.1보다 넉넉하게 둔다.
+transform_tolerance: 0.2
+
+# map_server의 /map 토픽을 받는다. static_map 서비스 호출을 기다리지 않기 위함이다.
+use_map_topic: true
+first_map_only: true
+
+# 레이저 모델: masking된 빔(inf/nan)을 건너뛰는 likelihood_field만 쓴다.
+# beam 모델은 무반사 빔을 같은 방식으로 무시한다는 보장이 없어 이 실험에서 쓰지 않는다(README 참고).
+laser_model_type: likelihood_field
+# -1이면 scan 메시지의 range_min/range_max를 그대로 쓴다. masking 값(inf)이 range_max 이상이어야 건너뛴다.
+laser_min_range: -1.0
+laser_max_range: -1.0
+# 1081빔 중 균등 간격으로 고르는 빔 수. 간격은 약 1.4도라 L2 각도 구간(±0.8rad)에도 여러 빔이 걸린다.
+laser_max_beams: 60
+laser_z_hit: 0.95
+laser_z_rand: 0.05
+laser_sigma_hit: 0.2
+laser_likelihood_max_dist: 2.0
+
+# 오도메트리 모델: Ackermann 차량은 옆으로 움직이지 않으므로 diff 계열을 쓴다.
+# 'diff'(구버전)는 표준편차 자리에 분산을 넣는 버그가 있어 노이즈가 이동거리 제곱에 비례해 아주 작다.
+# 그러면 파티클이 진행 방향으로 퍼지지 못해 odom 스케일 오차를 못 따라간다.
+# 2026-11-13 B0/L0 점검에서 위 복도 끝 추정 오차 0.55m로 코너 충돌이 재현되어 diff-corrected로 바꿨다.
+# (L0/B0만 보고 바꿨고 조건 간 비교 결과는 보지 않았다.)
+odom_model_type: diff-corrected
+# alpha는 config/odom_noise.yaml 오차 모델에서 계산한 값보다 조금 크게 둔다(0.1m 갱신 기준).
+#  - 이동 오차 std ≈ 2% 스케일 + 0.02/sqrt(m) -> 이동량의 약 7% -> alpha3 = 0.1^2 = 0.01
+#  - 이동에 따른 회전 오차 ≈ 0.005rad/m + 0.01/sqrt(m) -> alpha2 = 0.005
+#  - 회전에 따른 오차(alpha1, alpha4)는 시뮬 odom에 따로 넣지 않았으므로 작게 둔다.
+odom_alpha1: 0.05
+odom_alpha2: 0.005
+odom_alpha3: 0.01
+odom_alpha4: 0.005
+
+# 파티클
+min_particles: 500
+max_particles: 3000
+kld_err: 0.01
+kld_z: 0.99
+# 갱신 조건. 기본값(0.2m, 30도)은 40Hz 주행에서 품질 신호가 너무 드물게 나오므로 줄였다.
+update_min_d: 0.1
+update_min_a: 0.2
+resample_interval: 1
+# 무작위 파티클 주입(recovery)을 끈다. 켜면 열화가 아니라 주입 때문에 분산이 흔들려 Confidence 해석이 섞인다.
+recovery_alpha_slow: 0.0
+recovery_alpha_fast: 0.0
+
+# 시뮬 시작 위치(원점)와 맞춘다. 실차는 시작 시 /initialpose로 다시 준다.
+initial_pose_x: 0.0
+initial_pose_y: 0.0
+initial_pose_a: 0.0
+initial_cov_xx: 0.25
+initial_cov_yy: 0.25
+initial_cov_aa: 0.0685
+
+# /particlecloud 발행 주기(Hz). 시각화용이다.
+gui_publish_rate: 10.0
+# 추정 pose를 파라미터 서버에 주기적으로 써 두는 기능을 끈다. 다음 실행의 초기값이 몰래 바뀌는 것을 막는다.
+save_pose_rate: -1.0

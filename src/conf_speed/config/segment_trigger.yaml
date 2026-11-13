@@ -1,0 +1,18 @@
+# 시뮬 전용 구간 열화 트리거. 구간은 결과를 보기 전에 정했다(2026-11-13). Phase 8 전에 동결한다.
+# levine_loop.csv(61.70m) 기준 s:
+#   0~8.1 아래 복도, 8.1~10.6 코너1, 10.6~16.2 오른쪽 복도, 16.2~18.8 코너2(벽 여유 최소 0.43m),
+#   18.8~39.0 위 복도, ...
+# 열화 구간은 오른쪽 복도 중간부터 가장 좁은 코너2를 지나 위 복도 7m까지(14m, 한 바퀴의 23%).
+pose_topic: /gt_pose
+level_topic: /scan_mask/set_level
+state_topic: /segment_trigger/state
+path_file: $(find conf_speed)/config/paths/levine_loop.csv
+s_start: 12.0
+s_end: 26.0
+active_level: L2
+inactive_level: L0
+# GT 처리 최대 주기(Hz). 2m/s에서 경계 판정 지연은 최대 2cm다.
+max_rate: 100.0
+search_window: 30
+state_rate: 10.0
+resend_period: 1.0

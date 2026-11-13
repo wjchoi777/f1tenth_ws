@@ -68,6 +68,10 @@ class ScanMaskNode(object):
         if self.level not in self.presets:
             raise ValueError('Unknown initial level')
         self.seed = rospy.get_param('~seed')
+        # always: 레벨 고정, segment: 구간 트리거가 레벨 명령을 보낸다. 기록에 남겨 조건을 구분한다.
+        self.mode = rospy.get_param('~mode')
+        if self.mode not in ('always', 'segment'):
+            raise ValueError('Unknown mode')
         self.no_return = rospy.get_param('~no_return')
         self.margin = rospy.get_param('~over_max_margin')
         if self.no_return not in ('inf', 'nan', 'over_max'):
@@ -126,7 +130,7 @@ class ScanMaskNode(object):
     def state(self, event=None):
         with self.lock:
             data = dict(level=self.level, parameters=self.presets[self.level], seed=self.seed,
-                        no_return=self.no_return, over_max_margin=self.margin, mode='always',
+                        no_return=self.no_return, over_max_margin=self.margin, mode=self.mode,
                         epoch=self.epoch, scans_in_epoch=self.scans, last_scan=self.last,
                         topics=self.topics, stamp=rospy.Time.now().to_sec(),
                         random_policy='floor(ratio * beams_outside_angles); reset_on_level_change')

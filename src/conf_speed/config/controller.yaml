@@ -1,0 +1,26 @@
+# B0/B1/P 공통 제어기. 임시값이며 Phase 8 전에 동결한다.
+drive_topic: /ackermann_cmd
+state_topic: /speed_control/state
+confidence_topic: /confidence
+enable_topic: /speed_control/enable
+map_frame: map
+base_frame: base_link
+path_file: $(find conf_speed)/config/paths/levine_loop.csv
+rate: 40.0
+# 조향: 세 조건 공통
+lookahead: 1.0
+wheelbase: 0.3302
+# 실차 제한 ±0.21rad (서보 0.27~0.80, 중앙 0.53)
+max_steering: 0.21
+# 속도(m/s)
+v_nominal: 2.0
+# 최저 속도: 2000 ERPM / 현재 gain 2000 = 1.0m/s. gain이 보정 전이므로 실차 보정 후 다시 정한다.
+v_min: 1.0
+v_max: 2.0
+# B1 고정 속도는 보정 절차(tools/calibrate_b1.py)로만 정한다. 비어 있으면 B1은 시작을 거부한다.
+v_b1: none
+# 입력이 이보다 오래되면 각각 정지(pose) / Confidence 0(P) 처리
+tf_timeout: 0.5
+confidence_timeout: 0.5
+# 실험 러너가 /speed_control/enable로 켠다. 켜지기 전에는 0 명령(정지)을 낸다.
+start_enabled: false

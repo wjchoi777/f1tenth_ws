@@ -8,6 +8,7 @@
   <arg name="scan_drop_count" default="$(eval int(arg('sim_rate') / arg('scan_rate')) - 1)"/>
   <arg name="bridge_port" default="8765"/>
   <arg name="bridge" default="true"/>
+  <arg name="amcl" default="true"/>
 
   <node pkg="map_server" name="map_server" type="map_server" args="$(arg map)"/>
 
@@ -16,7 +17,14 @@
   <node pkg="f1tenth_simulator" name="f1tenth_simulator" type="simulator" output="screen">
     <rosparam command="load" file="$(find f1tenth_simulator)/params.yaml"/>
     <rosparam command="load" file="$(find conf_speed)/config/sim_overrides.yaml"/>
+    <!-- 시뮬레이터는 원래 GT pose를 map->base_link로 직접 낸다. AMCL도 map->odom을 내므로
+         그대로 두면 base_link의 부모가 둘이 되어 TF가 깨진다. AMCL을 쓸 때는 시뮬레이터 TF를
+         odom->base_link로 내려서 실차와 같은 map->odom->base_link 구조를 만든다.
+         /odom 메시지의 frame_id도 같이 odom이 된다. GT는 /gt_pose(map 기준)로 따로 남는다. -->
+    <param name="map_frame" value="odom" if="$(arg amcl)"/>
   </node>
+
+  <include file="$(find conf_speed)/launch/amcl.launch" if="$(arg amcl)"/>
 
   <node pkg="conf_speed" name="scan_mask" type="scan_mask_node.py" output="screen">
     <rosparam command="load" file="$(find conf_speed)/config/scan_mask.yaml"/>

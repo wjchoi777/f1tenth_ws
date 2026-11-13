@@ -7,10 +7,11 @@ find_package(catkin REQUIRED COMPONENTS
   std_msgs
   nav_msgs
   ackermann_msgs
+  geometry_msgs
 )
 
 catkin_package(
-  CATKIN_DEPENDS rospy sensor_msgs std_msgs nav_msgs ackermann_msgs
+  CATKIN_DEPENDS rospy sensor_msgs std_msgs nav_msgs ackermann_msgs geometry_msgs
 )
 
 install(DIRECTORY launch config

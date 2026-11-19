@@ -8,13 +8,16 @@
 - 실험 단위는 trial이다. 복도 코스를 편도로 한 번 통과하며 열화 구간을 한 번 지나고 정지한다. 루프와 랩은 쓰지 않는다
 - 개발과 검증은 실차와 rosbag으로만 한다. 시뮬레이션(f1tenth_simulator)은 쓰지 않는다
 
-## 범위 (최소 완료선, 2026-11-13)
+## 범위 (축소판, 2026-11-19)
 남은 작업 순서와 예상 작업일은 docs/roadmap.md, 설계와 근거는 docs/experiment_design.md에 있다.
-- 준비(재매핑, bringup, 안전 확인, 속도 보정, 기본 rosbag) → AMCL + Quality 추출, rosbag으로 L0/L2 비교 → Phase 5 GO/NO-GO(6블록) → MPC + B0 → P(Confidence → MPC 목표 속도), P 평균 속도에 맞춘 B1 → 소규모 pilot(L2에서 P vs B1 (+B0), 약 5블록) → 분석과 보고
+- 준비(안전 확인: 명령이 끊기면 1초 안에 정지, 거리 보정 1회, 기본 rosbag 6개 L0) → AMCL 확인 + Quality 추출, 기준 동결 후 bag 6개 L0/L2 재생 → Phase 5 GO/NO-GO → OSQP, 선형 MPC(C++) 튜닝과 B0 동결 → P(Confidence → MPC 목표 속도), P 평균 속도에 맞춘 B1, 자동 정지·비상 정지 확인 → 소규모 pilot(L2에서 P vs B1, 약 5블록) → 분석과 보고
+- Quality 주 지표는 AMCL 공분산의 복도 방향 성분이다. particle spread는 기록만 한다
+- M2 코드(replay.launch, Quality 추출, Phase 5 분석)는 다른 노트북에서 만든다. feature/corridor-design 브랜치에서는 만들지 않는다
 - Phase 5가 NO-GO면 Quality 신호 분석을 결과로 보고하고 종료한다
 - pilot 결과는 탐색적 결과로 보고하고 검정 결과처럼 쓰지 않는다
 - 제외: S자 코스(전환 기준, 박스 포함), L1, B3, M1 보조 검증, P-shuffled, 검정력 시뮬레이션과 N 결정, 본실험, L자 코너. 내용은 docs/experiment_design.md 10절 향후 과제에 있다
-- Confidence 유효성은 /scan_raw 기반 좌우 위치 오차 하나만 보조로 본다. 핵심 주장은 "통제된 열화에 일관되게 반응한다"이고, 이 대용 GT도 같은 라이다에서 나와 완전히 독립적이지 않다는 한계를 같이 적는다
+- 선택(일정 밖, docs/roadmap.md): 속도 gain 정밀 보정, 맵 축척 정밀 실측, bringup 별도 단계, 임시 Pure Pursuit, 좌우 위치 오차 보조 분석, 추가 Quality 후보, pilot의 B0, GitHub Issues와 Project 보드, 네트워크 경로 영구 수정
+- 핵심 주장은 "Confidence가 통제된 열화에 일관되게 반응한다"까지다. /scan_raw 기반 좌우 위치 오차 보조 분석은 선택이다. 하게 되면 이 대용 GT도 같은 라이다에서 나와 완전히 독립적이지 않다는 한계를 같이 적는다
 
 ## 실험 구조
 코스 기하(출발점, 구간 배치, 박스)는 config/course.yaml 한 곳에만 두고 "실측 후 확정"으로 표시한다. trial 운영 설정은 config/trial.yaml에 둔다.
@@ -37,7 +40,7 @@
 - Jetson에서 제어 주기를 맞추려고 C++ 노드로 구현한다. Melodic이라 C++14 기준
 - 제약: 조향 ±0.21rad, 조향 변화율 제한, 가속 범위, 속도 0 이상
 - Confidence는 MPC의 목표 속도만 조절한다. 비용함수와 제약조건은 조건(B0/B1/P)과 Confidence에 따라 바꾸지 않는다
-- MPC 튜닝 동안 trial 도구, rosbag, Confidence 테스트용으로 임시 Pure Pursuit를 둔다. 본 결과(B0, B1, P)는 MPC로만 낸다
+- 임시 Pure Pursuit는 두지 않는다(선택). trial 도구 점검은 MPC 저속 주행으로 한다. 결과(B0, B1, P)는 MPC로만 낸다. B0는 MPC 튜닝 기준이고 pilot에는 넣지 않는다
 - 보고서 제목과 방법은 실제로 실험한 구현에 맞춘다
 - OSQP 설치: docs/osqp_jetson.md
 
@@ -68,7 +71,7 @@
 - 조향: ±0.21 rad (서보 0.27~0.80, 중앙 0.53)
 - 모터: 2000 ERPM 미만은 기동이 불안정하므로 제어 코드에서 최저 속도를 제한한다. 최저 속도 제한은 주행 중일 때만 적용하고, 정지·비상 정지·disabled에는 반드시 속도 0을 허용한다
 - 차량 실측: wheelbase 0.33m, 차 폭 0.27m, base_link→laser x 0.24m
-- 속도 gain(speed_to_erpm_gain)은 아직 보정 전이다 (현재 2000)
+- 속도 gain(speed_to_erpm_gain)은 아직 보정 전이다 (현재 2000). 거리 보정 1회(약 10 m, VESC 주행 거리 vs 줄자 3회)의 비율로 고친다. 정밀 보정은 선택
 - 최저 속도 제한, 클리핑은 우리 제어 코드에서 하고, 하위 노드(ackermann_to_vesc 등)에서 명령값을 몰래 바꾸지 않는다. 로그의 명령값과 실제 명령이 달라지면 분석이 틀어진다
 
 ## 실행 규칙

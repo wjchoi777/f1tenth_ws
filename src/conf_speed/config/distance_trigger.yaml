@@ -1,0 +1,9 @@
+# 주행 거리 기반 열화 트리거(scripts/distance_trigger_node.py). 구간 경계는 course.yaml에서만 읽는다.
+distance_topic: /trial/distance
+distance_state_topic: /trial/distance_state
+level_topic: /scan_mask/set_level
+state_topic: /trial/trigger_state
+# 열화 구간 밖 레벨. active_level은 launch가 trial 레벨(L0/L2)로 준다.
+inactive_level: L0
+active_level: L2
+resend_period: 1.0

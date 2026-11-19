@@ -1,0 +1,31 @@
+# /scan_raw 벽 맞춤 측면 오프셋(분석 전용, src/conf_speed/lateral.py). 상태: DRAFT, Phase 5 전에 동결한다.
+# 근거: docs/experiment_design.md 6.4절. 제어 로직에는 쓰지 않는다.
+# 복도 폭 기대값은 course.yaml corridor.width, laser 위치는 car_bringup.yaml laser_static_tf에서 읽는다(한 곳에만 둔다).
+
+# 벽 점을 고를 laser 각도 범위(rad). 왼쪽 [lo, hi], 오른쪽 [-hi, -lo]. 60~120도: 옆 벽만 보고 앞뒤 끝벽은 뺀다.
+window: [1.0472, 2.0944]
+# 이보다 먼 점은 쓰지 않는다. 폭 2.9m 복도에서 120도 빔이 벽에 닿는 거리는 약 1.7m(가운데 기준)다.
+max_range: 3.0
+# 직선에서 이만큼 벗어난 점은 벽이 아닌 것(개구부 너머, 돌출물, 사람)으로 본다(m).
+inlier_tol: 0.05
+iterations: 4
+# 한쪽 벽 inlier가 이보다 적으면 그 scan은 결측. 0.25도 간격 60도 창에서 약 240빔 중 일부.
+min_points: 30
+# 두 벽 거리 합이 복도 폭과 이만큼 넘게 다르면 결측(m). 한쪽이 다른 물체에 맞은 경우를 거른다.
+width_tol: 0.15
+# 두 벽 직선 방향 차이가 이보다 크면 결측(rad)
+max_parallel_error: 0.05
+# AMCL pose와 벽 맞춤 scan을 짝지을 때 허용 시각 차(s). AMCL pose 시각은 쓴 scan 시각과 같다.
+max_time_gap: 0.03
+# 특징 앞뒤로 더 뺄 거리(m). 주행 거리 오차와 차가 복도와 완전히 나란하지 않은 것을 덮는다.
+feature_margin: 0.3
+# 문, 개구부, 기둥(맵 x 구간). 맵 corridor_20261119_204017 분석(experiment_design 2.3절) 기준. 재매핑하면 다시 본다.
+# wall: y_plus = 맵 y가 큰 벽(이 맵에서 남쪽, 진행 방향 왼쪽), y_minus = 맵 y가 작은 벽(북쪽, 오른쪽).
+# 코스(정지 끝 x 20.3) 뒤쪽 특징도 남겨 둔다. 창 60~120도는 차 앞뒤 약 1.7m까지 보기 때문이다.
+features:
+  - {name: room_open_door, wall: y_plus, x: [-0.3, 2.8]}
+  - {name: pillar_1, wall: y_minus, x: [3.73, 4.63]}
+  - {name: door_frame_1, wall: y_plus, x: [4.68, 5.58]}
+  - {name: pillar_2, wall: y_minus, x: [12.78, 13.68]}
+  - {name: door_frame_2, wall: y_plus, x: [13.68, 15.33]}
+  - {name: pillar_3, wall: y_minus, x: [21.9, 22.8]}

@@ -1,0 +1,81 @@
+<?xml version="1.0"?>
+<!-- rosbag 재생 분석용 노드 묶음. tools/replay_bags.py가 실차와 다른 master 포트에서 띄운다.
+     모터·서보 노드는 없다. 입력 bag의 scan은 replay/scan_in, tf는 replay/tf_in으로 들어온다.
+     bag의 실차 AMCL 출력(map->odom)은 tf_filter가 빼고, 여기서 AMCL을 새로 돌린다. -->
+<launch>
+  <arg name="map"/>
+  <arg name="level" default="L0"/>
+  <arg name="mask_mode" default="segment"/>
+  <arg name="seed" default="42"/>
+  <arg name="init_x" default="0.0"/>
+  <arg name="init_y" default="0.0"/>
+  <arg name="init_a" default="0.0"/>
+  <arg name="init_cov_xy" default="0.01"/>
+  <arg name="init_cov_yaw" default="0.0076"/>
+  <!-- 입력 bag에 /tf_static(base_link->laser)이 없으면 config 값으로 낸다. -->
+  <arg name="laser_tf" default="false"/>
+  <!-- 입력 bag 토픽을 재생할 이름. replay_bags.py가 replay.yaml 값으로 넘긴다. -->
+  <arg name="scan_in" default="/replay/scan_in"/>
+  <arg name="tf_in" default="/replay/tf_in"/>
+  <arg name="replay_config" default="$(find conf_speed)/config/replay.yaml"/>
+  <arg name="course_config" default="$(find conf_speed)/config/course.yaml"/>
+  <arg name="trial_config" default="$(find conf_speed)/config/trial.yaml"/>
+
+  <!-- bag 시각을 쓴다. 이게 없으면 TF와 AMCL이 현재 시각과 bag 시각을 섞는다. -->
+  <param name="/use_sim_time" value="true"/>
+
+  <node pkg="map_server" name="map_server" type="map_server" args="$(arg map)"/>
+
+  <!-- 뺄 변환 목록(tf_drop)은 replay.yaml에서 읽는다. -->
+  <node pkg="conf_speed" name="tf_filter" type="tf_filter_node.py" output="screen">
+    <rosparam command="load" file="$(arg replay_config)"/>
+    <param name="input_topic" value="$(arg tf_in)"/>
+    <param name="output_topic" value="/tf"/>
+  </node>
+
+  <group if="$(arg laser_tf)">
+    <rosparam file="$(find conf_speed)/config/car_bringup.yaml" command="load"/>
+    <node pkg="conf_speed" type="static_tf_node.py" name="laser_static_tf" output="screen"/>
+  </group>
+
+  <!-- 주행 거리는 bag의 /odom으로 다시 계산한다. 기본 bag(start_trial 없이 기록)에도 같은 방식으로 쓰려고. -->
+  <node pkg="conf_speed" name="trial_distance" type="trial_distance_node.py" output="screen">
+    <rosparam command="load" file="$(arg trial_config)"/>
+    <rosparam command="load" file="$(arg course_config)" ns="course"/>
+  </node>
+
+  <node pkg="conf_speed" name="distance_trigger" type="distance_trigger_node.py" output="screen"
+        if="$(eval mask_mode == 'segment')">
+    <rosparam command="load" file="$(find conf_speed)/config/distance_trigger.yaml"/>
+    <rosparam command="load" file="$(arg course_config)" ns="course"/>
+    <param name="active_level" value="$(arg level)"/>
+    <param name="state_topic" value="/replay/trigger_state"/>
+  </node>
+
+  <node pkg="conf_speed" name="scan_mask" type="scan_mask_node.py" output="screen">
+    <rosparam command="load" file="$(find conf_speed)/config/scan_mask.yaml"/>
+    <param name="input_topic" value="$(arg scan_in)"/>
+    <!-- segment 모드는 L0로 시작하고 distance_trigger가 열화 구간에서 레벨을 바꾼다. -->
+    <param name="level" value="$(eval 'L0' if mask_mode == 'segment' else level)"/>
+    <param name="mode" value="$(arg mask_mode)"/>
+    <param name="seed" value="$(arg seed)"/>
+  </node>
+
+  <include file="$(find conf_speed)/launch/amcl.launch">
+    <arg name="set_initial" value="true"/>
+    <arg name="init_x" value="$(arg init_x)"/>
+    <arg name="init_y" value="$(arg init_y)"/>
+    <arg name="init_a" value="$(arg init_a)"/>
+    <arg name="init_cov_xy" value="$(arg init_cov_xy)"/>
+    <arg name="init_cov_yaw" value="$(arg init_cov_yaw)"/>
+  </include>
+
+  <node pkg="conf_speed" name="quality" type="quality_node.py" output="screen">
+    <rosparam command="load" file="$(find conf_speed)/config/quality.yaml"/>
+    <param name="course_file" value="$(arg course_config)"/>
+  </node>
+
+  <node pkg="conf_speed" name="confidence" type="confidence_node.py" output="screen">
+    <rosparam command="load" file="$(find conf_speed)/config/confidence.yaml"/>
+  </node>
+</launch>

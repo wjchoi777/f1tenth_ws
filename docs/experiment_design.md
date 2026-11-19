@@ -271,7 +271,7 @@ course.yaml의 S자 설정(`boxes.count`, `zone_presets.chicane_remapped`, `chic
 | d_min | | ○ | 다른 속도 명령이 만들 궤적과 거리를 재생으로는 알 수 없다 |
 | 충돌 | | ○ | 같은 이유 |
 
-### 6.6 rosbag 재생 도구 (설계, 구현 예정)
+### 6.6 rosbag 재생 도구 (구현: [replay.md](replay.md))
 
 L0 주행 bag을 재생하면서 masking 레벨을 바꿔 AMCL과 Quality, Confidence를 반복 실행한다.
 
@@ -318,8 +318,11 @@ rosbag play --clock in.bag (/scan_raw → /scan, /odom, /tf(필터), /tf_static,
 구현됨: `car.launch` + `car_bringup.launch`(VESC, ackermann, vesc_to_odom, urg_node, laser TF, 주행 거리 노드),
 `course.yaml`(직선 straight_remapped, S자 비활성), `trial.yaml`, `make_course_path.py`, `start_trial.py`, `set_initial_pose.py`, 맵 사본.
 
-미구현: rosbag 재생 도구, Quality 추출, `/scan_raw` 좌우 위치 분석, 열린 경로, 거리 기반 열화·정지·비상 정지,
-임시 Pure Pursuit(열린 경로), C++ MPC 노드, OSQP 설치.
+2026-11-19 추가(`feature/m2-quality`, 실차 bag 미검증, [replay.md](replay.md)): Quality 노드(`/quality`, car.launch에서 기록),
+rosbag 재생 도구, Phase 5 판정 도구와 규칙 초안(`phase5.yaml`, primary sigma_along), 거리 기반 열화 트리거
+(`distance_trigger`, car.launch `mask_mode:=segment`, 실차 점검 전), `/scan_raw` 벽 맞춤 e_lat 분석(선택).
+
+미구현: 열린 경로, 거리 기반 정지·비상 정지, C++ MPC 노드, OSQP 설치. 임시 Pure Pursuit는 선택.
 
 남은 작업 순서와 예상 작업일은 [roadmap.md](roadmap.md)에 있다.
 

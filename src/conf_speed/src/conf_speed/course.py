@@ -210,15 +210,29 @@ class GridMap(object):
         # pgm은 맨 윗줄이 y 최대다
         return (self.ox + (cols + 0.5) * self.res, self.oy + (self.height - 1 - rows + 0.5) * self.res)
 
-    def obstacle_points(self, unknown_is_obstacle):
+    def unknown_mask(self, isolated_max_neighbors=-1):
+        """미지 셀. isolated_max_neighbors >= 0이면 주변 8칸 중 미지 칸이 그 수 이하인 외딴 미지 셀은 뺀다.
+        hector 맵에는 차가 지나간 선 위에 한 칸짜리 미지 점이 남는데, 실제 장애물이 아니라서 여유 검사에서 거른다.
+        뭉쳐 있는 미지 영역(덜 그려진 곳)은 그대로 남긴다."""
         occ, free = self.occupancy()
-        mask = ~free if unknown_is_obstacle else occ
+        unknown = ~occ & ~free
+        if isolated_max_neighbors < 0:
+            return unknown
+        pad = np.pad(unknown, 1, mode='constant').astype(np.int32)
+        h, w = unknown.shape
+        count = sum(pad[1 + dr:1 + dr + h, 1 + dc:1 + dc + w]
+                    for dr in (-1, 0, 1) for dc in (-1, 0, 1) if dr or dc)
+        return unknown & (count > isolated_max_neighbors)
+
+    def obstacle_points(self, unknown_is_obstacle, isolated_max_neighbors=-1):
+        occ, free = self.occupancy()
+        mask = (occ | self.unknown_mask(isolated_max_neighbors)) if unknown_is_obstacle else occ
         rows, cols = np.nonzero(mask)
         x, y = self.cell_centers(rows, cols)
         return np.c_[x, y]
 
-    def clearances(self, xy, unknown_is_obstacle, window=3.0):
-        obs = self.obstacle_points(unknown_is_obstacle)
+    def clearances(self, xy, unknown_is_obstacle, window=3.0, isolated_max_neighbors=-1):
+        obs = self.obstacle_points(unknown_is_obstacle, isolated_max_neighbors)
         out = []
         for x, y in xy:
             m = (np.abs(obs[:, 0] - x) < window) & (np.abs(obs[:, 1] - y) < window)

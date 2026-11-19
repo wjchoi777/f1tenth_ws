@@ -68,7 +68,7 @@ class LayoutTest(unittest.TestCase):
         self.assertEqual(layout_name(c), 'straight')
 
     def test_boxes_need_chicane_preset(self):
-        self.assertRaises(ValueError, load_course, PATH, 'straight_mapped', 2)
+        self.assertRaises(ValueError, load_course, PATH, 'straight_remapped', 2)
 
     def test_all_presets_are_valid(self):
         from conf_speed.trial import validate_zones
@@ -78,11 +78,63 @@ class LayoutTest(unittest.TestCase):
             validate_zones(resolve_zones(c))
 
     def test_degradation_in_featureless_section_for_straight(self):
-        # 직선 배치의 열화 구간은 특징 없는 구간(station 3.1 ~ 9.5) 안
+        # 직선 배치의 열화 구간은 특징 없는 구간(새 맵 x 5.6 ~ 12.8, 출발점이 원점이라 station과 같다) 안,
+        # 맵 축척 차이 대비로 양쪽 0.5 m 이상 여유
         c = load_course(PATH)
-        for name in ('straight_mapped', 'straight_remapped'):
-            d = c['zone_presets'][name]['degradation']
-            self.assertTrue(3.1 <= d[0] < d[1] <= 9.5)
+        d = c['zone_presets']['straight_remapped']['degradation']
+        self.assertTrue(5.6 + 0.5 <= d[0] < d[1] <= 12.8 - 0.5 + 1e-9)
+
+
+class GridMapUnknownTest(unittest.TestCase):
+    """외딴 미지 셀 거르기. 작은 pgm을 임시 폴더에 만들어 쓴다."""
+
+    def setUp(self):
+        import tempfile
+        self.dir = tempfile.mkdtemp()
+        # 7 x 7, 모두 free(254). (1, 1)은 외딴 미지 한 칸, 오른쪽 아래 2 x 2는 뭉친 미지
+        px = [[254] * 7 for _ in range(7)]
+        px[1][1] = 205
+        for r in (4, 5):
+            for c in (4, 5):
+                px[r][c] = 205
+        with open(os.path.join(self.dir, 'm.pgm'), 'wb') as f:
+            f.write(b'P5\n7 7\n255\n' + bytearray(v for row in px for v in row))
+        with open(os.path.join(self.dir, 'm.yaml'), 'w') as f:
+            f.write('image: m.pgm\nresolution: 1.0\norigin: [0.0, 0.0, 0.0]\nnegate: 0\n'
+                    'occupied_thresh: 0.65\nfree_thresh: 0.196\n')
+
+    def tearDown(self):
+        import shutil
+        shutil.rmtree(self.dir)
+
+    def test_isolated_unknown_dropped_cluster_kept(self):
+        from conf_speed.course import GridMap
+        g = GridMap(os.path.join(self.dir, 'm.yaml'))
+        self.assertEqual(int(g.unknown_mask().sum()), 5)
+        m = g.unknown_mask(1)
+        self.assertFalse(m[1, 1])
+        self.assertEqual(int(m.sum()), 4)
+
+    def test_default_keeps_all_unknown_as_obstacle(self):
+        from conf_speed.course import GridMap
+        g = GridMap(os.path.join(self.dir, 'm.yaml'))
+        self.assertEqual(len(g.obstacle_points(True)), 5)
+        self.assertEqual(len(g.obstacle_points(True, 1)), 4)
+        self.assertEqual(len(g.obstacle_points(False)), 0)
+
+
+class CourseFileTest(unittest.TestCase):
+    def test_start_pose_on_centerline(self):
+        # 출발점은 중심선 위, 방향은 복도 방향
+        c = load_course(PATH)
+        x, y, yaw = c['start_pose']
+        k = c['corridor']
+        self.assertAlmostEqual(y, k['slope'] * x + k['intercept'], places=3)
+        self.assertAlmostEqual(yaw, k['heading'], places=4)
+
+    def test_map_file_exists(self):
+        c = load_course(PATH)
+        self.assertTrue(os.path.isfile(os.path.join(ROOT, c['map']['yaml'])))
 
 
 class GeometryTest(unittest.TestCase):

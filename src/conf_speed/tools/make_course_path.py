@@ -86,8 +86,14 @@ def main():
         grid = GridMap(os.path.join(PKG, course['map']['yaml']))
         xy = [(p['x'], p['y']) for p in pts]
         # 미지 셀을 장애물로 볼 때와 아닐 때를 같이 낸다. 차이가 크면 그 구간은 맵이 덜 그려진 곳이다.
-        with_unknown = grid.clearances(xy, True)
+        with_unknown = grid.clearances(xy, True, isolated_max_neighbors=pcfg.get('unknown_isolated_max_neighbors', -1))
         occ_only = grid.clearances(xy, False)
+        # 출발점 바로 뒤는 매핑을 시작할 때 라이다(270도) 뒤쪽 사각이라 미지로 남는다. 차가 그 자리에 놓여 있던 곳이므로
+        # 이 station 앞에서는 미지 셀을 장애물로 보지 않는다(occupied는 그대로 검사).
+        s_from = pcfg.get('unknown_check_from_station', None)
+        if s_from is not None:
+            with_unknown = [o if q['station'] < s_from else u for u, o, q in zip(with_unknown, occ_only, pts)]
+            print('unknown cells ignored before station %.2f (lidar blind area behind the start pose)' % s_from)
         print('map %s: min clearance to obstacles per zone (vehicle width included)'
               % os.path.basename(grid.yaml_path))
         print('  %-12s %-13s %26s %26s' % ('zone', 'station', 'occupied only', 'occupied + unknown'))

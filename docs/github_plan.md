@@ -1,3 +1,5 @@
+> 범위가 축소됨(2026-11-19). 현재 범위와 순서는 [docs/roadmap.md](roadmap.md)가 우선.
+
 # GitHub 작업 계획 (노트북 gh 실행용)
 
 > 승인됨(2026-11-13). 저장소 `wjchoi777/f1tenth_ws`. 이 파일을 노트북 Claude Code에 그대로 넘겨 실행한다.

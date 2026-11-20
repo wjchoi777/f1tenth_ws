@@ -29,7 +29,7 @@ sys.path.insert(0, os.path.join(PKG, 'src'))
 
 from conf_speed.course import active_boxes, layout_name  # noqa: E402
 from conf_speed.trial import load_trial_config  # noqa: E402
-from conf_speed.trial_ros import (git_info, read_battery, reset_distance,  # noqa: E402
+from conf_speed.trial_ros import (git_info, read_battery, reset_distance, reset_estop,  # noqa: E402
                                   send_initial_pose, wait_json)
 
 CSV_FIELDS = ['trial', 'date', 'wall_start', 'wall_end', 'condition', 'level', 'layout', 'trial_dir',
@@ -146,11 +146,14 @@ def main():
     rospy.init_node('start_trial', anonymous=True, disable_signals=True)
 
     mask, ctrl = check_setup(cfg, args)
-    print('[1/5] check ok: condition=%s level=%s layout=%s' % (args.condition, args.level, layout))
+    print('[1/6] check ok: condition=%s level=%s layout=%s' % (args.condition, args.level, layout))
     reset_msg = reset_distance(cfg)
-    print('[2/5] distance reset: %s' % reset_msg)
+    print('[2/6] distance reset: %s' % reset_msg)
+    # 비상 정지는 자동으로 풀리지 않는다. 지난 trial에서 걸린 채로 남으면 출발하지 못한다.
+    estop_msg = reset_estop(cfg)
+    print('[3/6] estop reset: %s' % estop_msg)
     pose = send_initial_pose(cfg, wait_amcl=True)
-    print('[3/5] initial pose: %s' % json.dumps(pose, sort_keys=True))
+    print('[4/6] initial pose: %s' % json.dumps(pose, sort_keys=True))
     if not pose['converged']:
         fail('AMCL did not converge near start_pose. Re-place the car and run again (nothing recorded).')
     battery_start = read_battery(cfg)
@@ -167,16 +170,17 @@ def main():
                 note=args.note, start_pose=cfg['start_pose'], initialpose=pose, layout=layout,
                 boxes=active_boxes(cfg['course']), course_status=cfg['course']['status'],
                 scan_mask=dict(level=mask['level'], mode=mask['mode'], seed=mask['seed']),
-                controller=ctrl, git=git, config_status=cfg['status'])
+                controller=ctrl, git=git, config_status=cfg['status'],
+                estop_reset=estop_msg)
     manifest_path = os.path.join(out, 'manifest.json')
     with open(manifest_path, 'w') as f:
         json.dump(tags, f, indent=2, sort_keys=True)
     # rosbag에는 태그 기능이 없어서 latch된 /trial/info 토픽을 bag 안에 같이 기록한다.
     info_pub = rospy.Publisher(t['trial_info_topic'], String, queue_size=1, latch=True)
     info_pub.publish(String(data=json.dumps(tags, sort_keys=True)))
-    print('[4/5] manifest: %s (battery %s V)' % (manifest_path, battery_start))
+    print('[5/6] manifest: %s (battery %s V)' % (manifest_path, battery_start))
     bag, bag_log = start_bag(cfg, out, tags)
-    print('[5/5] rosbag recording in %s' % out)
+    print('[6/6] rosbag recording in %s' % out)
 
     distance = {}
     rospy.Subscriber(cfg['distance']['distance_topic'], Float64,

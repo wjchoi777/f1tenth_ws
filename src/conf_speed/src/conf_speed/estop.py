@@ -84,13 +84,18 @@ def scan_zone(ranges, angle_min, angle_increment, range_min, range_max,
 
 
 class ForwardEstop(object):
-    u"""전방 비상 정지 래치.
+    u"""전방 비상 정지 래치. 자동으로 풀리지 않는다.
 
     걸리는 조건(하나라도 맞으면): 구역 안에 유효 빔이 min_beams개 이상, scan이 끊김.
-    해제 조건(전부 맞아야 함): hold_s가 지났고, 장애물이 없고, scan이 살아 있고, 속도가 0에 가깝다.
+    라이다를 한 번도 못 받은 상태에서도 걸린 채로 시작한다(센서를 모르는 채로 달리지 않는다).
 
-    속도 조건을 두는 이유: 달리는 중에 장애물이 시야에서 사라졌다고 바로 풀면(예: 빔이 잠깐
-    튀었을 때) 그대로 다시 가속한다. 사람이 상황을 확인할 수 있도록 멈춘 뒤에만 푼다.
+    해제는 사람이 한다. try_reset()이 유일한 경로이고, 노드에서는 /safety/estop_reset 서비스와
+    start_trial.py의 trial 시작이 이것을 부른다.
+
+    자동 해제를 두지 않는 이유:
+      - 현장에서 사람이 비키는 순간 차가 스스로 재출발하면 위험하다.
+      - pilot 규칙상 비상 정지가 발동한 trial은 실패로 끝나야 한다. 자동으로 풀려서 주행이
+        이어지면 그 trial이 실패인지 아닌지가 흐려진다.
     """
 
     def __init__(self, cfg):
@@ -98,41 +103,53 @@ class ForwardEstop(object):
         self.min_beams = int(cfg['min_beams'])
         if self.min_beams < 1:
             raise ValueError('min_beams는 1 이상이어야 한다')
-        self.hold_s = float(cfg['hold_s'])
-        self.release_speed = float(cfg['release_speed'])
         self.scan_timeout = float(cfg['scan_timeout'])
         if self.scan_timeout <= 0.0:
             raise ValueError('scan_timeout은 0보다 커야 한다')
-        # 라이다를 한 번도 못 받은 상태에서는 걸린 채로 시작한다. 센서를 모르는 채로 달리지 않는다.
         self.latched = True
         self.reason = REASON_STARTUP
+        # 걸린 시각과 해제 횟수. 기록용이다(어느 trial에서 몇 번 걸렸는지).
         self.latched_at = None
+        self.resets = 0
 
-    def update(self, now, beams, scan_age, speed):
-        u"""한 주기 진행. (latched, reason) 반환.
+    def update(self, now, beams, scan_age):
+        u"""한 주기 진행. (latched, reason) 반환. 여기서는 절대 풀지 않는다.
 
         beams: 구역 안 유효 빔 수. scan_age: 마지막 scan의 나이(s). 없으면 None.
         """
-        if self.latched_at is None:
-            self.latched_at = now
-
-        scan_lost = scan_age is None or scan_age > self.scan_timeout
-        obstacle = beams >= self.min_beams
-
-        if scan_lost:
-            self._latch(now, REASON_SCAN_LOST)
-        elif obstacle:
-            self._latch(now, REASON_OBSTACLE)
-        elif self.latched:
-            held = now - self.latched_at >= self.hold_s
-            stopped = abs(float(speed)) <= self.release_speed
-            if held and stopped:
-                self.latched = False
-                self.reason = REASON_NONE
+        if self.is_blocked(beams, scan_age):
+            reason = (REASON_SCAN_LOST if self._scan_lost(scan_age) else REASON_OBSTACLE)
+            if not self.latched or self.reason != reason:
+                self.latched = True
+                self.reason = reason
+                self.latched_at = now
+            elif self.latched_at is None:
+                self.latched_at = now
         return self.latched, self.reason
 
-    def _latch(self, now, reason):
-        # 이미 걸려 있어도 유지 시간을 다시 센다. 원인이 계속 있는 동안은 풀리지 않아야 한다.
-        self.latched = True
-        self.reason = reason
-        self.latched_at = now
+    def _scan_lost(self, scan_age):
+        return scan_age is None or scan_age > self.scan_timeout
+
+    def is_blocked(self, beams, scan_age):
+        u"""지금 해제를 막는 원인이 있는가. 해제 요청을 받아들일지 판단하는 데도 쓴다."""
+        return self._scan_lost(scan_age) or beams >= self.min_beams
+
+    def try_reset(self, now, beams, scan_age):
+        u"""해제 요청. (성공, 메시지) 반환.
+
+        전방 구역에 장애물이 있거나 scan이 끊긴 상태에서는 해제하지 않는다. 원인을 그대로 둔 채
+        풀면 다음 주기에 다시 걸리고, 그 사이에 명령이 한 번 나갈 수 있다.
+        """
+        if self._scan_lost(scan_age):
+            return False, 'scan이 끊겨 있어 해제하지 않는다 (나이 %s)' % (
+                'none' if scan_age is None else '%.3fs' % scan_age)
+        if beams >= self.min_beams:
+            return False, '전방 구역에 장애물이 있어 해제하지 않는다 (빔 %d >= %d)' % (
+                beams, self.min_beams)
+        if not self.latched:
+            return True, '이미 해제 상태다'
+        self.latched = False
+        self.reason = REASON_NONE
+        self.latched_at = None
+        self.resets += 1
+        return True, '해제했다 (누적 %d회)' % self.resets

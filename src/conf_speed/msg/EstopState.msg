@@ -18,6 +18,9 @@ float32 zone_x_min
 float32 zone_x_max
 float32 zone_half_width
 
+# 해제된 횟수(노드가 뜬 뒤 누적). 어느 trial에서 몇 번 걸렸는지 bag만 보고 알 수 있게 남긴다
+int32 resets
+
 # 판정에 쓴 입력
 float32 speed
 # 마지막 scan의 나이(s). 한 번도 못 받았으면 -1

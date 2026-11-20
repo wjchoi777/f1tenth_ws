@@ -34,6 +34,10 @@ tools:
   scan_mask_state_topic: /scan_mask/state
   # car.launch mask_mode:=segment일 때 열화 레벨 확인용
   trigger_state_topic: /trial/trigger_state
+  # 전방 비상 정지 해제(docs/estop.md). 자동 해제가 없어서 trial 시작 때 여기서 푼다.
+  # config/estop.yaml의 reset_service와 같아야 한다
+  estop_reset_service: /safety/estop_reset
+  estop_state_topic: /safety/estop_state
   trial_info_topic: /trial/info
   # 초기 위치를 보낸 뒤 AMCL이 출발점 근처로 수렴했는지 볼 허용치(측정 후 확정)
   amcl_position_tol: 0.15

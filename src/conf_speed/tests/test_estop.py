@@ -18,7 +18,7 @@ from conf_speed.estop import (REASON_NONE, REASON_OBSTACLE, REASON_SCAN_LOST,  #
 # config/estop.yaml의 초기값과 같게 맞춘다. 숫자가 갈라지면 테스트가 실차 설정을 못 지킨다.
 CFG = dict(car_width=0.27, lateral_margin=0.10, front_offset=0.21,
            decel=2.0, reaction_time=0.15, margin=0.25,
-           min_beams=3, hold_s=1.0, release_speed=0.05, scan_timeout=0.3)
+           min_beams=3, scan_timeout=0.3)
 
 # Hokuyo UST-10LX: 270도, 1081빔
 ANGLE_MIN = -2.35619449
@@ -175,92 +175,141 @@ class TestObstacle(unittest.TestCase):
 
 
 class TestLatch(unittest.TestCase):
+    """한 번 걸리면 자동으로 풀리지 않는다. 해제는 try_reset()뿐이다."""
+
+    def clear(self, estop, now=0.0):
+        """장애물 없고 scan 살아 있는 상태에서 사람이 푼 것으로 만든다."""
+        ok, _ = estop.try_reset(now, 0, 0.02)
+        self.assertTrue(ok)
+        self.assertFalse(estop.latched)
+
     def test_starts_latched_before_any_scan(self):
         # 라이다를 모르는 채로 달리지 않는다
         estop = ForwardEstop(CFG)
         self.assertTrue(estop.latched)
         self.assertEqual(REASON_STARTUP, estop.reason)
-        latched, reason = estop.update(0.0, 0, None, 0.0)
+        latched, reason = estop.update(0.0, 0, None)
         self.assertTrue(latched)
         self.assertEqual(REASON_SCAN_LOST, reason)
 
-    def test_releases_after_hold_when_stopped_and_clear(self):
+    def test_startup_latch_needs_manual_reset(self):
+        # scan이 정상으로 들어와도 스스로 풀리지 않는다
         estop = ForwardEstop(CFG)
-        estop.update(0.0, 0, 0.02, 0.0)
-        self.assertTrue(estop.latched)          # hold_s(1.0s) 전
-        self.assertTrue(estop.update(0.9, 0, 0.02, 0.0)[0])
-        latched, reason = estop.update(1.1, 0, 0.02, 0.0)
-        self.assertFalse(latched)
-        self.assertEqual(REASON_NONE, reason)
-
-    def _running_clear(self, estop, t0):
-        """장애물 없고 정지 상태로 충분히 두어 래치를 풀어 둔다."""
-        estop.update(t0, 0, 0.02, 0.0)
-        estop.update(t0 + 1.5, 0, 0.02, 0.0)
-        self.assertFalse(estop.latched)
+        for t in (0.0, 1.0, 5.0, 60.0):
+            self.assertTrue(estop.update(t, 0, 0.02)[0], 't=%r에서 스스로 풀렸다' % (t,))
+        self.clear(estop, 60.0)
 
     def test_obstacle_latches(self):
         estop = ForwardEstop(CFG)
-        self._running_clear(estop, 0.0)
-        latched, reason = estop.update(2.0, 5, 0.02, 1.5)
+        self.clear(estop)
+        latched, reason = estop.update(2.0, 5, 0.02)
         self.assertTrue(latched)
         self.assertEqual(REASON_OBSTACLE, reason)
 
-    def test_does_not_release_while_moving(self):
-        # 장애물이 사라져도 달리는 중에는 풀지 않는다. 빔이 잠깐 튄 뒤 다시 가속하면 안 된다
+    def test_does_not_release_when_obstacle_disappears(self):
+        # 사람이 비키는 순간 차가 스스로 재출발하면 위험하다
         estop = ForwardEstop(CFG)
-        self._running_clear(estop, 0.0)
-        estop.update(2.0, 5, 0.02, 1.5)
-        for t in (3.5, 5.0, 10.0):
-            latched, _ = estop.update(t, 0, 0.02, 1.5)
-            self.assertTrue(latched, 't=%r에서 달리는 중에 풀렸다' % (t,))
-        # 멈추고 hold_s가 지나면 풀린다
-        estop.update(10.5, 0, 0.02, 0.0)
-        self.assertFalse(estop.update(12.0, 0, 0.02, 0.0)[0])
+        self.clear(estop)
+        estop.update(2.0, 5, 0.02)
+        for t in (2.5, 5.0, 30.0, 600.0):
+            self.assertTrue(estop.update(t, 0, 0.02)[0], 't=%r에서 스스로 풀렸다' % (t,))
+        self.assertEqual(REASON_OBSTACLE, estop.reason)
 
-    def test_does_not_release_while_obstacle_present(self):
+    def test_scan_timeout_latches_and_stays(self):
         estop = ForwardEstop(CFG)
-        self._running_clear(estop, 0.0)
-        estop.update(2.0, 5, 0.02, 0.0)
-        for t in (3.5, 6.0, 20.0):
-            self.assertTrue(estop.update(t, 5, 0.02, 0.0)[0])
-
-    def test_hold_timer_restarts_while_cause_persists(self):
-        # 원인이 계속 있는 동안 유지 시간을 다시 세므로, 사라진 뒤 hold_s를 또 기다린다
-        estop = ForwardEstop(CFG)
-        self._running_clear(estop, 0.0)
-        estop.update(2.0, 5, 0.02, 0.0)
-        estop.update(5.0, 5, 0.02, 0.0)
-        self.assertTrue(estop.update(5.5, 0, 0.02, 0.0)[0])   # 5.0부터 0.5s뿐
-        self.assertFalse(estop.update(6.1, 0, 0.02, 0.0)[0])
-
-    def test_scan_timeout_latches(self):
-        estop = ForwardEstop(CFG)
-        self._running_clear(estop, 0.0)
-        latched, reason = estop.update(2.0, 0, 0.5, 1.5)   # scan_timeout 0.3s 초과
+        self.clear(estop)
+        latched, reason = estop.update(2.0, 0, 0.5)   # scan_timeout 0.3s 초과
         self.assertTrue(latched)
         self.assertEqual(REASON_SCAN_LOST, reason)
-        # scan이 돌아오고 멈추면 풀린다
-        estop.update(2.1, 0, 0.02, 0.0)
-        self.assertFalse(estop.update(3.5, 0, 0.02, 0.0)[0])
+        # scan이 돌아와도 스스로 풀리지 않는다
+        self.assertTrue(estop.update(3.0, 0, 0.02)[0])
+        self.clear(estop, 3.0)
 
     def test_scan_lost_wins_over_clear_zone(self):
-        # scan이 끊기면 구역이 비어 보이는 것은 의미가 없다
         estop = ForwardEstop(CFG)
-        self._running_clear(estop, 0.0)
-        self.assertEqual(REASON_SCAN_LOST, estop.update(2.0, 0, None, 0.0)[1])
+        self.clear(estop)
+        self.assertEqual(REASON_SCAN_LOST, estop.update(2.0, 0, None)[1])
 
-    def test_release_speed_threshold(self):
+    def test_latched_at_records_latest_cause(self):
+        # 기록용 시각은 원인이 바뀔 때 갱신된다
         estop = ForwardEstop(CFG)
-        self._running_clear(estop, 0.0)
-        estop.update(2.0, 5, 0.02, 0.0)
-        estop.update(4.0, 0, 0.02, 0.06)      # release_speed 0.05 초과
-        self.assertTrue(estop.latched)
-        self.assertFalse(estop.update(5.5, 0, 0.02, 0.04)[0])
+        self.clear(estop)
+        estop.update(2.0, 5, 0.02)
+        self.assertAlmostEqual(2.0, estop.latched_at)
+        estop.update(3.0, 5, 0.02)
+        self.assertAlmostEqual(2.0, estop.latched_at)   # 같은 원인이면 그대로
+        estop.update(4.0, 0, None)                      # 원인이 scan_lost로 바뀌면 갱신
+        self.assertAlmostEqual(4.0, estop.latched_at)
+
+    def test_is_blocked(self):
+        estop = ForwardEstop(CFG)
+        self.assertFalse(estop.is_blocked(0, 0.02))
+        self.assertFalse(estop.is_blocked(2, 0.02))     # min_beams 아래
+        self.assertTrue(estop.is_blocked(3, 0.02))
+        self.assertTrue(estop.is_blocked(0, 0.5))
+        self.assertTrue(estop.is_blocked(0, None))
 
     def test_bad_config_rejected(self):
         self.assertRaises(ValueError, ForwardEstop, dict(CFG, min_beams=0))
         self.assertRaises(ValueError, ForwardEstop, dict(CFG, scan_timeout=0.0))
+
+
+class TestReset(unittest.TestCase):
+    def test_reset_refused_while_obstacle_present(self):
+        # 원인을 그대로 둔 채 풀면 다음 주기에 다시 걸리고, 그 사이에 명령이 한 번 나갈 수 있다
+        estop = ForwardEstop(CFG)
+        ok, message = estop.try_reset(1.0, 5, 0.02)
+        self.assertFalse(ok)
+        self.assertTrue(estop.latched)
+        self.assertIn('장애물', message)
+
+    def test_reset_refused_while_scan_lost(self):
+        estop = ForwardEstop(CFG)
+        ok, message = estop.try_reset(1.0, 0, 0.5)
+        self.assertFalse(ok)
+        self.assertTrue(estop.latched)
+        self.assertIn('scan', message)
+
+        ok, message = estop.try_reset(1.0, 0, None)
+        self.assertFalse(ok)
+        self.assertTrue(estop.latched)
+
+    def test_reset_succeeds_when_clear(self):
+        estop = ForwardEstop(CFG)
+        ok, _ = estop.try_reset(1.0, 0, 0.02)
+        self.assertTrue(ok)
+        self.assertFalse(estop.latched)
+        self.assertEqual(REASON_NONE, estop.reason)
+        self.assertEqual(1, estop.resets)
+
+    def test_reset_counts_only_real_releases(self):
+        estop = ForwardEstop(CFG)
+        estop.try_reset(1.0, 0, 0.02)
+        self.assertEqual(1, estop.resets)
+        ok, message = estop.try_reset(2.0, 0, 0.02)     # 이미 해제 상태
+        self.assertTrue(ok)
+        self.assertEqual(1, estop.resets)
+        self.assertIn('이미', message)
+        estop.try_reset(3.0, 5, 0.02)                   # 거부
+        self.assertEqual(1, estop.resets)
+
+    def test_relatches_after_reset_if_obstacle_returns(self):
+        estop = ForwardEstop(CFG)
+        estop.try_reset(1.0, 0, 0.02)
+        self.assertFalse(estop.update(1.5, 0, 0.02)[0])
+        self.assertTrue(estop.update(2.0, 5, 0.02)[0])
+        # 다시 걸린 뒤에도 해제는 사람이 한다
+        self.assertTrue(estop.update(10.0, 0, 0.02)[0])
+        ok, _ = estop.try_reset(10.5, 0, 0.02)
+        self.assertTrue(ok)
+        self.assertEqual(2, estop.resets)
+
+    def test_reset_does_not_depend_on_speed(self):
+        # 속도 기준은 없앴다. 전방이 비어 있고 scan이 살아 있으면 사람 판단으로 푼다
+        estop = ForwardEstop(CFG)
+        estop.update(0.0, 5, 0.02)
+        ok, _ = estop.try_reset(1.0, 0, 0.02)
+        self.assertTrue(ok)
 
 
 if __name__ == '__main__':

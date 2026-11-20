@@ -8,3 +8,7 @@ src/CMakeLists.txt
 
 # 실험 출력(rosbag, manifest, 결과표)은 커밋하지 않는다
 conf_speed_runs/
+
+# Python 2 바이트코드(컨테이너에서 테스트를 돌리면 생긴다)
+*.pyc
+__pycache__/

@@ -1,0 +1,42 @@
+<?xml version="1.0"?>
+<!-- MPC 주행(M3). 상태: DRAFT. car.launch와 겹치지 않도록 따로 둔다.
+
+     운영 조합:
+       1) roslaunch conf_speed car.launch map:=... path_file:=... controller:=false
+       2) roslaunch conf_speed mpc.launch condition:=B0
+
+     controller:=false가 반드시 필요하다. car.launch의 speed_controller_node.py와 이 노드는
+     같은 /ackermann_cmd에 발행하므로 둘이 같이 뜨면 명령이 섞인다. car.launch 자체는 M2 작업과
+     충돌을 피하려고 고치지 않았다. 합치는 방안은 docs/mpc_car_launch_integration.md에 있다.
+
+     띄우기 전에 rosnode list로 같은 이름의 노드가 없는지 확인한다(AGENTS.md).
+     출발(/speed_control/enable true)은 사람이 낸다. 뜬 직후에는 두 노드 모두 0 명령만 낸다. -->
+<launch>
+  <!-- B0(기본), B1(고정 감속), P(Confidence 기반). 이 인자 하나만 세 조건을 가른다. -->
+  <arg name="condition" default="B0"/>
+  <!-- B1 고정 속도(m/s). B1에서는 반드시 줘야 하고, 없으면 v_ref 노드가 시작을 거부한다. -->
+  <arg name="b1_speed" default="none"/>
+  <arg name="mpc_config" default="$(find conf_speed)/config/mpc.yaml"/>
+  <arg name="v_ref_config" default="$(find conf_speed)/config/v_ref.yaml"/>
+  <!-- 코스 기하와 차량 실측값. MPC는 이 파일에서만 읽는다(중복 금지, AGENTS.md). -->
+  <arg name="course_config" default="$(find conf_speed)/config/course.yaml"/>
+  <!-- 목표 속도 노드까지 끄고 MPC만 보고 싶을 때 쓴다(v_ref를 손으로 넣는 경우). -->
+  <arg name="v_ref_node" default="true"/>
+  <!-- pose 입력: tf(실차 기본) 또는 amcl_pose. bag 재생 점검에서 TF가 없을 때 바꾼다. -->
+  <arg name="pose_source" default=""/>
+
+  <node pkg="conf_speed" name="mpc" type="mpc_node" output="screen">
+    <!-- subst_value: mpc.yaml의 path_file에 $(find conf_speed)가 들어 있다. -->
+    <rosparam command="load" file="$(arg mpc_config)" subst_value="true"/>
+    <rosparam command="load" file="$(arg course_config)" ns="course"/>
+    <!-- 비워 두면 mpc.yaml의 pose_source를 쓴다. -->
+    <param name="pose_source" value="$(arg pose_source)" unless="$(eval arg('pose_source') == '')"/>
+  </node>
+
+  <node pkg="conf_speed" name="v_ref" type="v_ref_node.py" output="screen"
+        if="$(arg v_ref_node)">
+    <rosparam command="load" file="$(arg v_ref_config)"/>
+    <param name="condition" value="$(arg condition)"/>
+    <param name="v_b1" value="$(arg b1_speed)"/>
+  </node>
+</launch>

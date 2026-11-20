@@ -318,11 +318,19 @@ rosbag play --clock in.bag (/scan_raw → /scan, /odom, /tf(필터), /tf_static,
 구현됨: `car.launch` + `car_bringup.launch`(VESC, ackermann, vesc_to_odom, urg_node, laser TF, 주행 거리 노드),
 `course.yaml`(직선 straight_remapped, S자 비활성), `trial.yaml`, `make_course_path.py`, `start_trial.py`, `set_initial_pose.py`, 맵 사본.
 
-2026-11-19 추가(`feature/m2-quality`, 실차 bag 미검증, [replay.md](replay.md)): Quality 노드(`/quality`, car.launch에서 기록),
+2026-11-19 추가(M2, `feature/m2-quality`, 실차 bag 미검증, [replay.md](replay.md)): Quality 노드(`/quality`, car.launch에서 기록),
 rosbag 재생 도구, Phase 5 분석(`analysis/phase5.py`)과 기준 초안(`phase5_criteria.yaml`, primary sigma_along), 거리 기반 열화 트리거
 (`distance_trigger`, car.launch `mask_mode:=segment`, 실차 점검 전), `/scan_raw` 벽 맞춤 e_lat 분석(선택).
 
-미구현: 열린 경로, 거리 기반 정지·비상 정지, C++ MPC 노드, OSQP 설치. 임시 Pure Pursuit는 선택.
+2026-11-20 추가(M3, M2와 병행, 실차 미검증): OSQP 설치(개발 컨테이너 이미지, [osqp_jetson.md](osqp_jetson.md)),
+C++ MPC 노드(`mpc.launch`, `config/mpc.yaml`, `src/mpc/`, 열린 경로 `ref_path`), Confidence → 목표 속도
+노드(`v_ref_node.py`, `config/v_ref.yaml`), 거리 기반 정지(MPC 노드 안, 6.1절 권장안), MPC fail-safe,
+rosbag 열린 루프 MPC 점검 도구(`tools/mpc_replay_bag.py`). 실차 튜닝 절차와 B0 합격 기준은
+[mpc_tuning.md](mpc_tuning.md). **Phase 5가 NO-GO면 쓰지 않는다.**
+
+미구현: `/scan_raw` 전방 비상 정지(MPC는 `/safety/estop`을 받을 준비만 되어 있고 내는 노드가 없다),
+Jetson OSQP 설치, `car.launch`에 MPC 붙이기([mpc_car_launch_integration.md](mpc_car_launch_integration.md)).
+임시 Pure Pursuit는 선택. M2와 M3 모두 실차 bag으로는 아직 검증하지 않았다.
 
 남은 작업 순서와 예상 작업일은 [roadmap.md](roadmap.md)에 있다.
 

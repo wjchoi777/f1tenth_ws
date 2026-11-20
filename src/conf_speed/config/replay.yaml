@@ -46,3 +46,15 @@ record_topics:
 # AMCL 초기 위치. 입력 bag의 /initialpose가 있으면 그것도 재생되지만, 기본 bag에는 없을 수 있어
 # AMCL 시작 파라미터로도 출발점(course.yaml start_pose)과 trial.yaml 공분산을 준다.
 use_course_start_pose: true
+
+# 기본 bag 점검(tools/check_bags.py). 기록 직후 현장에서 돌려 재생에 쓸 수 있는지 본다. 결과 숫자와 무관한 형식 점검이다.
+bag_check:
+  # 라이다 40Hz, VESC 오도메트리 약 50Hz. 이보다 낮으면 기록 중 끊긴 것이다.
+  min_scan_hz: 30.0
+  min_odom_hz: 20.0
+  # 처음 이만큼은 출발점에 서 있어야 재생 AMCL이 출발점에서 시작한다(s).
+  min_start_still_s: 1.0
+  # 주행 거리가 이 구간 끝을 넘어야 한다. degradation이면 열화 구간을 끝까지 지난 bag만 쓴다.
+  must_pass_zone: degradation
+  # 이 구간 끝을 못 넘으면 경고만 한다(회복 구간 Quality도 같이 보려고).
+  should_pass_zone: recovery

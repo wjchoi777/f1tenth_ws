@@ -47,6 +47,7 @@ def main():
     parser.add_argument('--speed', type=float, default=1.0)
     parser.add_argument('--still', type=float, default=3.0, help='출발 전 정지 시간(s)')
     parser.add_argument('--beams', type=int, default=1081)
+    parser.add_argument('--end', type=float, help='이 거리에서 멈춘다(기본: 정지 구간 끝). check_bags 실패 점검용')
     args = parser.parse_args()
     course = load_course(os.path.join(ROOT, 'config', 'course.yaml'))
     laser = load_yaml(os.path.join(ROOT, 'config', 'car_bringup.yaml'))['laser_static_tf']
@@ -54,7 +55,7 @@ def main():
     occ, free = grid.occupancy()
     blocked = ~free
     x0, y0, h = course['start_pose']
-    end_s = course['zones']['stop'][1]
+    end_s = args.end if args.end is not None else course['zones']['stop'][1]
     fov, max_r, step = 4.7124, 8.0, 0.025
     angles = -fov / 2 + np.arange(args.beams) * fov / (args.beams - 1)
     radii = np.arange(0.05, max_r, step)

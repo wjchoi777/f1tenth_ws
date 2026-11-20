@@ -138,7 +138,8 @@ python analysis/phase5.py ~/conf_speed_replay/results/metrics.csv
 1. AMCL 확인(roadmap 2.1): `amcl.yaml`의 `odom_alpha*`는 시뮬 오도메트리 오차 모델에서 정한 값이다.
    기본 bag 하나를 L0로 재생해 AMCL이 코스 끝까지 따라오는지 보고, M1 1.2 거리 보정 결과로 alpha를 다시 볼지 팀이 정한다. 바꾸면 **Phase 5 재생을 돌리기 전에** 바꾸고 이유를 커밋에 남긴다
 2. (선택) e_lat를 쓸 경우 `lateral.yaml`의 특징 위치와 허용치를 실차 bag 하나로 점검한다(벽 맞춤 성공률, 폭). Quality 결과와 무관한 측정 점검이다
-3. **`phase5_criteria.yaml` 동결**(roadmap 2.3): primary(sigma_along, 구간 평균), 방향 일치 수(초안 6/6), CI 수준,
-   **dynamic range 정의와 min_value(지금 null)**를 확정하고 `status: FROZEN` 커밋 → `git tag phase5-criteria-v1` → push. 그 뒤에 판정용 재생을 돌린다.
-   결과를 보고 primary나 기준을 바꾸지 않는다
+3. **`phase5_criteria.yaml` 동결**(roadmap 2.3): 2026-11-20 FROZEN 커밋(`chore/phase5-freeze`). primary sigma_along(구간 평균),
+   방향 일치 6/6, CI 95%(6블록 정확 CI는 실제 96.9%), dynamic range ΔConfidence >= 0.1(근거는 파일 주석).
+   `confidence.yaml`, `scan_mask.yaml`도 같은 태그 `phase5-criteria-v1`로 묶었다. 분석하는 저장소에서 `git fetch --tags`를 해야
+   analysis/phase5.py가 태그와 비교해 확정 판정을 낸다
 4. bag 6개 재생(roadmap 2.4)과 판정(roadmap 2.5). NO-GO면 Quality 분석을 결과로 보고하고 종료한다

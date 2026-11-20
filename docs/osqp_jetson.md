@@ -1,6 +1,6 @@
 # OSQP 설치: Jetson Nano (aarch64, Ubuntu 18.04, ROS Melodic)
 
-> 상태: 절차 정리만 했다. 아직 Jetson에 설치하지 않았다.
+> 상태: 노트북 컨테이너는 설치 완료(2026-11-20, `docker/Dockerfile`). Jetson은 절차만 정리했고 아직 설치하지 않았다.
 > 2026-11-13 Jetson 확인값: aarch64, Ubuntu 18.04.6, CMake 3.10.2, GCC 7.5.0(C++14 지원), libeigen3-dev 3.3.4, OSQP 미설치,
 > 메모리 3.9 GB, 디스크 여유 32 GB.
 
@@ -71,18 +71,29 @@ cd ~/third_party/osqp/build && ls out
 
 ## catkin 패키지에서 쓰기 (MPC 노드, C++14)
 
+MPC 노드는 별도 패키지가 아니라 기존 `conf_speed` 패키지에 넣는다(M2와 충돌을 줄이려고 CMakeLists.txt 끝의
+"MPC 시작/끝" 구역에 모아 둔다). 실제로 들어간 줄은 `src/conf_speed/CMakeLists.txt`를 보면 된다.
+
 ```cmake
-cmake_minimum_required(VERSION 3.0.2)
-project(conf_speed_mpc)
 add_compile_options(-std=c++14 -O2)
-find_package(catkin REQUIRED COMPONENTS roscpp std_msgs nav_msgs ackermann_msgs geometry_msgs tf2_ros)
 find_package(Eigen3 REQUIRED)
 find_package(osqp REQUIRED)
-catkin_package()
-include_directories(${catkin_INCLUDE_DIRS} ${EIGEN3_INCLUDE_DIR})
-add_executable(mpc_node src/mpc_node.cpp)
-target_link_libraries(mpc_node ${catkin_LIBRARIES} osqp::osqpstatic)
+include_directories(${EIGEN3_INCLUDE_DIR})
+add_executable(mpc_node src/mpc/mpc_node.cpp ...)
+# 정적 라이브러리는 dl, m을 직접 붙여야 한다(아래 주의 참고)
+target_link_libraries(mpc_node ${catkin_LIBRARIES} osqp::osqpstatic ${CMAKE_DL_LIBS} m)
 ```
+
+### 주의: 2026-11-20 컨테이너에서 확인한 두 가지
+
+문서 초안의 예시로는 빌드가 되지 않았다. 둘 다 OSQP 0.6.3에서 실제로 걸린 문제다.
+
+| 증상 | 원인 | 해결 |
+|---|---|---|
+| `fatal error: osqp/osqp.h: No such file or directory` | `osqp::osqpstatic`의 INTERFACE 포함 경로가 이미 `<prefix>/include/osqp`를 가리킨다. 디렉토리가 한 단계 겹친다 | 코드에서 `#include <osqp.h>`로 쓴다 (`<osqp/osqp.h>` 아님) |
+| `undefined reference to 'dlerror'` 등 | 0.6.3의 `osqpstatic` 내보내기 대상이 `dl`, `m` 의존을 전달하지 않는다 | `target_link_libraries`에 `${CMAKE_DL_LIBS} m`을 같이 쓴다 |
+
+Jetson도 같은 0.6.3이라 같은 문제가 생긴다. 실차 빌드 때 이 두 줄을 먼저 확인한다.
 
 빌드할 때 설치 위치를 알려 준다(워크스페이스마다 한 번):
 
@@ -95,11 +106,34 @@ catkin_make -Dosqp_DIR=$HOME/opt/osqp/lib/cmake/osqp
 - 정적 링크라 실행할 때 추가 환경 변수가 필요 없다. 공유 라이브러리로 링크하면 `LD_LIBRARY_PATH`에 `~/opt/osqp/lib`를 넣어야 한다.
 - AGENTS.md 규칙대로 catkin_make만 쓴다.
 
-## 개발 컨테이너
+## 개발 컨테이너 (노트북, 설치 완료)
 
-노트북 컨테이너(f1tenth-melodic)에서 MPC 노드를 빌드·점검하려면 같은 OSQP가 필요하다.
-Dockerfile에 OSQP 빌드를 넣는 것은 이미지 환경 변경이므로 따로 PR로 올리고 팀 확인을 받는다.
-그 전에는 컨테이너 안에서 위 A 절차로 `~/opt/osqp`에 설치해 쓴다.
+팀 전체가 같은 솔버를 쓰도록 OSQP를 이미지에 넣었다(`docker/Dockerfile`, 2026-11-20). 연구 코드는 넣지 않고
+환경만 넣는다(AGENTS.md). 솔버 버전이 노트북과 실차에서 다르면 풀이 시간과 수렴이 달라져 튜닝값을 옮길 수 없다.
+
+| 항목 | 노트북 컨테이너 | Jetson |
+|---|---|---|
+| OSQP | v0.6.3 (이미지 안에서 소스 빌드) | v0.6.3 (위 A 또는 B 절차) |
+| 설치 위치 | `/opt/osqp` | `~/opt/osqp` |
+| `find_package` 경로 | `ENV osqp_DIR=/opt/osqp/lib/cmake/osqp` (플래그 불필요) | `catkin_make -Dosqp_DIR=$HOME/opt/osqp/lib/cmake/osqp` |
+| Eigen3 | 3.3.4 (apt 목록의 `ros-melodic-robot-state-publisher`가 이미 끌어온다) | 3.3.4 (`libeigen3-dev`) |
+| C++ 래퍼 | 없음. C API 직접 호출 | 없음 |
+
+설치 위치가 다르므로 `CMakeLists.txt`에는 경로를 박지 않는다. 컨테이너는 `osqp_DIR` 환경 변수로, 실차는
+`catkin_make -Dosqp_DIR=...`로 넘긴다.
+
+이미지 빌드와 확인:
+
+```bash
+docker compose -f docker-compose.build.yml build ros
+docker run --rm f1tenth_ws-ros bash -lc 'ls /opt/osqp/lib; echo $osqp_DIR'
+```
+
+`libosqp.a`, `libosqp.so`, `libqdldl.a`, `libqdldl.so`, `cmake/`가 보이면 정상이다.
+
+주의: 이 이미지의 apt 저장소(`snapshots.ros.org`)는 현재 서명 키 검증이 깨져 있어서, 새로 추가하는 레이어에서
+`apt-get update`를 하면 빌드가 멈춘다(2026-11-20 확인). OSQP 레이어는 apt를 쓰지 않는다. apt 패키지를 더 넣어야
+하면 키 문제를 먼저 고쳐야 한다.
 
 ## 지우기
 

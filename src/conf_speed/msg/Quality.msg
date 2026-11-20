@@ -1,5 +1,5 @@
 # AMCL Quality 후보 신호. Confidence로 바꾸기 전의 원래 값이며 제어기는 쓰지 않는다.
-# 어떤 후보를 Phase 5 primary로 쓸지는 config/phase5.yaml에서 결과를 보기 전에 정한다.
+# 어떤 후보를 Phase 5 primary로 쓸지는 config/phase5_criteria.yaml에서 결과를 보기 전에 정한다.
 # header.stamp는 입력 /amcl_pose의 시각이다(재생 분석에서 같은 시각축을 쓰려고).
 Header header
 # 위치 2x2 공분산의 최대 고유값 std(m). Confidence가 쓰는 값과 같다.

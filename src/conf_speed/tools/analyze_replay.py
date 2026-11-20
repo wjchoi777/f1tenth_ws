@@ -180,7 +180,7 @@ def summarize(bases, rows):
     lines = ['# 재생 분석 요약', '',
              '값은 열화 구간(degradation) 샘플 중앙값을 반복 재생 사이 중앙값으로 묶은 것이다. [최소~최대]는 반복 간 범위.',
              'Quality 후보는 클수록 나쁘고 Confidence는 작을수록 나쁘다. e_lat_abs는 |AMCL 좌우 - 벽 맞춤 좌우|(m).',
-             '실패한 재생도 아래 실행 목록에 남긴다. 판정은 tools/phase5_gonogo.py가 config/phase5.yaml 규칙으로만 한다.', '']
+             '실패한 재생도 아래 실행 목록에 남긴다. 판정은 analysis/phase5.py가 config/phase5_criteria.yaml 기준(재생별 구간 평균)으로만 한다.', '']
     blocks = sorted(set(b['block'] for b in bases))
     levels = sorted(set(b['level'] for b in bases))
     lines.append('| 블록 | 레벨 | 재생 | ' + ' | '.join(SUMMARY) + ' | masking 켜짐 |')

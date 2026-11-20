@@ -17,7 +17,8 @@ sys.path.insert(0, os.path.join(ROOT, 'src'))
 
 from conf_speed.course import load_course  # noqa: E402
 from conf_speed.lateral import feature_stations, fit_wall, wall_offset  # noqa: E402
-from conf_speed.phase5 import evaluate, median  # noqa: E402
+from conf_speed.phase5 import (compare_levels, evaluate, hl_confidence_interval, hodges_lehmann,  # noqa: E402
+                               median, signed_rank_cdf)
 from conf_speed.quality import (corridor_lateral, corridor_station, particle_spread,  # noqa: E402
                                 project_covariance)
 from conf_speed.trial import DegradationTrigger, load_yaml  # noqa: E402
@@ -188,8 +189,13 @@ def rows_for(blocks):
     return out
 
 
-RULE = dict(baseline_level='L0', degraded_level='L2', worse_when='higher', required_blocks=6,
-            min_blocks_worse=5)
+CRIT = dict(baseline_level='L0', degraded_level='L2', required_blocks=6, min_blocks_same_direction=6,
+            ci_level=0.95, primary=dict(worse_when='higher'),
+            dynamic_range=dict(metric='confidence', worse_when='lower', min_value=0.05))
+
+
+def six(base, deg):
+    return dict(('b%d' % i, (base(i), deg(i))) for i in range(6))
 
 
 class Phase5Test(unittest.TestCase):
@@ -198,37 +204,78 @@ class Phase5Test(unittest.TestCase):
         self.assertEqual(median([4, 1, 2, 3]), 2.5)
         self.assertIsNone(median([]))
 
+    def test_signed_rank_distribution(self):
+        # n=3: T+ 값 0..6의 경우의 수 1,1,1,2,1,1,1 (총 8)
+        cdf = signed_rank_cdf(3)
+        self.assertAlmostEqual(cdf[0], 1 / 8.0)
+        self.assertAlmostEqual(cdf[3], 5 / 8.0)
+        self.assertAlmostEqual(cdf[-1], 1.0)
+        # n=6: P(T+ <= 0) = 1/64, P(T+ <= 1) = 2/64
+        cdf6 = signed_rank_cdf(6)
+        self.assertAlmostEqual(cdf6[0], 1 / 64.0)
+        self.assertAlmostEqual(cdf6[1], 2 / 64.0)
+
+    def test_hodges_lehmann(self):
+        self.assertAlmostEqual(hodges_lehmann([1.0, 2.0, 3.0]), 2.0)
+        # 이상치 하나가 있어도 평균보다 덜 끌려간다
+        self.assertLess(hodges_lehmann([1.0, 1.1, 0.9, 1.0, 1.2, 50.0]), 2.0)
+
+    def test_ci_six_blocks(self):
+        d = [0.01, 0.02, 0.03, 0.04, 0.05, 0.06]
+        lo, hi, level = hl_confidence_interval(d, 0.95)
+        # n=6에서 95% 이상을 맞추는 가장 좁은 구간은 [최소, 최대] Walsh 평균, 실제 1 - 2/64
+        self.assertAlmostEqual(lo, 0.01)
+        self.assertAlmostEqual(hi, 0.06)
+        self.assertAlmostEqual(level, 1 - 2 / 64.0)
+        # 90%: P(T+ <= 2) = 3/64 <= 0.05 이므로 양쪽 세 번째 Walsh 평균, 실제 1 - 6/64
+        lo90, hi90, level90 = hl_confidence_interval(d, 0.90)
+        self.assertAlmostEqual(lo90, 0.02)
+        self.assertAlmostEqual(hi90, 0.05)
+        self.assertAlmostEqual(level90, 1 - 6 / 64.0)
+
+    def test_ci_too_few_blocks(self):
+        self.assertEqual(hl_confidence_interval([0.1] * 5, 0.95), (None, None, None))
+
     def test_go(self):
-        blocks = dict(('b%d' % i, ([0.10, 0.11, 0.10], [0.20, 0.21, 0.19])) for i in range(6))
-        r = evaluate(rows_for(blocks), RULE)
+        rows = rows_for(six(lambda i: [0.10, 0.11], lambda i: [0.20 + 0.01 * i, 0.21]))
+        conf = rows_for(six(lambda i: [0.9, 0.9], lambda i: [0.7, 0.72]))
+        r = evaluate(rows, conf, CRIT)
         self.assertEqual(r['verdict'], 'GO')
-        self.assertEqual(r['blocks_worse'], 6)
+        self.assertTrue(all(r['checks'].values()))
+        # 블록 값 = 재생 평균
+        self.assertAlmostEqual(r['primary']['blocks'][0]['baseline'], 0.105)
 
-    def test_no_go_when_effect_within_noise(self):
-        # 6블록 모두 나빠지지만 차이(0.005)가 반복 변동(0.04)보다 작다
-        blocks = dict(('b%d' % i, ([0.10, 0.14], [0.105, 0.145])) for i in range(6))
-        self.assertEqual(evaluate(rows_for(blocks), RULE)['verdict'], 'NO-GO')
-
-    def test_no_go_when_inconsistent(self):
-        blocks = dict(('b%d' % i, ([0.10, 0.10], [0.30, 0.30] if i < 4 else [0.05, 0.05])) for i in range(6))
-        r = evaluate(rows_for(blocks), RULE)
-        self.assertEqual(r['blocks_worse'], 4)
+    def test_no_go_direction(self):
+        rows = rows_for(six(lambda i: [0.10], lambda i: [0.30] if i < 5 else [0.05]))
+        conf = rows_for(six(lambda i: [0.9], lambda i: [0.7]))
+        r = evaluate(rows, conf, CRIT)
+        self.assertEqual(r['primary']['worse'], 5)
+        self.assertFalse(r['checks']['direction'])
         self.assertEqual(r['verdict'], 'NO-GO')
 
-    def test_lower_is_worse(self):
-        blocks = dict(('b%d' % i, ([0.9, 0.9], [0.5, 0.52])) for i in range(6))
-        self.assertEqual(evaluate(rows_for(blocks), dict(RULE, worse_when='lower'))['verdict'], 'GO')
+    def test_no_go_dynamic_range(self):
+        rows = rows_for(six(lambda i: [0.10], lambda i: [0.20]))
+        conf = rows_for(six(lambda i: [0.90], lambda i: [0.89]))
+        r = evaluate(rows, conf, CRIT)
+        self.assertFalse(r['checks']['dynamic_range'])
+        self.assertEqual(r['verdict'], 'NO-GO')
 
-    def test_missing_blocks_undetermined(self):
-        blocks = dict(('b%d' % i, ([0.1, 0.1], [0.2, 0.2])) for i in range(5))
-        blocks['b5'] = ([0.1], [None])
-        r = evaluate(rows_for(blocks), RULE)
+    def test_undetermined_without_min_value(self):
+        rows = rows_for(six(lambda i: [0.10], lambda i: [0.20]))
+        crit = dict(CRIT, dynamic_range=dict(CRIT['dynamic_range'], min_value=None))
+        self.assertEqual(evaluate(rows, rows, crit)['verdict'], 'UNDETERMINED')
+
+    def test_missing_block_undetermined(self):
+        blocks = six(lambda i: [0.10], lambda i: [0.20])
+        blocks['b5'] = ([0.10], [None])
+        r = evaluate(rows_for(blocks), rows_for(six(lambda i: [0.9], lambda i: [0.7])), CRIT)
+        self.assertEqual(r['primary']['n'], 5)
         self.assertEqual(r['verdict'], 'UNDETERMINED')
-        self.assertEqual(r['valid_blocks'], 5)
 
-    def test_no_repeats_undetermined(self):
-        blocks = dict(('b%d' % i, ([0.1], [0.2])) for i in range(6))
-        self.assertEqual(evaluate(rows_for(blocks), RULE)['verdict'], 'UNDETERMINED')
+    def test_lower_is_worse_sign(self):
+        r = compare_levels(rows_for(six(lambda i: [0.9], lambda i: [0.6])), 'L0', 'L2', 'lower', 0.95)
+        self.assertAlmostEqual(r['hl'], 0.3)
+        self.assertEqual(r['worse'], 6)
 
 
 if __name__ == '__main__':

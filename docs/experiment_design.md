@@ -319,7 +319,7 @@ rosbag play --clock in.bag (/scan_raw → /scan, /odom, /tf(필터), /tf_static,
 `course.yaml`(직선 straight_remapped, S자 비활성), `trial.yaml`, `make_course_path.py`, `start_trial.py`, `set_initial_pose.py`, 맵 사본.
 
 2026-11-19 추가(`feature/m2-quality`, 실차 bag 미검증, [replay.md](replay.md)): Quality 노드(`/quality`, car.launch에서 기록),
-rosbag 재생 도구, Phase 5 판정 도구와 규칙 초안(`phase5.yaml`, primary sigma_along), 거리 기반 열화 트리거
+rosbag 재생 도구, Phase 5 분석(`analysis/phase5.py`)과 기준 초안(`phase5_criteria.yaml`, primary sigma_along), 거리 기반 열화 트리거
 (`distance_trigger`, car.launch `mask_mode:=segment`, 실차 점검 전), `/scan_raw` 벽 맞춤 e_lat 분석(선택).
 
 미구현: 열린 경로, 거리 기반 정지·비상 정지, C++ MPC 노드, OSQP 설치. 임시 Pure Pursuit는 선택.

@@ -18,7 +18,7 @@ AMCL을 새로 돌린 뒤 열화 구간의 Quality가 L2에서 일관되게 나�
        └ rosbag record → <out>/<블록>/<레벨>_r<반복>/replay.bag + manifest.json + config 사본
   └ analyze_replay.py ── 구간별 통계 metrics.csv, summary.md, (matplotlib 있으면) plots/
        └ wall_offset.py  /scan_raw 벽 맞춤 측면 오프셋 → e_lat = AMCL 좌우 - 벽 맞춤 좌우
-  └ phase5_gonogo.py ── config/phase5.yaml 규칙으로 판정 (FROZEN 전에는 "임시")
+  └ analysis/phase5.py ── config/phase5_criteria.yaml 기준으로 판정 (동결 태그 전에는 "임시")
 ```
 
 ## 2. 새로 생긴 것
@@ -32,7 +32,7 @@ AMCL을 새로 돌린 뒤 열화 구간의 Quality가 L2에서 일관되게 나�
 | `tools/replay_bags.py` | 반복 재생 실행기 |
 | `tools/wall_offset.py`, `config/lateral.yaml`, `src/conf_speed/lateral.py` | `/scan_raw` 벽 맞춤 측면 오프셋(분석 전용, **선택 보조 분석**. 판정에 쓰지 않는다) |
 | `tools/analyze_replay.py` | 구간별 Quality, Confidence, e_lat 통계와 그림 |
-| `tools/phase5_gonogo.py`, `config/phase5.yaml`, `src/conf_speed/phase5.py` | GO/NO-GO 계산 |
+| `analysis/phase5.py`, `config/phase5_criteria.yaml`, `src/conf_speed/phase5.py` | Phase 5: 재생별 열화 구간 평균 → 블록별 L0/L2 차이, 방향 일치 수, Hodges-Lehmann 추정과 정확 CI, dynamic range |
 | `tests/test_quality.py` | 위 순수 함수 단위 테스트 22개 |
 | `tools/check_bags.py` (`replay.yaml` bag_check) | 기본 bag 형식 점검(현장용) |
 | `tests/make_synthetic_bag.py` | 도구 연결 점검용 합성 bag(결과로 쓰지 않음) |
@@ -99,7 +99,7 @@ export ROS_MASTER_URI=http://localhost:11313
 python tools/replay_bags.py ~/f1tenth_ws/bags --out ~/conf_speed_replay
 # 3) 분석과 판정
 python tools/analyze_replay.py ~/conf_speed_replay
-python tools/phase5_gonogo.py ~/conf_speed_replay/results/metrics.csv
+python analysis/phase5.py ~/conf_speed_replay/results/metrics.csv
 ```
 
 - 기본 계획은 bag마다 L0, L2 × 3회다. 6블록이면 36회, bag 길이가 20초면 약 30분 걸린다.
@@ -117,18 +117,20 @@ python tools/phase5_gonogo.py ~/conf_speed_replay/results/metrics.csv
   - `e_lat_abs`: |AMCL 좌우 - 벽 맞춤 좌우|. 선택 보조 분석이다. 대용 기준이며 같은 라이다에서 나온다(experiment_design 6.4절 한계)
   - `sigma_along`이 primary(AMCL 공분산의 복도 방향 성분, AGENTS.md). particle spread(`spread_*`)는 metrics.csv에 기록만 한다
 - `metrics.csv`: 실행 × 구간(accel, entry, degradation, recovery, stop, moving) × 후보마다 n, median, mean, p95, max
-- `phase5.md`: primary 판정과 보조 신호(탐색적). `phase5.yaml`이 FROZEN이 아니면 제목에 "임시"가 붙는다
+- `phase5.md`: 판정, 조건별 근거, primary와 dynamic range 블록 표, 보조 신호(탐색적).
+  기준 파일이 FROZEN이고 동결 태그 시점과 같지 않으면 제목에 "임시"가 붙는다
+- 6블록 정확 CI는 가능한 신뢰수준이 띄엄띄엄이라 95%를 요구하면 실제 96.9%([최소, 최대] Walsh 평균)로 나온다
 
 ## 6. 검증 기록 (2026-11-19~20, 노트북 컨테이너)
 
 - `catkin_make` 통과, Python 2 단위 테스트 57개(test_quality 22 + 기존 35) 통과
 - 합성 bag(맵 corridor_20261119_204017 레이 캐스팅, 1 m/s, 열화 구간 6.1~12.3 m)으로 L0/L2 × 2회 재생: 4회 모두 completed,
   tf_filter가 bag의 map->odom을 뺐고(실행당 122개), L2 실행의 열화 구간 masking 켜짐 비율 1,
-  벽 맞춤 646/1012 scan 성공, analyze_replay와 phase5_gonogo가 끝까지 돌았다(1블록이라 판정은 UNDETERMINED)
+  벽 맞춤 646/1012 scan 성공, analyze_replay와 Phase 5 분석이 끝까지 돌았다(1블록이라 판정은 UNDETERMINED)
 - 처음 실행에서 찾은 문제 2개를 고쳤다: use_sim_time에서 /clock 전에는 map_server가 /map을 내지 않음(재생 전 bag 시작 시각을 /clock으로 잠깐 냄),
   latch 없이 기록된 /tf_static은 재생 때 AMCL이 놓침(실차 static TF 발행자는 latch라 실차 bag은 해당 없음, 합성 bag을 latch로 기록)
 - 2026-11-20 리허설: 합성 bag 3개(정상, lz4 압축 정상, 9 m에서 멈춘 짧은 bag)로 check_bags가 2 OK / 1 FAIL(열화 구간 끝 미통과)을 냈다.
-  정상 2개를 L0/L2 × 2회 재생해 8회 모두 completed, 블록별 그림 생성, phase5_gonogo 동작(2블록이라 UNDETERMINED)
+  정상 2개를 L0/L2 × 2회 재생해 8회 모두 completed, 블록별 그림 생성, Phase 5 분석 동작(2블록이라 UNDETERMINED)
 - 합성 bag의 Quality 숫자는 실제 라이다·오도메트리와 다르므로 어디에도 결과로 쓰지 않는다
 
 ## 7. 실차 bag이 생긴 뒤 할 일 (팀 결정 포함)
@@ -136,6 +138,7 @@ python tools/phase5_gonogo.py ~/conf_speed_replay/results/metrics.csv
 1. AMCL 확인(roadmap 2.1): `amcl.yaml`의 `odom_alpha*`는 시뮬 오도메트리 오차 모델에서 정한 값이다.
    기본 bag 하나를 L0로 재생해 AMCL이 코스 끝까지 따라오는지 보고, M1 1.2 거리 보정 결과로 alpha를 다시 볼지 팀이 정한다. 바꾸면 **Phase 5 재생을 돌리기 전에** 바꾸고 이유를 커밋에 남긴다
 2. (선택) e_lat를 쓸 경우 `lateral.yaml`의 특징 위치와 허용치를 실차 bag 하나로 점검한다(벽 맞춤 성공률, 폭). Quality 결과와 무관한 측정 점검이다
-3. **`phase5.yaml` 동결**(roadmap 2.3): primary(sigma_along), 블록 수, 기준을 확인하고 `status: FROZEN`으로 커밋한 뒤에 판정용 재생을 돌린다.
+3. **`phase5_criteria.yaml` 동결**(roadmap 2.3): primary(sigma_along, 구간 평균), 방향 일치 수(초안 6/6), CI 수준,
+   **dynamic range 정의와 min_value(지금 null)**를 확정하고 `status: FROZEN` 커밋 → `git tag phase5-criteria-v1` → push. 그 뒤에 판정용 재생을 돌린다.
    결과를 보고 primary나 기준을 바꾸지 않는다
 4. bag 6개 재생(roadmap 2.4)과 판정(roadmap 2.5). NO-GO면 Quality 분석을 결과로 보고하고 종료한다

@@ -1,5 +1,5 @@
 # Quality 후보 신호 노드(scripts/quality_node.py). 계산 방식만 정하고 판정 숫자는 없다.
-# 판정에 쓸 primary 후보와 기준은 config/phase5.yaml에 둔다.
+# 판정에 쓸 primary 후보와 기준은 config/phase5_criteria.yaml에 둔다.
 pose_topic: /amcl_pose
 cloud_topic: /particlecloud
 output_topic: /quality

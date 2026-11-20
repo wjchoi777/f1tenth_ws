@@ -124,19 +124,19 @@ M2가 merge된 뒤 넣었다(2026-11-20). MPC 기록이 bag에 없으면 사후 
 `/mpc/debug`를 낸다. 시작 전 확인(조건이 맞는지, 아직 disabled인지)을 MPC에서도 하려면 제어기에
 따라 보는 토픽을 바꿔야 한다. `trial.yaml`에 `mpc_state_topic: /mpc/debug`를 더하는 쪽이 간단하다.
 
-## 3. 아직 없는 것 (roadmap 3.3)
+## 3. roadmap 3.3 (채워졌다)
 
-MPC 노드는 `/safety/estop`(`std_msgs/Bool`)을 받아 무조건 정지한다. **그런데 이 토픽을 내는 노드가
-아직 없다.** `/scan_raw` 전방 거리 기반 비상 정지는 roadmap 3.3에서 아직 남은 부분이다.
-(같은 3.3의 거리 기반 열화 트리거는 M2가 `distance_trigger_node.py`로 넣었고, 거리 기반 정지는
-MPC 노드 안에 있다. 남은 것은 전방 비상 정지 하나다.)
+| 항목 | 담당 |
+|---|---|
+| 거리 기반 열화 트리거 | M2 `distance_trigger_node.py` (car.launch `mask_mode:=segment`) |
+| 거리 기반 정지 | `mpc_node` 안 (experiment_design 6.1이 "제어기 안"을 권장) |
+| `/scan_raw` 전방 비상 정지 | `estop_node.py` → `/safety/estop` ([estop.md](estop.md)) |
 
-- 기존 `d_min_node.py`는 270도 전체의 최소 거리(`/safety/d_min`)를 낸다. 복도 반폭이 약 1.44 m라
-  측면 벽이 항상 가까워서, 이 값을 그대로 비상 정지에 쓰면 계속 발동한다. 전방 구역만 보는 판정이
-  따로 필요하다.
-- 그 노드를 만들 때 출력 토픽을 `/safety/estop`으로 맞추면 MPC는 고칠 필요가 없다.
-- 거리 기반 정지(정지 구간)는 MPC 노드 안에 이미 들어 있다. 설계 문서가 "제어기 안"을 권장했다
-  (experiment_design.md 6.1).
+`estop_node.py`는 `car.launch`에 들어 있다(`estop:=true` 기본). 기존 `d_min_node.py`는 안전 지표용으로
+그대로 두었다. 셋 다 **실차 확인 전**이다.
+
+`mpc_node`는 `/safety/estop`이 true면 다른 어떤 계산보다 먼저 속도 0을 낸다. 비상 정지 노드가
+죽으면 `failsafe.estop_timeout` 뒤에 `estop_lost` 모드로 정지한다.
 
 ## 4. Confidence 토픽 (M2와 확정 전)
 

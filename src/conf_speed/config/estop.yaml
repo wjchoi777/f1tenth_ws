@@ -1,0 +1,40 @@
+# 전방 비상 정지(scripts/estop_node.py). 상태: DRAFT, 임시값이다.
+# 실차 확인(docs/estop.md) 후 동결한다.
+#
+# 차 폭은 config/course.yaml의 vehicle.width에서 읽는다. 여기에 다시 적지 않는다(AGENTS.md).
+# 기존 d_min_node.py는 270도 전체 최소 거리를 내는 안전 지표다. 비상 정지에는 쓸 수 없다
+# (복도 반폭 1.44m라 측면 벽이 항상 가깝다). 그 노드는 그대로 두고 이 노드를 따로 쓴다.
+status: DRAFT
+
+# 반드시 masking 안 된 원본을 쓴다. /scan_loc을 쓰면 열화 조건에서 안전망이 약해진다
+scan_topic: /scan_raw
+odom_topic: /odom
+# MPC(mpc_node)가 이 토픽을 받아 무조건 정지한다. latch 발행이라 늦게 뜬 노드도 바로 받는다
+estop_topic: /safety/estop
+state_topic: /safety/estop_state
+# 라이다가 약 40Hz라 같은 주기로 본다
+rate: 40.0
+
+zone:
+  # 라이다 원점에서 차체 앞끝까지(m). base_link->laser x 0.24, wheelbase 0.33 기준 추정값이다.
+  # 이 값보다 가까운 점은 차체 자신이거나 믿을 수 없는 반사다. 실측 후 확정
+  front_offset: 0.21
+  # 구역 반폭 = 차 반폭(course.yaml vehicle.width / 2 = 0.135) + 이 여유
+  lateral_margin: 0.10
+  # 제동 감속도(m/s^2). MPC의 a_min 크기(2.0)와 같게 둔다. 더 크게 잡으면 구역이 짧아져 늦게 걸린다
+  decel: 2.0
+  # 명령이 바퀴에 먹히기까지의 반응 시간(s). MPC의 delay_compensation(0.08)보다 보수적으로 둔다
+  reaction_time: 0.15
+  # 고정 여유(m). 정지 상태에서도 구역이 0이 되지 않게 한다. 코 앞에 물체가 있는데
+  # 속도가 0이라서 해제되는 일을 막는다
+  margin: 0.25
+
+latch:
+  # 구역 안 유효 빔이 이 수 이상이면 장애물로 본다. 한두 빔 튀는 것은 무시한다
+  min_beams: 3
+  # 한 번 걸리면 최소 이 시간(s)은 유지한다. 원인이 계속 있으면 그때부터 다시 센다
+  hold_s: 1.0
+  # 이 속도(m/s) 아래에서만 해제한다. 달리는 중에 풀려서 다시 가속하면 안 된다
+  release_speed: 0.05
+  # scan이 이보다 오래 안 오면 비상 정지. 40Hz면 주기 0.025s라 12주기분이다
+  scan_timeout: 0.3

@@ -16,6 +16,8 @@
   <arg name="mask_mode" default="always"/>
   <!-- 차량 bringup의 Ackermann 입력 토픽에 맞춘다(예: /vesc/high_level/ackermann_cmd_mux/input/nav_0). -->
   <arg name="drive_topic" default="/ackermann_cmd"/>
+  <!-- 전방 비상 정지. 끄는 것은 바퀴를 띄운 점검 때만이다(docs/estop.md). -->
+  <arg name="estop" default="true"/>
   <arg name="controller" default="true"/>
   <arg name="bringup" default="true"/>
   <arg name="odom_tf" default="true"/>
@@ -65,6 +67,13 @@
 
   <node pkg="conf_speed" name="d_min" type="d_min_node.py" output="screen">
     <rosparam command="load" file="$(find conf_speed)/config/d_min.yaml"/>
+  </node>
+
+  <!-- 전방 비상 정지(roadmap 3.3). /scan_raw 전방 구역만 보고 /safety/estop을 낸다.
+       d_min(270도 전체 최소 거리)은 안전 지표용으로 그대로 두고, 비상 정지는 이 노드가 한다. -->
+  <node pkg="conf_speed" name="estop" type="estop_node.py" output="screen" if="$(arg estop)">
+    <rosparam command="load" file="$(find conf_speed)/config/estop.yaml"/>
+    <rosparam command="load" file="$(arg course_config)" ns="course"/>
   </node>
 
   <node pkg="conf_speed" name="speed_controller" type="speed_controller_node.py" output="screen"

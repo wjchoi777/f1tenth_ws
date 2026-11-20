@@ -328,8 +328,11 @@ C++ MPC 노드(`mpc.launch`, `config/mpc.yaml`, `src/mpc/`, 열린 경로 `ref_p
 rosbag 열린 루프 MPC 점검 도구(`tools/mpc_replay_bag.py`). 실차 튜닝 절차와 B0 합격 기준은
 [mpc_tuning.md](mpc_tuning.md). **Phase 5가 NO-GO면 쓰지 않는다.**
 
-미구현: `/scan_raw` 전방 비상 정지(MPC는 `/safety/estop`을 받을 준비만 되어 있고 내는 노드가 없다),
-Jetson OSQP 설치, `car.launch`에 MPC 붙이기([mpc_car_launch_integration.md](mpc_car_launch_integration.md)).
+2026-11-20 추가(roadmap 3.3 나머지, 실차 미검증): `/scan_raw` 전방 비상 정지
+(`estop_node.py` → `/safety/estop`, car.launch에 포함, [estop.md](estop.md)). 기존 `d_min_node.py`는
+270도 전체 최소 거리를 내는 안전 지표라 비상 정지로 쓸 수 없어서 따로 만들었고, 그 노드는 고치지 않았다.
+
+미구현: Jetson OSQP 설치, `car.launch`에 MPC 붙이기([mpc_car_launch_integration.md](mpc_car_launch_integration.md)).
 임시 Pure Pursuit는 선택. M2와 M3 모두 실차 bag으로는 아직 검증하지 않았다.
 
 남은 작업 순서와 예상 작업일은 [roadmap.md](roadmap.md)에 있다.

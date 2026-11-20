@@ -71,6 +71,9 @@ record_topics:
   - /sensors/core
   - /odom
   - /safety/d_min
+  # 전방 비상 정지(3.3). 걸린 이유와 그때 구역을 같이 남긴다
+  - /safety/estop
+  - /safety/estop_state
   - /initialpose
   - /tf
   - /tf_static

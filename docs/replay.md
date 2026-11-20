@@ -65,7 +65,7 @@ mkdir -p ~/bags && rosbag record -O ~/bags/base_$(date +%Y%m%d_%H%M%S) \
    cd ~/conf_ws && catkin_make && source devel/setup.bash
    ```
 2. 평소대로 `car.launch`를 띄우고 `start_trial.py`로 bag을 남긴다(조이스틱 저속 직선, 매번 출발 마커에 재배치).
-   **출발 전 1초 이상 정지**, **열화 구간 끝(주행 거리 12.3 m)을 반드시 지나고**, 가능하면 회복 구간 끝(15.8 m)까지 간다.
+   **출발 전 1초 이상 정지**, **열화 구간 끝(주행 거리 14.07 m)을 반드시 지나고**, 가능하면 회복 구간 끝(17.57 m)까지 간다(2026-11-20 출발점 x -1.77 기준).
 3. bag 하나 찍을 때마다 바로 점검한다. FAIL이면 그 bag은 지우지 말고 이유를 메모한 뒤 한 번 더 찍는다.
    ```bash
    python ~/f1tenth_ws/src/conf_speed/tools/check_bags.py ~/conf_speed_trials

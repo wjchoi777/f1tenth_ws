@@ -78,11 +78,13 @@ class LayoutTest(unittest.TestCase):
             validate_zones(resolve_zones(c))
 
     def test_degradation_in_featureless_section_for_straight(self):
-        # 직선 배치의 열화 구간은 특징 없는 구간(새 맵 x 5.6 ~ 12.8, 출발점이 원점이라 station과 같다) 안,
-        # 맵 축척 차이 대비로 양쪽 0.5 m 이상 여유
+        # 직선 배치의 열화 구간은 특징 없는 구간(새 맵 x 5.6 ~ 12.8) 안, gain 잔차·슬립·배치 오차 대비로 양쪽 0.5 m 이상 여유.
+        # 구간은 station(출발점 기준)이라 출발점(2026-11-20부터 x -1.77)으로 맵 x로 바꿔 비교한다.
         c = load_course(PATH)
         d = c['zone_presets']['straight_remapped']['degradation']
-        self.assertTrue(5.6 + 0.5 <= d[0] < d[1] <= 12.8 - 0.5 + 1e-9)
+        x0, h = c['start_pose'][0], c['start_pose'][2]
+        x = [x0 + s * math.cos(h) for s in d]
+        self.assertTrue(5.6 + 0.5 - 1e-3 <= x[0] < x[1] <= 12.8 - 0.5 + 1e-3)
 
 
 class GridMapUnknownTest(unittest.TestCase):

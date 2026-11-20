@@ -60,6 +60,11 @@ record_topics:
   - /trial/trigger_state
   - /confidence
   - /speed_control/state
+  # MPC(M3). /mpc/debug는 예측 궤적(상태 21개, 입력 20개)을 담아 20Hz에서 한 trial에 수 MB다.
+  # 용량이 문제가 되면 예측 궤적을 뺀 토픽을 따로 두는 쪽을 검토한다(docs/mpc_tuning.md 5절).
+  - /mpc/debug
+  - /mpc/v_ref
+  - /mpc/v_ref_state
   - /ackermann_cmd
   - /commands/motor/speed
   - /commands/servo/position

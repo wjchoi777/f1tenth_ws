@@ -189,9 +189,7 @@ rostopic echo -b <bag> -p /mpc/debug/solve_time_ms > /tmp/solve.csv
 
 ## 5. 기록
 
-`config/trial.yaml`의 `record_topics`에 아래를 더해야 MPC를 사후 분석할 수 있다.
-M2 작업과 충돌을 피하려고 아직 고치지 않았다. 합칠 때 같이 넣는다
-([mpc_car_launch_integration.md](mpc_car_launch_integration.md)).
+`config/trial.yaml`의 `record_topics`에 MPC 토픽이 들어 있다(2026-11-20, M2 merge 후 추가).
 
 ```yaml
   - /mpc/debug

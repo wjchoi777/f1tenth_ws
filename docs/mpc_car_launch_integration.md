@@ -1,13 +1,16 @@
 # car.launch에 MPC를 붙이는 수정안 (제안, 아직 적용하지 않았다)
 
-> 상태: 제안만 한다. **이 문서의 변경은 아직 저장소에 넣지 않았다**(2026-11-20).
-> M2(Quality 검증) 작업이 같은 파일들을 건드리고 있어서, 합치는 시점은 M2와 정리한 뒤로 미룬다.
-> 그때까지 운영은 아래 1절의 "두 launch" 조합으로 한다.
+> 상태: `car.launch` 수정은 **아직 하지 않았다**(2026-11-20). 운영은 아래 1절의 "두 launch" 조합으로 한다.
+> `trial.yaml`의 `record_topics`는 M2가 merge된 뒤 넣었다(2.2절).
+>
+> M2(`feature/m2-quality`)는 2026-11-20에 merge됐다(75f022b). 두 launch를 같이 띄워 노드 이름과
+> 토픽 충돌이 없는 것은 확인했다(1절). `car.launch` 자체를 고치는 일은 실차 점검 전에 서로의 변경이
+> 겹치지 않게 따로 다룬다.
 
-## 왜 미뤘는가
+## 왜 car.launch를 아직 안 고쳤는가
 
-`car.launch`, `course.yaml`, `scan_mask` 관련 파일은 M2 쪽에서 쓰고 있다. MPC 때문에 지금 고치면
-합칠 때 충돌이 생긴다. 그래서 M3는 **새 파일만** 만들었다.
+M3 작업 시점에 `car.launch`, `course.yaml`, `scan_mask` 관련 파일은 M2 쪽에서 쓰고 있었다.
+그래서 M3는 **새 파일만** 만들었다.
 
 | 새로 만든 것 | 기존 파일 수정 |
 |---|---|
@@ -16,7 +19,22 @@
 | `msg/MpcDebug.msg`, `tests/test_mpc_speed.py`, `tools/mpc_replay_bag.py` | 없음 |
 | — | `CMakeLists.txt`, `package.xml` (MPC 시작/끝 주석으로 구역을 묶어 둠) |
 
-`car.launch`와 `course.yaml`은 한 줄도 고치지 않았다.
+`car.launch`와 `course.yaml`은 한 줄도 고치지 않았다. M2가 merge되면서 `CMakeLists.txt`는
+`Quality.msg`와 `MpcDebug.msg`가 나란히 들어가고, `package.xml`은 `tf2_msgs`(M2)와 `roscpp`,
+`eigen`(M3)이 같이 들어갔다.
+
+### M2와 같이 띄웠을 때 (확인, 2026-11-20)
+
+`car.launch mask_mode:=segment controller:=false` + `mpc.launch condition:=P`로 같이 띄워
+확인했다.
+
+- 노드 이름 중복 없음: `trial_distance`, `map_server`, `scan_mask`, `distance_trigger`, `amcl`,
+  `quality`, `confidence`, `d_min` (car.launch) / `mpc`, `v_ref` (mpc.launch)
+- 발행자가 2개 이상인 토픽 없음. `/ackermann_cmd`는 `controller:=false`일 때 `mpc`만 발행한다
+- `/trial/distance`는 `distance_trigger`(열화 구간 판정)와 `mpc`(정지 구간 판정)가 같이 구독한다.
+  둘 다 읽기만 하고 경계는 `course.yaml` 한 곳에서 읽으므로 서로 어긋나지 않는다
+- `/speed_control/enable`은 `mpc`와 `v_ref`가 같이 구독한다. 출발은 사람이 한 번 내면 된다
+- M2의 `quality` 노드는 `/quality`만 내고 제어기는 구독하지 않는다. MPC와 겹치지 않는다
 
 ## 1. 지금 쓰는 방법 (두 launch)
 
@@ -87,9 +105,9 @@ roslaunch conf_speed mpc.launch condition:=B0
 - `mpc.launch`는 지우지 않고 남긴다. bag 열린 루프 점검 도구(`tools/mpc_replay_bag.py`)가
   `pose_source`와 `drive_topic`을 덮어쓰며 이 launch를 쓴다.
 
-### 2.2 trial.yaml (record_topics)
+### 2.2 trial.yaml (record_topics) — 완료
 
-MPC 기록이 bag에 없으면 사후 분석을 할 수 없다.
+M2가 merge된 뒤 넣었다(2026-11-20). MPC 기록이 bag에 없으면 사후 분석을 할 수 없다.
 
 ```yaml
   - /mpc/debug
@@ -109,7 +127,9 @@ MPC 기록이 bag에 없으면 사후 분석을 할 수 없다.
 ## 3. 아직 없는 것 (roadmap 3.3)
 
 MPC 노드는 `/safety/estop`(`std_msgs/Bool`)을 받아 무조건 정지한다. **그런데 이 토픽을 내는 노드가
-아직 없다.** `/scan_raw` 전방 거리 기반 비상 정지는 roadmap 3.3이고 아직 구현하지 않았다.
+아직 없다.** `/scan_raw` 전방 거리 기반 비상 정지는 roadmap 3.3에서 아직 남은 부분이다.
+(같은 3.3의 거리 기반 열화 트리거는 M2가 `distance_trigger_node.py`로 넣었고, 거리 기반 정지는
+MPC 노드 안에 있다. 남은 것은 전방 비상 정지 하나다.)
 
 - 기존 `d_min_node.py`는 270도 전체의 최소 거리(`/safety/d_min`)를 낸다. 복도 반폭이 약 1.44 m라
   측면 벽이 항상 가까워서, 이 값을 그대로 비상 정지에 쓰면 계속 발동한다. 전방 구역만 보는 판정이
@@ -122,6 +142,7 @@ MPC 노드는 `/safety/estop`(`std_msgs/Bool`)을 받아 무조건 정지한다.
 
 MPC와 v_ref 노드는 `/confidence`를 `conf_speed/Confidence` 타입으로 구독하고 `confidence` 필드
 (`[0, 1]`)와 `stale`, `header.stamp`만 쓴다. 기존 `confidence_node.py`가 내는 타입 그대로다.
+M2 merge 후에도 `confidence_node.py`와 `Confidence.msg`는 바뀌지 않았다.
 
 - 토픽 이름은 `mpc.yaml`의 `confidence_topic`, `v_ref.yaml`의 `confidence_topic`으로 바꿀 수 있다.
 - **Quality → Confidence 변환 숫자는 Phase 5(M2) 이후에 정한다.** `v_ref.yaml`의 `f_of_c`와

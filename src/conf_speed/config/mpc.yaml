@@ -105,5 +105,8 @@ failsafe:
   confidence_drop_window: 0.3
   # fail-safe에서 쓰는 목표 속도(m/s). v_min 이상이어야 모터가 돈다
   speed: 1.0
+  # 한 번 걸리면 이 시간(s) 동안 감속을 유지한다. 급락은 한 주기만 보이는 사건이라서,
+  # 그때만 감속하면 사실상 아무 일도 하지 않는 것과 같다
+  confidence_hold_s: 1.0
   # QP가 연속 이 횟수 실패하면 정지한다. 그 전까지는 조향 유지 + 감속
   solve_fail_limit: 3

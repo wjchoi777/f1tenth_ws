@@ -113,6 +113,7 @@ class MpcNode {
   double conf_drop_;
   double conf_drop_window_;
   double conf_failsafe_speed_;
+  double conf_hold_;
   int solve_fail_limit_;
 
   // 입력
@@ -132,6 +133,9 @@ class MpcNode {
   bool has_conf_;
   double conf_window_value_;
   ros::Time conf_window_stamp_;
+  // 급락은 한 주기만 보이는 사건이다. 그때만 감속하면 사실상 아무 일도 하지 않는 것과 같아서
+  // 한 번 걸리면 conf_hold_ 동안 감속을 유지한다.
+  ros::Time conf_failsafe_until_;
 
   // 상태
   long path_hint_;
@@ -231,6 +235,7 @@ MpcNode::MpcNode(ros::NodeHandle& nh, ros::NodeHandle& pnh)
   conf_drop_ = must<double>(pnh_, "failsafe/confidence_drop");
   conf_drop_window_ = must<double>(pnh_, "failsafe/confidence_drop_window");
   conf_failsafe_speed_ = must<double>(pnh_, "failsafe/speed");
+  conf_hold_ = must<double>(pnh_, "failsafe/confidence_hold_s");
   solve_fail_limit_ = must<int>(pnh_, "failsafe/solve_fail_limit");
 
   if (!(0.0 < v_min_ && v_min_ <= cfg_.v_max)) {
@@ -504,9 +509,15 @@ void MpcNode::tick(const ros::TimerEvent&) {
       conf_window_stamp_ = now;
     }
   }
-  if (conf_bad && v_ref > conf_failsafe_speed_) {
-    v_ref = conf_failsafe_speed_;
+  if (conf_bad) {
+    conf_failsafe_until_ = now + ros::Duration(conf_hold_);
+  }
+  if (now < conf_failsafe_until_) {
+    if (v_ref > conf_failsafe_speed_) v_ref = conf_failsafe_speed_;
+    // 목표 속도가 이미 더 낮아도(v_ref 노드가 먼저 깎은 경우) 기록은 남긴다. 그래야 로그에서
+    // "어느 쪽이 속도를 깎았는지" 구분할 수 있다.
     mode = MODE_CONF_FAILSAFE;
+    if (note.empty()) note = "Confidence fail-safe 유지";
   }
 
   // 주행 거리 기반 감속. 정지 구간에 들어오면 목표 속도를 0으로 둔다. 정지 쪽이 이긴다.

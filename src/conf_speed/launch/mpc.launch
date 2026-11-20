@@ -24,6 +24,8 @@
   <arg name="v_ref_node" default="true"/>
   <!-- pose 입력: tf(실차 기본) 또는 amcl_pose. bag 재생 점검에서 TF가 없을 때 바꾼다. -->
   <arg name="pose_source" default=""/>
+  <!-- 주행 명령 토픽. bag 열린 루프 점검에서는 차로 가는 토픽을 피하려고 바꿔 쓴다. -->
+  <arg name="drive_topic" default=""/>
 
   <node pkg="conf_speed" name="mpc" type="mpc_node" output="screen">
     <!-- subst_value: mpc.yaml의 path_file에 $(find conf_speed)가 들어 있다. -->
@@ -31,6 +33,7 @@
     <rosparam command="load" file="$(arg course_config)" ns="course"/>
     <!-- 비워 두면 mpc.yaml의 pose_source를 쓴다. -->
     <param name="pose_source" value="$(arg pose_source)" unless="$(eval arg('pose_source') == '')"/>
+    <param name="drive_topic" value="$(arg drive_topic)" unless="$(eval arg('drive_topic') == '')"/>
   </node>
 
   <node pkg="conf_speed" name="v_ref" type="v_ref_node.py" output="screen"

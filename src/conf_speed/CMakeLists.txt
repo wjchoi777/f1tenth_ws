@@ -39,8 +39,5 @@ catkin_install_python(PROGRAMS
   scripts/segment_trigger_node.py
   scripts/trial_distance_node.py
   scripts/static_tf_node.py
-  scripts/quality_node.py
-  scripts/distance_trigger_node.py
-  scripts/tf_filter_node.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )

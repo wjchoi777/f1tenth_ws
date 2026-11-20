@@ -41,7 +41,7 @@ def load_rows(path, metric, zone, stat):
 
 
 def freeze_state(path, crit):
-    """기준 파일이 동결 태그 시점과 같은지. git이 없거나 태그가 없으면 확정이 아니다."""
+    """기준 파일과 frozen_files가 동결 태그 시점과 같은지. git이 없거나 태그가 없으면 확정이 아니다."""
     if crit['status'] != 'FROZEN':
         return False, 'status is %s' % crit['status']
     repo = os.path.dirname(os.path.abspath(path))
@@ -50,15 +50,22 @@ def freeze_state(path, crit):
         with open(os.devnull, 'w') as devnull:
             return subprocess.check_output(('git', '-C', repo) + args, stderr=devnull)
     try:
-        top = git('rev-parse', '--show-toplevel').decode('utf-8').strip()
-        rel = os.path.relpath(os.path.realpath(path), os.path.realpath(top))
-        tagged = git('show', '%s:%s' % (crit['freeze_tag'], rel))
+        top = os.path.realpath(git('rev-parse', '--show-toplevel').decode('utf-8').strip())
     except (OSError, subprocess.CalledProcessError):
-        return False, 'tag %s not found (or file not in it)' % crit['freeze_tag']
-    with open(path, 'rb') as stream:
-        if stream.read() != tagged:
-            return False, 'criteria file differs from tag %s' % crit['freeze_tag']
-    return True, 'matches tag %s' % crit['freeze_tag']
+        return False, 'not a git checkout'
+    # --criteria로 다른 파일을 줬으면 그 파일 자체도 확인한다.
+    files = [os.path.realpath(path)] + [os.path.realpath(os.path.join(PKG, f))
+                                        for f in crit.get('frozen_files', [])]
+    for f in sorted(set(files)):
+        rel = os.path.relpath(f, top)
+        try:
+            tagged = git('show', '%s:%s' % (crit['freeze_tag'], rel))
+        except (OSError, subprocess.CalledProcessError):
+            return False, 'tag %s not found or %s not in it' % (crit['freeze_tag'], rel)
+        with open(f, 'rb') as stream:
+            if stream.read() != tagged:
+                return False, '%s differs from tag %s' % (rel, crit['freeze_tag'])
+    return True, 'matches tag %s (%d files)' % (crit['freeze_tag'], len(set(files)))
 
 
 def fmt(v):

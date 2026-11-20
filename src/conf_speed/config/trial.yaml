@@ -32,6 +32,8 @@ tools:
   # 시작 전 확인: 제어기 조건이 맞는지, 아직 disabled인지(출발은 사람이 enable로 한다)
   controller_state_topic: /speed_control/state
   scan_mask_state_topic: /scan_mask/state
+  # car.launch mask_mode:=segment일 때 열화 레벨 확인용
+  trigger_state_topic: /trial/trigger_state
   trial_info_topic: /trial/info
   # 초기 위치를 보낸 뒤 AMCL이 출발점 근처로 수렴했는지 볼 허용치(측정 후 확정)
   amcl_position_tol: 0.15
@@ -54,6 +56,8 @@ record_topics:
   - /scan_loc
   - /scan_mask/state
   - /amcl_pose
+  - /quality
+  - /trial/trigger_state
   - /confidence
   - /speed_control/state
   - /ackermann_cmd

@@ -1,0 +1,60 @@
+# rosbag 재생 분석 설정(tools/replay_bags.py, launch/replay.launch). 상태: DRAFT.
+# 같은 L0 주행 bag을 masking 레벨만 바꿔 다시 재생하면서 AMCL, Quality, Confidence를 새로 계산한다.
+# 재생으로 볼 수 있는 것은 masking, Quality, Confidence까지다(궤적, d_min, 충돌은 실차만, experiment_design 6.5절).
+status: DRAFT
+
+# 실차 roscore(11311)와 섞이지 않게 다른 포트에서만 돈다. 11311이면 실행을 거부한다.
+ros_master_port: 11313
+
+# 재생 계획. 레벨마다 같은 bag을 repeats번 재생한다(AMCL 난수·타이밍 변동을 재려고).
+levels: [L0, L2]
+repeats: 3
+# masking 방식. segment: 주행 거리 열화 구간에서만 레벨 적용(실제 trial과 같다), always: 처음부터 끝까지.
+mask_mode: segment
+# scan_mask 난수 seed. 반복 사이에 바꾸지 않는다(반복 변동을 AMCL 쪽만 보려고).
+seed: 42
+# 재생 속도. 1.0보다 빠르게 하면 AMCL이 scan을 놓쳐 실차와 다른 결과가 나올 수 있다.
+rate: 1.0
+# bag 시작 후 재생을 늦게 시작할 시간(s). AMCL·map_server·scan_mask가 다 뜬 뒤 재생하려고 쓴다.
+ready_timeout: 40.0
+# 재생이 끝난 뒤 마지막 메시지가 기록되도록 기다리는 시간(s)
+settle_s: 2.0
+bag_compression: lz4
+
+# 입력 bag에서 재생할 토픽. scan은 아래 후보 중 bag에 있는 첫 토픽을 쓴다(trial bag은 /scan_raw, 기본 bag은 /scan).
+# 실차 AMCL·Quality·Confidence·masking 출력과 실차 주행 거리는 재생하지 않는다. 재생 쪽에서 새로 계산한다.
+scan_candidates: [/scan_raw, /scan]
+play_topics: [/odom, /tf, /tf_static, /trial/info, /initialpose]
+# bag의 /tf는 이 이름으로 재생하고 tf_filter가 drop 변환을 빼서 /tf로 넘긴다.
+tf_input_topic: /replay/tf_in
+scan_input_topic: /replay/scan_in
+tf_drop: [[map, odom]]
+
+# 재생 출력 bag에 남길 토픽
+record_topics:
+  - /amcl_pose
+  - /quality
+  - /confidence
+  - /scan_mask/state
+  - /replay/trigger_state
+  - /trial/distance
+  - /trial/distance_state
+  - /trial/info
+  - /initialpose
+  - /rosout
+
+# AMCL 초기 위치. 입력 bag의 /initialpose가 있으면 그것도 재생되지만, 기본 bag에는 없을 수 있어
+# AMCL 시작 파라미터로도 출발점(course.yaml start_pose)과 trial.yaml 공분산을 준다.
+use_course_start_pose: true
+
+# 기본 bag 점검(tools/check_bags.py). 기록 직후 현장에서 돌려 재생에 쓸 수 있는지 본다. 결과 숫자와 무관한 형식 점검이다.
+bag_check:
+  # 라이다 40Hz, VESC 오도메트리 약 50Hz. 이보다 낮으면 기록 중 끊긴 것이다.
+  min_scan_hz: 30.0
+  min_odom_hz: 20.0
+  # 처음 이만큼은 출발점에 서 있어야 재생 AMCL이 출발점에서 시작한다(s).
+  min_start_still_s: 1.0
+  # 주행 거리가 이 구간 끝을 넘어야 한다. degradation이면 열화 구간을 끝까지 지난 bag만 쓴다.
+  must_pass_zone: degradation
+  # 이 구간 끝을 못 넘으면 경고만 한다(회복 구간 Quality도 같이 보려고).
+  should_pass_zone: recovery

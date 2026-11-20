@@ -56,7 +56,14 @@ def check_setup(cfg, args):
     mask = wait_json(t['scan_mask_state_topic'], 5.0)
     if mask is None:
         fail('no %s (is car.launch running?)' % t['scan_mask_state_topic'])
-    if mask['level'] != args.level:
+    if mask.get('mode') == 'segment':
+        # segment 모드는 출발 때 L0이고 열화 구간에서만 trial 레벨이 된다. 그래서 트리거의 active 레벨을 본다.
+        trig = wait_json(t['trigger_state_topic'], 5.0)
+        if trig is None:
+            fail('no %s (car.launch mask_mode:=segment needs distance_trigger)' % t['trigger_state_topic'])
+        if trig['active_level'] != args.level:
+            fail('distance_trigger active level is %s, not %s' % (trig['active_level'], args.level))
+    elif mask['level'] != args.level:
         fail('scan_mask level is %s, not %s' % (mask['level'], args.level))
     ctrl = wait_json(t['controller_state_topic'], 5.0)
     if ctrl is None:

@@ -114,3 +114,35 @@ def load_trial_config(path, pkg):
     cfg['course'] = course
     cfg['start_pose'] = course['start_pose']
     return cfg
+
+
+class DegradationTrigger(object):
+    """주행 거리 s로 열화 레벨을 정한다. trial마다 열화 구간을 한 번만 켠다.
+
+    구간 판정에 localization pose를 쓰지 않는 이유는 masking이 판정 입력을 바꾸는 순환을 피하려는 것이다.
+    한 번 구간 끝을 지나면(done) s가 잡음이나 후진으로 다시 구간 안에 들어와도 다시 켜지 않는다.
+    trial 하나에 열화 노출이 정확히 한 번이어야 조건 간 비교가 같아지기 때문이다. 거리 리셋 때 처음 상태로 돌아간다.
+    """
+
+    def __init__(self, zone, active_level, inactive_level):
+        if not zone[1] > zone[0]:
+            raise ValueError('degradation zone must have positive length')
+        self.zone = (float(zone[0]), float(zone[1]))
+        self.active = active_level
+        self.inactive = inactive_level
+        self.reset()
+
+    def reset(self):
+        self.inside = False
+        self.done = False
+        self.entries = 0
+
+    def update(self, s):
+        """현재 s에서 낼 레벨. 경계는 [시작, 끝)이다(zone_of와 같다)."""
+        inside = (not self.done) and self.zone[0] <= s < self.zone[1]
+        if inside and not self.inside:
+            self.entries += 1
+        if self.inside and not inside and s >= self.zone[1]:
+            self.done = True
+        self.inside = inside
+        return self.active if inside else self.inactive

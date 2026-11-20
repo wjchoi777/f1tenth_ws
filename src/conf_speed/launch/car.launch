@@ -13,6 +13,7 @@
   <arg name="b1_speed" default="none"/>
   <arg name="scan_mask_level" default="L0"/>
   <arg name="seed" default="42"/>
+  <arg name="mask_mode" default="always"/>
   <!-- 차량 bringup의 Ackermann 입력 토픽에 맞춘다(예: /vesc/high_level/ackermann_cmd_mux/input/nav_0). -->
   <arg name="drive_topic" default="/ackermann_cmd"/>
   <arg name="controller" default="true"/>
@@ -34,15 +35,29 @@
 
   <node pkg="map_server" name="map_server" type="map_server" args="$(arg map)"/>
 
-  <!-- 주행 거리 기반 구간 모드는 설계만 있고 미구현이다(docs/experiment_design.md). 지금은 always 모드만 쓴다. -->
+  <!-- always: scan_mask_level을 처음부터 끝까지 적용(기본, 기존 동작).
+       segment: 주행 거리 열화 구간에서만 scan_mask_level 적용(distance_trigger). 실차 점검 전(roadmap 3.2)이다. -->
   <node pkg="conf_speed" name="scan_mask" type="scan_mask_node.py" output="screen">
     <rosparam command="load" file="$(find conf_speed)/config/scan_mask.yaml"/>
-    <param name="level" value="$(arg scan_mask_level)"/>
-    <param name="mode" value="always"/>
+    <param name="level" value="$(eval 'L0' if mask_mode == 'segment' else scan_mask_level)"/>
+    <param name="mode" value="$(arg mask_mode)"/>
     <param name="seed" value="$(arg seed)"/>
   </node>
 
+  <node pkg="conf_speed" name="distance_trigger" type="distance_trigger_node.py" output="screen"
+        if="$(eval mask_mode == 'segment')">
+    <rosparam command="load" file="$(find conf_speed)/config/distance_trigger.yaml"/>
+    <rosparam command="load" file="$(arg course_config)" ns="course"/>
+    <param name="active_level" value="$(arg scan_mask_level)"/>
+  </node>
+
   <include file="$(find conf_speed)/launch/amcl.launch"/>
+
+  <!-- Quality 후보 신호 기록(분석용). 제어기는 쓰지 않는다. -->
+  <node pkg="conf_speed" name="quality" type="quality_node.py" output="screen">
+    <rosparam command="load" file="$(find conf_speed)/config/quality.yaml"/>
+    <param name="course_file" value="$(arg course_config)"/>
+  </node>
 
   <node pkg="conf_speed" name="confidence" type="confidence_node.py" output="screen">
     <rosparam command="load" file="$(find conf_speed)/config/confidence.yaml"/>

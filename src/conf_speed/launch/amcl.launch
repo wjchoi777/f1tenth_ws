@@ -1,12 +1,25 @@
 <?xml version="1.0"?>
-<!-- AMCL 단독 launch. 시뮬(sim.launch)과 실차 launch에서 같이 include해 설정을 한 곳에서 관리한다. -->
+<!-- AMCL 단독 launch. 실차 launch와 재생 launch에서 같이 include해 설정을 한 곳(amcl.yaml)에서 관리한다. -->
 <launch>
   <!-- localization에는 반드시 masking된 scan만 넣는다. 안전 지표용 /scan_raw와 섞이면 안 된다. -->
   <arg name="scan_topic" default="/scan_loc"/>
   <arg name="config" default="$(find conf_speed)/config/amcl.yaml"/>
+  <!-- 재생 분석은 /initialpose가 bag에 없을 수 있어 시작 위치를 파라미터로 준다. 실차는 start_trial.py가 /initialpose로 준다. -->
+  <arg name="set_initial" default="false"/>
+  <arg name="init_x" default="0.0"/>
+  <arg name="init_y" default="0.0"/>
+  <arg name="init_a" default="0.0"/>
+  <arg name="init_cov_xy" default="0.25"/>
+  <arg name="init_cov_yaw" default="0.0685"/>
 
   <node pkg="amcl" type="amcl" name="amcl" output="screen">
     <rosparam command="load" file="$(arg config)"/>
+    <param name="initial_pose_x" value="$(arg init_x)" if="$(arg set_initial)"/>
+    <param name="initial_pose_y" value="$(arg init_y)" if="$(arg set_initial)"/>
+    <param name="initial_pose_a" value="$(arg init_a)" if="$(arg set_initial)"/>
+    <param name="initial_cov_xx" value="$(arg init_cov_xy)" if="$(arg set_initial)"/>
+    <param name="initial_cov_yy" value="$(arg init_cov_xy)" if="$(arg set_initial)"/>
+    <param name="initial_cov_aa" value="$(arg init_cov_yaw)" if="$(arg set_initial)"/>
     <remap from="scan" to="$(arg scan_topic)"/>
   </node>
 </launch>

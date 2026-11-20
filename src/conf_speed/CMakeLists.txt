@@ -17,6 +17,7 @@ catkin_python_setup()
 add_message_files(FILES
   Confidence.msg
   DMin.msg
+  Quality.msg
 )
 
 generate_messages(DEPENDENCIES std_msgs)

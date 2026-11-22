@@ -2,8 +2,16 @@
 # ackermann_to_vesc와 vesc_to_odom은 이 값을 노드의 public 네임스페이스에서 읽으므로 루트에 로드한다.
 # 같은 roscore에서 robo/inha.launch를 함께 띄우면 같은 이름으로 덮어쓰니 둘 중 하나만 쓴다.
 
-# ERPM = gain * speed[m/s] + offset. gain은 보정 전이다(측정 후 확정).
-speed_to_erpm_gain: 2000
+# ERPM = gain * speed[m/s] + offset.
+# gain 7630 근거(2026-11-20):
+#   - 11/20 기본 bag 6개를 맵에 정합해 추정한 값 7629(보정에는 7630을 썼다, docs/bag_correction_20261120.md)
+#   - 줄자 실측 기둥 간격 900cm(맵 9.05m)를 쓴 교차 확인 7627 +- 16 (CV 0.2%, tools/pillar_gain.py)
+# 두 방법이 0.04% 안에서 일치한다. 이전 값 2000은 보정 전 임시값이었고, 그 때문에 /odom 속도와
+# 주행 거리가 약 3.81배 부풀었다. 줄자 거리 보정 1회(roadmap 1.2)로 실차에서 다시 확인한다.
+# 주의: gain이 3.81배 커지면 같은 ERPM 한계에서 속도 상한이 그만큼 낮아진다.
+#   속도 상한 = 5000 ERPM / 7630 = 약 0.66 m/s, 모터 기동 하한 = 2000 / 7630 = 약 0.26 m/s.
+#   controller.yaml, mpc.yaml, v_ref.yaml의 속도 값은 이 범위를 벗어나므로 따로 결정해야 한다(아래 주석).
+speed_to_erpm_gain: 7630
 speed_to_erpm_offset: 0.0
 # servo = gain * steering[rad] + offset. 2026-11-06 실측: 중앙 0.53, 좌 0.27, 우 0.80.
 steering_angle_to_servo_gain: -1.2135

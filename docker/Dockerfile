@@ -15,8 +15,10 @@ RUN apt-get update \
  && apt-get update \
  && apt-get install -y --no-install-recommends \
       build-essential \
+      fonts-nanum \
       git \
       python-matplotlib \
+      python-scipy \
       sudo \
       ros-melodic-ackermann-msgs \
       ros-melodic-amcl \

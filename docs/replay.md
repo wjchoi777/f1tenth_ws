@@ -105,9 +105,11 @@ python analysis/phase5.py ~/conf_speed_replay/results/metrics.csv
 - 기본 계획은 bag마다 L0, L2 × 3회다. 6블록이면 36회, bag 길이가 20초면 약 30분 걸린다.
 - 이미 manifest가 있는 실행은 건너뛴다. 중간에 끊겨도 같은 명령으로 이어서 돌린다.
 - 실패한 실행도 manifest에 `outcome`과 `error`가 남고 요약 표에 나온다. 지우지 않는다.
-- 그림은 matplotlib가 있어야 나온다. 2026-11-20 지금 컨테이너에는 설치했고 Dockerfile에도 넣었다.
+- 그림은 matplotlib가 있어야 나온다. 그림 각주의 한국어에는 `fonts-nanum`이 필요하다(없으면 두부로 나온다).
+  Dockerfile에 `python-matplotlib`, `python-scipy`, `fonts-nanum`을 넣어 뒀다.
   컨테이너를 새로 만들어 없어졌다면(이미지의 ROS apt 키가 만료돼 일반 `apt-get update`가 실패한다):
-  `sudo apt-get update -o Dir::Etc::sourceparts=- && sudo apt-get install -y python-matplotlib`. 없으면 그림만 건너뛴다.
+  `sudo apt-get update -o Dir::Etc::sourceparts=- && sudo apt-get install -y python-matplotlib fonts-nanum`.
+  없으면 그림만 건너뛴다.
 - 실제 소요(리허설): bag 2개(20~25초) × L0/L2 × 2회 = 8회에 4분 40초. bag 6개 × 3회 = 36회면 약 20~25분.
 
 ## 5. 결과 읽기
@@ -143,3 +145,12 @@ python analysis/phase5.py ~/conf_speed_replay/results/metrics.csv
    `confidence.yaml`, `scan_mask.yaml`도 같은 태그 `phase5-criteria-v1`로 묶었다. 분석하는 저장소에서 `git fetch --tags`를 해야
    analysis/phase5.py가 태그와 비교해 확정 판정을 낸다
 4. bag 6개 재생(roadmap 2.4)과 판정(roadmap 2.5). NO-GO면 Quality 분석을 결과로 보고하고 종료한다
+
+## 8. 2026-11-20 기본 bag은 사후 보정해서 썼다
+
+그날 찍은 bag 6개는 `speed_to_erpm_gain` 설정이 틀려(2000, 실제 약 7630) 오도메트리가 약 3.81배 부풀었고
+`check_bags.py`가 6개 모두 FAIL(출발 전 정지 규칙 위반)을 냈다. 원본을 그대로 두고 오도메트리를 다시 계산한
+보정 bag으로 재생했다. 절차, 교차 확인, 한계는 [bag_correction_20261120.md](bag_correction_20261120.md)에 있다.
+
+보정 bag은 bag마다 시작 위치와 구간 경계가 다르므로 `replay_bags.py --overrides`로 넘긴다. 일반 bag에는
+`--overrides`를 쓰지 않으며 그때 동작은 위 4절과 같다.

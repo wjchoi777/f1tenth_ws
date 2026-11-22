@@ -11,3 +11,7 @@ conf_speed_runs/
 
 # 실차 bag 원본과 보정 bag(용량이 커서 커밋하지 않는다)
 bags/
+
+# Python 2 바이트코드(컨테이너에서 테스트를 돌리면 생긴다)
+*.pyc
+__pycache__/

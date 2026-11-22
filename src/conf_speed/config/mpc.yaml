@@ -1,0 +1,112 @@
+# 선형 MPC 노드(M3) 설정. 상태: DRAFT, 임시값이다.
+# 실차 튜닝(roadmap 3.4)이 끝나면 B0 기준으로 이 파일을 동결한다. 절차는 docs/mpc_tuning.md.
+#
+# 여기에 없는 값은 config/course.yaml에서 읽는다. 중복으로 적지 않는다(AGENTS.md).
+#   - wheelbase, 차 폭, 조향 한계(vehicle.*)
+#   - 복도 폭(corridor.width), 정지 구간(zone_presets.<zones_preset>.stop)
+# 토픽 이름은 코드에 박지 않고 여기와 launch에서 정한다.
+status: DRAFT
+
+# 제어 주기(Hz). mpc.dt와 같게 둔다. 다르면 지연 보상과 변화율 제약의 기준이 어긋난다.
+rate: 20.0
+
+# pose 입력: tf(map->base_link) 또는 amcl_pose. 실차는 tf가 갱신이 잦아 기본값이다.
+pose_source: tf
+map_frame: map
+base_frame: base_link
+
+amcl_pose_topic: /amcl_pose
+odom_topic: /odom
+# 목표 속도. v_ref_node.py가 낸다(B0/B1/P 조건이 여기서 갈린다)
+v_ref_topic: /mpc/v_ref
+drive_topic: /ackermann_cmd
+debug_topic: /mpc/debug
+# 기존 제어기와 같은 토픽을 쓴다. 출발(enable)은 사람이 낸다
+enable_topic: /speed_control/enable
+# 비상 정지 입력. 아직 이 토픽을 내는 노드가 없다(roadmap 3.3). 켜지면 무조건 이긴다
+estop_topic: /safety/estop
+# 출발점 기준 주행 거리. 정지 판정 입력이다. localization을 쓰지 않는다
+distance_topic: /trial/distance
+# M2와 확정 전이다. 타입은 conf_speed/Confidence이고 confidence 필드([0,1])만 쓴다
+confidence_topic: /confidence
+
+# 기준 경로(열린 직선 편도). course.yaml path.csv에서 만든 파일이다
+path_file: $(find conf_speed)/config/paths/course_straight.csv
+
+mpc:
+  # 예측 길이. N*dt = 1.0s. 2m/s에서 2m를 본다(정지거리보다 짧으므로 정지는 거리 기반으로 따로 한다)
+  horizon: 20
+  dt: 0.05
+  # 가장 가까운 경로점을 이 칸수 안에서만 찾는다. 0.05m 간격이라 ±2m다
+  path_search_window: 40
+  # 소프트 제약 여유. e_y 한계 = 복도 반폭(1.4375) - 차 반폭(0.135) - 이 값
+  lateral_margin: 0.30
+  # 지연 보상(s). 측정 시점부터 명령이 바퀴에 먹히는 시점까지. 실차에서 재서 고친다(임시값)
+  delay_compensation: 0.08
+  # 선형화 기준 속도의 하한(m/s). 0에서 선형화하면 조향이 모델에서 사라져 QP가 조향을 못 정한다.
+  # 정지 상태에서 출발하는 trial이라 반드시 필요하다
+  v_lin_min: 0.3
+
+  weights:
+    q_y: 10.0
+    q_psi: 5.0
+    q_v: 1.0
+    r_delta: 1.0
+    # 조향 변화량. 이 값이 작으면 서보와 타이어가 떨린다
+    r_ddelta: 20.0
+    r_a: 0.5
+    r_da: 2.0
+    # 종단 가중치 = q_y, q_psi의 이 배수
+    terminal_scale: 5.0
+    q_v_terminal: 1.0
+
+  limits:
+    # 조향 한계는 course.yaml vehicle.max_steering(0.21)에서 읽는다
+    max_steering_rate: 1.5
+    a_min: -2.0
+    a_max: 1.5
+    v_max: 2.0
+    # 최저 속도. 2000 ERPM / gain 2000 = 1.0m/s. 주행 중에만 적용하고 정지에는 적용하지 않는다.
+    # gain 보정(roadmap 1.2) 후에 다시 정한다
+    v_min: 1.0
+    # 목표 속도가 0일 때 이 값보다 느린 명령은 0으로 바꾼다. QP 해에 남는 수 mm/s로 기어가지 않게 한다
+    stop_epsilon: 0.05
+
+  slack:
+    # 소프트 제약 페널티. 1차 항이 있어야 지킬 수 있을 때 slack이 정확히 0이 된다
+    w_quad: 1000.0
+    w_lin: 1000.0
+
+  solver:
+    max_iter: 4000
+    eps_abs: 0.0001
+    eps_rel: 0.0001
+    # 풀이 시간 상한(s). 0이면 제한 없음. Jetson 측정 후 정한다
+    time_limit: 0.0
+    warm_start: true
+    # polish는 해를 다듬지만 시간이 늘어난다. Jetson 측정 후 결정한다
+    polish: false
+
+# fail-safe. 전부 "감속 또는 정지"만 하고 비용·제약은 건드리지 않는다.
+# 자동 정지(정지 구간)와 비상 정지는 이 값들과 무관하게 항상 이긴다.
+failsafe:
+  # pose가 이보다 오래되면 정지. AMCL은 약 10Hz다
+  pose_timeout: 0.5
+  # v_ref가 끊기면 목표 속도 0으로 감속한다(정지가 아니라 감속)
+  v_ref_timeout: 0.5
+  confidence_timeout: 0.5
+  # M2와 Quality->Confidence 변환이 확정되기 전이라 false다. 확정 후 true로 바꾼다.
+  # false면 Confidence가 없어도 주행한다(B0 튜닝 때 필요하다)
+  require_confidence: false
+  # 이 값 아래면 감속. 임시값이다(Phase 5 이후 확정)
+  confidence_min: 0.2
+  # 창(s) 안에서 이만큼 떨어지면 급락으로 본다. 임시값이다
+  confidence_drop: 0.4
+  confidence_drop_window: 0.3
+  # fail-safe에서 쓰는 목표 속도(m/s). v_min 이상이어야 모터가 돈다
+  speed: 1.0
+  # 한 번 걸리면 이 시간(s) 동안 감속을 유지한다. 급락은 한 주기만 보이는 사건이라서,
+  # 그때만 감속하면 사실상 아무 일도 하지 않는 것과 같다
+  confidence_hold_s: 1.0
+  # QP가 연속 이 횟수 실패하면 정지한다. 그 전까지는 조향 유지 + 감속
+  solve_fail_limit: 3

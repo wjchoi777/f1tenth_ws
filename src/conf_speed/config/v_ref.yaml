@@ -1,0 +1,48 @@
+# 목표 속도 노드(v_ref_node.py) 설정. 상태: DRAFT, 임시값이다.
+# B0/B1/P 세 조건의 차이는 이 파일과 condition 인자 하나뿐이다. MPC의 비용과 제약은 세 조건에서
+# 완전히 같다(docs/experiment_design.md 1.3). 그래서 조건 간 차이를 이 노드 로그만 보고 확인할 수 있다.
+status: DRAFT
+
+confidence_topic: /confidence
+output_topic: /mpc/v_ref
+state_topic: /mpc/v_ref_state
+enable_topic: /speed_control/enable
+rate: 20.0
+
+# v_base. B0는 이 값을 그대로 쓴다. course.yaml의 가속 구간(5.1m) 설계 기준도 2.0m/s다
+v_base: 2.0
+# 최저 주행 속도(2000 ERPM 한계). f(C)가 0에 가까워도 이 아래로 내리지 않는다.
+# 주행 중에만 의미가 있고, 정지는 MPC 노드가 거리 기반으로 따로 한다
+v_min: 1.0
+v_max: 2.0
+
+# Confidence -> 속도 배율 f(C). v_ref = v_base * f(C)를 v_min~v_max로 자른다.
+# 조각별 선형이고 points는 (C, f) 쌍을 C 오름차순으로 적는다.
+# 주의: Quality -> Confidence 변환 숫자는 Phase 5(M2) 이후에 정한다. 아래는 전부 임시값이고,
+# 모양만 "C가 낮으면 느리게"로 맞춰 두었다. 동결 전에는 결과에 쓰지 않는다. (TEMPORARY)
+f_of_c:
+  points:
+    - [0.0, 0.5]
+    - [0.3, 0.5]
+    - [0.7, 1.0]
+    - [1.0, 1.0]
+
+# 변화율 제한(m/s^2). 감속은 빠르게, 가속은 느리게 한다.
+# 비대칭인 이유: 위치 추정이 나빠졌을 때는 즉시 느려져야 안전하고, 좋아졌을 때 급가속하면
+# 그 자체가 위험하고 조건 간 평균 속도 비교도 흔들린다
+rate_limit:
+  decel: 2.0
+  accel: 0.5
+
+# 히스테리시스. Confidence가 경계에서 떨릴 때 목표 속도가 왕복하지 않게 한다.
+# 올리는 쪽은 C가 up_threshold를 넘고 hold_s 동안 유지돼야 풀린다
+hysteresis:
+  down_threshold: 0.4
+  up_threshold: 0.55
+  hold_s: 0.5
+
+# Confidence가 끊기면 가장 느린 쪽(f=f_min)으로 본다. 모르면 느리게 가는 것이 안전하다
+confidence_timeout: 0.5
+
+# B1 고정 속도(m/s). L2에서 P의 평균 속도를 재서 채운다(roadmap 3.6). 비면 B1은 시작을 거부한다
+v_b1: none

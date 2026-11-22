@@ -24,4 +24,9 @@
   <exec_depend>topic_tools</exec_depend>
   <exec_depend>rosbag</exec_depend>
   <exec_depend>std_srvs</exec_depend>
+
+  <!-- MPC 시작 (M3): C++ 노드용. OSQP는 rosdep에 없어서 소스로 설치한다(docs/osqp_jetson.md) -->
+  <depend>roscpp</depend>
+  <build_depend>eigen</build_depend>
+  <!-- MPC 끝 (M3) -->
 </package>

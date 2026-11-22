@@ -86,6 +86,14 @@ def table(res, title):
     return lines + ['']
 
 
+def decode_note(note):
+    """argv는 Python 2에서 바이트 문자열이고 이 파일은 unicode_literals를 쓴다.
+    한국어 주석(UTF-8)을 그대로 섞으면 암묵적 ascii 디코딩에서 터지므로 먼저 유니코드로 바꾼다."""
+    if note and not isinstance(note, type(u'')):
+        return note.decode('utf-8')
+    return note
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('metrics')
@@ -100,9 +108,10 @@ def main():
                       load_rows(args.metrics, d['metric'], d['zone'], d['stat']), crit)
     head = '# Phase 5 GO/NO-GO' + ('' if frozen else ' (임시: 기준 미동결, 결과로 쓰지 않는다)')
     lines = [head, '', '생성 %s, 기준 파일: %s' % (datetime.datetime.now().isoformat(), freeze_note), '']
-    if args.note:
+    note = decode_note(args.note)
+    if note:
         # 판정 바로 위에 둔다. 판정만 인용되는 것을 막으려는 것이다. 기준과 계산에는 영향이 없다.
-        lines += ['> **%s**' % args.note, '']
+        lines += ['> **%s**' % note, '']
     lines += ['판정: **%s**' % result['verdict'], '']
     lines += ['- ' + r for r in result['reasons']] + ['']
     lines += table(result['primary'], 'primary: %s (%s %s)' % (p['metric'], p['zone'], p['stat']))

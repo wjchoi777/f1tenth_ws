@@ -8,12 +8,36 @@
 - 실험 단위는 trial이다. 복도 코스를 편도로 한 번 통과하며 열화 구간을 한 번 지나고 정지한다. 루프와 랩은 쓰지 않는다
 - 개발과 검증은 실차와 rosbag으로만 한다. 시뮬레이션(f1tenth_simulator)은 쓰지 않는다
 
+## 현재 상태 (2026-11-22) — 다음 세션 에이전트가 먼저 읽을 것
+
+**연구는 Phase 5 NO-GO로 종료했다.** 아래는 하지 않는다. 지시가 있어도 먼저 되묻는다.
+
+- **Quality-v2(primary 교체), P(Confidence 기반 속도), B1(고정 감속), pilot을 시작하지 않는다.**
+  근거: 반응한 성분(`sigma_cross`, `sigma_yaw`)으로 primary를 바꾸어도 ΔConfidence가 0.039 ~ 0.060으로
+  동결 기준 0.1에 못 미치고, 목표 속도 차이 0.015 ~ 0.024 m/s가 P-B1 평균 속도 허용 오차
+  0.033 m/s보다 작다(docs/phase5_cause_analysis.md 4절)
+- **동결 파일을 수정하지 않는다**: `config/phase5_criteria.yaml`, `config/confidence.yaml`, `config/scan_mask.yaml`.
+  다른 열화 조건이 필요하면 결과 폴더에 설정 사본을 만들어 `--scan-mask-config`로 넘긴다
+- **Phase 5 판정(NO-GO)을 다시 계산하거나 바꾸지 않는다.** 판정 검증(계산 오류 점검)도 이미 끝났다(버그 없음)
+- **서보 중립값 `steering_angle_to_servo_offset`(0.5304)과 앞바퀴 정렬을 고치지 않는다.**
+  틀어져 있는 것은 알고 있고, 그 영향은 로그로 기록하고 보고서 한계에 적는다
+- 속도 상한 확대, 추가 코스, 정교한 MPC 튜닝도 범위 밖이다
+
+**남은 일은 두 가지뿐이다.**
+
+1. MPC B0 최소 실차 검증 1회 — docs/mpc_b0_minimal_check.md. **연구 결론에 포함하지 않는다.**
+   기준 미달이면 추가 튜닝 없이 원인을 로그로 기록하고 종료한다
+2. 보고서와 발표 — docs/report/. 숫자는 결과 문서와 결과 폴더에서만 가져오고 없으면 TODO로 둔다
+
+결과 문서: docs/phase5_result_20261120.md(판정, 판정 검증),
+docs/phase5_cause_analysis.md(원인 분석, 실현 가능성), docs/roadmap.md "남은 일".
+
 ## 범위 (축소판, 2026-11-19)
 남은 작업 순서와 예상 작업일은 docs/roadmap.md, 설계와 근거는 docs/experiment_design.md에 있다.
 - 준비(안전 확인: 명령이 끊기면 1초 안에 정지, 거리 보정 1회, 기본 rosbag 6개 L0) → AMCL 확인 + Quality 추출, 기준 동결 후 bag 6개 L0/L2 재생 → Phase 5 GO/NO-GO → OSQP, 선형 MPC(C++) 튜닝과 B0 동결 → P(Confidence → MPC 목표 속도), P 평균 속도에 맞춘 B1, 자동 정지·비상 정지 확인 → 소규모 pilot(L2에서 P vs B1, 약 5블록) → 분석과 보고
 - Quality 주 지표는 AMCL 공분산의 복도 방향 성분이다. particle spread는 기록만 한다
 - M2 코드(replay.launch, Quality 추출, Phase 5 분석)는 다른 노트북에서 만든다. feature/corridor-design 브랜치에서는 만들지 않는다
-- Phase 5가 NO-GO면 Quality 신호 분석을 결과로 보고하고 종료한다
+- Phase 5가 NO-GO면 Quality 신호 분석을 결과로 보고하고 종료한다 (**2026-11-22: NO-GO 확정, 종료함. 위 "현재 상태" 참고**)
 - pilot 결과는 탐색적 결과로 보고하고 검정 결과처럼 쓰지 않는다
 - 제외: S자 코스(전환 기준, 박스 포함), L1, B3, M1 보조 검증, P-shuffled, 검정력 시뮬레이션과 N 결정, 본실험, L자 코너. 내용은 docs/experiment_design.md 10절 향후 과제에 있다
 - 선택(일정 밖, docs/roadmap.md): 속도 gain 정밀 보정, 맵 축척 정밀 실측, bringup 별도 단계, 임시 Pure Pursuit, 좌우 위치 오차 보조 분석, 추가 Quality 후보, pilot의 B0, GitHub Issues와 Project 보드, 네트워크 경로 영구 수정

@@ -236,8 +236,9 @@ TEST(RefPathTest, RejectsBrokenCsv) {
 TEST(RefPathTest, LoadsRealCourseCsv) {
   const RefPath path = RefPath::loadCsv(std::string(CONF_SPEED_CONFIG_DIR) +
                                         "/paths/course_straight.csv");
-  // course.yaml straight_remapped: 길이 20.3m, 직선이라 곡률 0
-  EXPECT_NEAR(20.3, path.length(), 0.06);
+  // course.yaml straight_remapped: 정지 구간 끝 station 22.05m(맵 x 20.28), 직선이라 곡률 0.
+  // 20.3은 출발 마커가 맵 원점이던 때의 값이다(2026-11-20에 마커를 맵 x -1.77로 옮겨 station이 +1.75됐다).
+  EXPECT_NEAR(22.05, path.length(), 0.06);
   EXPECT_NEAR(0.0, path.at(path.size() / 2).curvature, 1e-9);
 }
 #endif

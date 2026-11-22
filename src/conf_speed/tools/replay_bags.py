@@ -98,7 +98,8 @@ def node_ready(master, topic_sub, topic_pub):
     return all(n in subs.get(t, []) for t, n in topic_sub) and all(n in pubs.get(t, []) for t, n in topic_pub)
 
 
-def run_one(cfg, course, trial_cfg, info, level, repeat, out_root, master, dry_run, override=None):
+def run_one(cfg, course, trial_cfg, info, level, repeat, out_root, master, dry_run, override=None,
+            scan_mask_config=None):
     block = os.path.splitext(os.path.basename(info['path']))[0]
     run_id = '%s_%s_r%d' % (block, level, repeat)
     out = os.path.join(out_root, block, '%s_r%d' % (level, repeat))
@@ -117,6 +118,12 @@ def run_one(cfg, course, trial_cfg, info, level, repeat, out_root, master, dry_r
     # 블록별 덮어쓰기(--overrides). 사후 보정 bag처럼 bag마다 시작 위치와 구간 경계가 다를 때 쓴다.
     # 덮어쓰기가 없으면 예전과 똑같이 config/course.yaml 하나만 쓴다.
     course_file = os.path.join(PKG, 'config', 'course.yaml')
+    # masking 레벨 정의 사본(--scan-mask-config). 동결된 config/scan_mask.yaml을 고치지 않고
+    # 다른 열화 조건을 재생하려고 쓴다. 사본도 config 사본 폴더에 scan_mask.yaml로 남긴다.
+    mask_file = os.path.join(PKG, 'config', 'scan_mask.yaml')
+    if scan_mask_config:
+        mask_file = os.path.expanduser(scan_mask_config)
+        shutil.copy(mask_file, os.path.join(snap, 'scan_mask.yaml'))
     if override and override.get('course_config'):
         course_file = os.path.expanduser(override['course_config'])
         course = load_course(course_file)
@@ -127,7 +134,7 @@ def run_one(cfg, course, trial_cfg, info, level, repeat, out_root, master, dry_r
                    'mask_mode:=%s' % cfg['mask_mode'], 'seed:=%d' % cfg['seed'],
                    'laser_tf:=%s' % str(not info['has_tf_static']).lower(),
                    'scan_in:=%s' % cfg['scan_input_topic'], 'tf_in:=%s' % cfg['tf_input_topic'],
-                   'course_config:=%s' % course_file]
+                   'course_config:=%s' % course_file, 'scan_mask_config:=%s' % mask_file]
     if cfg['use_course_start_pose']:
         launch_args += ['init_x:=%r' % start_pose[0], 'init_y:=%r' % start_pose[1],
                         'init_a:=%r' % start_pose[2], 'init_cov_xy:=%r' % trial_cfg['initial_cov_xy'],
@@ -145,7 +152,7 @@ def run_one(cfg, course, trial_cfg, info, level, repeat, out_root, master, dry_r
                                                   'scan_topic', 'has_tf_static', 'topics')),
                     zones_preset=course['zones_preset'], zones=course['zones'], start_pose=start_pose,
                     corridor=course['corridor'], launch_args=launch_args, play_cmd=play_cmd,
-                    course_config=course_file, override=override,
+                    course_config=course_file, scan_mask_config=mask_file, override=override,
                     git=git_info(), host=socket.gethostname(), python=platform.python_version(),
                     replay_status=cfg['status'], wall_start=datetime.datetime.now().isoformat())
     if dry_run:
@@ -217,6 +224,8 @@ def main():
     parser.add_argument('--levels', nargs='+')
     parser.add_argument('--repeats', type=int)
     parser.add_argument('--overrides', help='블록별 course_config/init_pose를 담은 yaml(correct_odom.py가 만든다)')
+    parser.add_argument('--scan-mask-config', dest='scan_mask_config',
+                        help='masking 레벨 정의 사본. 동결된 config/scan_mask.yaml 대신 쓴다(분석용)')
     parser.add_argument('--dry-run', action='store_true', help='명령만 출력하고 실행하지 않는다')
     args = parser.parse_args()
     cfg = load_yaml(args.config)
@@ -244,7 +253,7 @@ def main():
         for info, level, r in runs:
             block = os.path.splitext(os.path.basename(info['path']))[0]
             run_one(cfg, course, trial_cfg, info, level, r, out_root, None, True,
-                    overrides.get(block))
+                    overrides.get(block), args.scan_mask_config)
         return
 
     uri = rosgraph.get_master_uri()
@@ -266,7 +275,7 @@ def main():
             print('[%d/%d] %s %s r%d' % (i + 1, len(runs), os.path.basename(info['path']), level, r))
             block = os.path.splitext(os.path.basename(info['path']))[0]
             m = run_one(cfg, course, trial_cfg, info, level, r, out_root, master, False,
-                        overrides.get(block))
+                        overrides.get(block), args.scan_mask_config)
             if m is not None:
                 print('  -> %s' % m.get('outcome'))
                 results.append(m)

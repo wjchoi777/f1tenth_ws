@@ -18,6 +18,8 @@
   <arg name="scan_in" default="/replay/scan_in"/>
   <arg name="tf_in" default="/replay/tf_in"/>
   <arg name="replay_config" default="$(find conf_speed)/config/replay.yaml"/>
+  <!-- masking 레벨 정의. 동결 파일을 고치지 않고 다른 열화 조건을 쓰려고 분석에서 사본을 넘긴다. -->
+  <arg name="scan_mask_config" default="$(find conf_speed)/config/scan_mask.yaml"/>
   <arg name="course_config" default="$(find conf_speed)/config/course.yaml"/>
   <arg name="trial_config" default="$(find conf_speed)/config/trial.yaml"/>
 
@@ -53,7 +55,7 @@
   </node>
 
   <node pkg="conf_speed" name="scan_mask" type="scan_mask_node.py" output="screen">
-    <rosparam command="load" file="$(find conf_speed)/config/scan_mask.yaml"/>
+    <rosparam command="load" file="$(arg scan_mask_config)"/>
     <param name="input_topic" value="$(arg scan_in)"/>
     <!-- segment 모드는 L0로 시작하고 distance_trigger가 열화 구간에서 레벨을 바꾼다. -->
     <param name="level" value="$(eval 'L0' if mask_mode == 'segment' else level)"/>

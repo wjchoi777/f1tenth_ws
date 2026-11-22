@@ -14,8 +14,8 @@
 
 | 항목 | 상태 |
 |---|---|
-| `mpc.yaml`, `v_ref.yaml`의 저속 값 결정과 커밋 | **TODO** (제안값은 `mpc_b0_minimal_check.md` 0절 표) |
-| "지속적 조향 포화"의 임계값 정의 | **TODO** (기존 문서에 없다. 새로 만들지 않고 사람이 정한다) |
+| B0 목표 속도와 `mpc.yaml`, `v_ref.yaml` 저속 값 | **확정 (2026-11-23).** 목표 속도 **0.45 m/s**, `v_ref.yaml` `v_base` 0.45 / `v_min` 0.30 / `v_max` 0.60, `mpc.yaml` `limits.v_max` 0.60 / `limits.v_min` 0.30 / `failsafe.speed` 0.30. `mpc_b0_minimal_check.md` 0절 |
+| "지속적 조향 포화"의 정의 | **확정 (2026-11-23).** 열화 구간에서 `|steering_cmd| >= 0.20 rad`가 **1.0초 이상 연속**. `mpc_b0_minimal_check.md` 2.1절, `config/b0_check.yaml` |
 | 횡오차 상한 | **TODO.** `mpc_tuning.md` 3절의 상한(RMS 5 cm, 최대 15 cm, 10회 연속)은 튜닝·동결 단계를 전제한 기준이라 3회 주행에 적용하지 않는다. 새 상한도 만들지 않는다 |
 
 ## A3.3 통과 기준 (측정 전에 정했다)
@@ -24,7 +24,7 @@
 |---|---|---|
 | 1 | 3 / 3 완주 (비상 정지나 사람 개입 없이 정지 구간 station 17.57 ~ 22.05 안에서 정지) | **TODO** |
 | 2 | QP 실패 0회 | **TODO** |
-| 3 | 지속적 조향 포화 없음 (임계값 A3.2 TODO) | **TODO** |
+| 3 | 지속적 조향 포화 없음 (열화 구간 \|조향\| >= 0.20 rad가 1.0 s 이상 연속이면 불통과) | **TODO** |
 | 4 | 비상 정지 정상 동작 (바퀴 띄움 확인 항목) | **TODO** |
 | 5 | Jetson 풀이 시간 p99 < 15 ms | **TODO** |
 
@@ -39,7 +39,8 @@
 | 횡오차 부호 평균 (m) | TODO | TODO | TODO |
 | heading 오차 \|e_psi\| 평균 / 최대 (rad) | TODO | TODO | TODO |
 | 조향 명령 평균 / 절대 평균 (rad) | TODO | TODO | TODO |
-| 조향 포화 비율 / 최장 연속 (s) / 좌 / 우 | TODO | TODO | TODO |
+| 지속적 조향 포화 여부 (`saturation.sustained`) | TODO | TODO | TODO |
+| 조향 포화 비율 / 최장 연속 (s) / 좌 / 우 (열화 구간) | TODO | TODO | TODO |
 | 속도 평균 / 최대 (m/s) | TODO | TODO | TODO |
 | 주행 거리 최대 (m) | TODO | TODO | TODO |
 | slack 사용 주기 수 | TODO | TODO | TODO |
@@ -50,7 +51,7 @@
 
 | 증거 | 적을 내용 |
 |---|---|
-| 한쪽 조향 한계 반복 | 좌/우 포화 개수, 최장 연속 시간, 그때의 `path_s` |
+| 한쪽 조향 한계 반복 | `saturation.positive` / `saturation.negative`, 최장 연속 시간, 그때의 `path_s` |
 | 평균 조향 과다 | `steering_mean`(부호 포함), 휠 사진, 서보 값 |
 | 횡오차 한쪽 누적 | 부호 평균, 최대값, s에 따른 `e_y` 그래프 |
 | QP 실패 | `solver_status`, `iterations`, 실패 직전 v와 e_y |

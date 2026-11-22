@@ -1,0 +1,61 @@
+# Phase 5 NO-GO 원인 분석 설정(analysis/phase5_cause.py, docs/phase5_cause_analysis.md). 상태: 분석 전용.
+# 판정 기준은 docs/phase5_cause_analysis.md 0절에 결과를 보기 전에 적고 커밋했다. 여기 숫자는 그 문서와 같다.
+# 동결 파일(phase5_criteria.yaml, confidence.yaml, scan_mask.yaml)은 건드리지 않는다.
+status: ANALYSIS
+
+# 비교할 조건. baseline은 L0, 나머지는 열화 조건이다.
+baseline_level: L0
+primary_degraded_level: L2
+levels: [L0, L2, L2F, L2R]
+zone: degradation
+# 재생 1회 값 집계. Phase 5 primary와 같게 구간 샘플 평균이다.
+stat: mean
+# 조건별 비교 표의 CI 수준. Phase 5와 같은 0.95(6블록이면 실제 96.9%)를 쓴다.
+compare_ci_level: 0.95
+
+# 앞뒤 기준: 북쪽 벽 기둥(맵 x, 가까운 면 ~ 먼 면). course.yaml 주석의 "특징(맵 x)"과 같고
+# tools/pillar_gain.py의 PILLARS와 같다. 열화 구간(맵 x 6.1~12.3)을 앞뒤로 감싸는 1, 2번만 닻으로 쓴다.
+pillars:
+  - {name: pillar_1, x: [3.73, 4.63]}
+  - {name: pillar_2, x: [12.78, 13.68]}
+anchor_pillars: [pillar_1, pillar_2]
+# 기둥 검출(tools/pillar_gain.py와 같은 방식과 같은 기본값).
+pillar_detect:
+  # 오른쪽 정면(-pi/2) 기준 각도 창(rad)
+  half_window: 0.25
+  # 기둥으로 볼 벽 거리 감소(m)
+  drop: 0.22
+  # 기둥으로 볼 최소 구간 길이(m)
+  min_width: 0.35
+  # 벽 거리를 쓸 수 있는 범위(m)
+  range_min: 0.05
+  range_max: 6.0
+  min_beams: 5
+# 검출된 dip을 어느 기둥으로 볼지: 기하 모델이 예상한 station과의 차가 이보다 작아야 한다(m).
+pillar_match_tol: 0.8
+
+# 과신 신호 판정(docs/phase5_cause_analysis.md 0.2절). 결과를 본 뒤 바꾸지 않는다.
+overconfidence:
+  # 조건 1: |e_along|이 커지고 동시에 sigma_along이 작아진 블록 수가 이 값 이상
+  min_blocks_both: 5
+  required_blocks: 6
+  # 조건 2: 정규화 오차 블록 중앙값이 L0의 이 배수 이상
+  norm_ratio: 1.5
+
+# 실현 가능성(4절). 제어적으로 의미 있는 차이가 나올 수 있는지 숫자로 본다.
+feasibility:
+  # MPC 예측 구간(mpc.yaml, feature/m3-mpc). 예측 거리 L = v_max * N * dt.
+  mpc_horizon_n: 20
+  mpc_dt: 0.05
+  # 실측 gain 7630과 ERPM 상한 +-5000에서 나오는 속도 상한(m/s)
+  v_max: 0.66
+  # 좌우 여유(m). 사용자 제시값 1.03.
+  lateral_margin: 1.03
+  # 같은 양을 course.yaml로 다시 계산한 값: 복도 폭 2.875 / 2 - 차폭 0.27 / 2 - 벽 여유 0.30 = 1.0025.
+  # 더 작은 쪽이 "차이가 작다"는 결론에는 보수적이므로 표에 같이 적는다.
+  lateral_margin_geom: 1.0025
+  # 모터 기동 하한. 2000 ERPM / gain 7630 = 0.262 m/s. 제어로 쓸 수 있는 속도 폭은 v_max - 이 값이다.
+  v_min_motor: 0.262
+  # P와 B1의 평균 속도 일치 허용 오차(experiment.yaml speed_match_tolerance). 이보다 작은
+  # 속도 차이는 두 조건을 구분하지 못한다.
+  speed_match_tolerance: 0.05

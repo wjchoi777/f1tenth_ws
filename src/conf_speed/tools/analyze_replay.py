@@ -176,8 +176,12 @@ def fmt(v, digits=4):
     return '%s' % (v,)
 
 
-def summarize(bases, rows):
-    lines = ['# 재생 분석 요약', '',
+def summarize(bases, rows, note=None):
+    lines = ['# 재생 분석 요약', '']
+    if note:
+        # 데이터 출처 한계를 표 바로 위에 둔다. 요약만 보고 결과를 인용하는 일을 막으려는 것이다.
+        lines += ['> **%s**' % note, '']
+    lines += ['',
              '값은 열화 구간(degradation) 샘플 중앙값을 반복 재생 사이 중앙값으로 묶은 것이다. [최소~최대]는 반복 간 범위.',
              'Quality 후보는 클수록 나쁘고 Confidence는 작을수록 나쁘다. e_lat_abs는 |AMCL 좌우 - 벽 맞춤 좌우|(m).',
              '실패한 재생도 아래 실행 목록에 남긴다. 판정은 analysis/phase5.py가 config/phase5_criteria.yaml 기준(재생별 구간 평균)으로만 한다.', '']
@@ -202,7 +206,7 @@ def summarize(bases, rows):
     return '\n'.join(lines) + '\n'
 
 
-def plot(series_by_run, out_dir):
+def plot(series_by_run, out_dir, note=None):
     """블록마다 s(주행 거리)에 따른 후보 신호. matplotlib이 없으면 건너뛴다."""
     try:
         import matplotlib
@@ -234,6 +238,10 @@ def plot(series_by_run, out_dir):
         axes[-1].set_xlabel('trial distance s (m), gray = degradation zone')
         fig.suptitle(block)
         fig.tight_layout()
+        if note:
+            # 그림만 떼어 보더라도 사후 보정 데이터임을 알 수 있게 아래에 적는다.
+            fig.subplots_adjust(bottom=0.09)
+            fig.text(0.01, 0.005, note, fontsize=6, color='#777777')
         fig.savefig(os.path.join(out_dir, block + '.png'), dpi=120)
         plt.close(fig)
 
@@ -243,6 +251,7 @@ def main():
     parser.add_argument('root')
     parser.add_argument('--out')
     parser.add_argument('--no-plots', action='store_true')
+    parser.add_argument('--note', help='요약과 그림에 넣을 데이터 출처 한계 한 줄')
     args = parser.parse_args()
     root = os.path.abspath(os.path.expanduser(args.root))
     out = args.out or os.path.join(root, 'results')
@@ -268,11 +277,11 @@ def main():
                             for k in FIELDS))
     with open(os.path.join(out, 'runs.json'), 'w') as stream:
         json.dump(bases, stream, indent=2, sort_keys=True)
-    summary = summarize(bases, rows)
+    summary = summarize(bases, rows, args.note)
     with io.open(os.path.join(out, 'summary.md'), 'w', encoding='utf-8') as stream:
         stream.write(summary)
     if not args.no_plots and series:
-        plot(series, os.path.join(out, 'plots'))
+        plot(series, os.path.join(out, 'plots'), args.note)
     print(summary.encode('utf-8') if sys.version_info[0] == 2 else summary)
 
 

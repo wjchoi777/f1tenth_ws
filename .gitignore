@@ -8,3 +8,6 @@ src/CMakeLists.txt
 
 # 실험 출력(rosbag, manifest, 결과표)은 커밋하지 않는다
 conf_speed_runs/
+
+# 실차 bag 원본과 보정 bag(용량이 커서 커밋하지 않는다)
+bags/

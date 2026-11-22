@@ -16,7 +16,7 @@ from conf_speed.estop import (REASON_NONE, REASON_OBSTACLE, REASON_SCAN_LOST,  #
                               stopping_distance, zone_bounds)
 
 # config/estop.yaml의 초기값과 같게 맞춘다. 숫자가 갈라지면 테스트가 실차 설정을 못 지킨다.
-CFG = dict(car_width=0.27, lateral_margin=0.10, front_offset=0.21,
+CFG = dict(car_width=0.27, lateral_margin=0.10, front_offset=0.16,
            decel=2.0, reaction_time=0.15, margin=0.25,
            min_beams=3, scan_timeout=0.3)
 
@@ -74,8 +74,8 @@ class TestZone(unittest.TestCase):
 
     def test_zone_bounds(self):
         x_min, x_max, half = zone_bounds(2.0, CFG)
-        self.assertAlmostEqual(0.21, x_min)
-        self.assertAlmostEqual(0.21 + 1.55, x_max)
+        self.assertAlmostEqual(0.16, x_min)
+        self.assertAlmostEqual(0.16 + 1.55, x_max)
         # 반폭 = 차 반폭 0.135 + 여유 0.10
         self.assertAlmostEqual(0.235, half)
 
@@ -84,7 +84,7 @@ class TestZone(unittest.TestCase):
         self.assertGreater(x_max, x_min)
 
     def test_beam_angle_limit(self):
-        self.assertAlmostEqual(math.atan2(0.235, 0.21), beam_angle_limit(0.21, 0.235))
+        self.assertAlmostEqual(math.atan2(0.235, 0.16), beam_angle_limit(0.16, 0.235))
         # 구역이 원점을 포함하면 각도를 좁힐 근거가 없다
         self.assertAlmostEqual(math.pi, beam_angle_limit(0.0, 0.235))
 
@@ -118,7 +118,7 @@ class TestCorridorWalls(unittest.TestCase):
         self.assertEqual(0, beams)
 
     def test_far_front_wall_does_not_trigger(self):
-        # 2.0m/s에서 구역은 x 0.21~1.76m다. 3m 앞 끝벽은 아직 안 걸린다
+        # 2.0m/s에서 구역은 x 0.16~1.71m다. 3m 앞 끝벽은 아직 안 걸린다
         ranges = corridor_scan(front_wall_x=3.0)
         beams, _ = zone_beams(ranges, 2.0)
         self.assertEqual(0, beams)
@@ -126,14 +126,14 @@ class TestCorridorWalls(unittest.TestCase):
 
 class TestObstacle(unittest.TestCase):
     def test_front_wall_inside_zone_triggers(self):
-        # 1.0m 앞 벽은 2.0m/s 구역(1.76m) 안이다
+        # 1.0m 앞 벽은 2.0m/s 구역(1.71m) 안이다
         ranges = corridor_scan(front_wall_x=1.0)
         beams, min_range = zone_beams(ranges, 2.0)
         self.assertGreaterEqual(beams, CFG['min_beams'])
         self.assertAlmostEqual(1.0, min_range, places=2)
 
     def test_same_wall_not_triggered_at_low_speed(self):
-        # 같은 벽이 정지 상태에서는 구역(0.46m) 밖이다. 구역이 속도에 비례한다는 뜻이다
+        # 같은 벽이 정지 상태에서는 구역(0.41m) 밖이다. 구역이 속도에 비례한다는 뜻이다
         ranges = corridor_scan(front_wall_x=1.0)
         beams, _ = zone_beams(ranges, 0.0)
         self.assertEqual(0, beams)

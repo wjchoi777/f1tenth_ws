@@ -19,9 +19,11 @@ reset_service: /safety/estop_reset
 rate: 40.0
 
 zone:
-  # 라이다 원점에서 차체 앞끝까지(m). base_link->laser x 0.24, wheelbase 0.33 기준 추정값이다.
-  # 이 값보다 가까운 점은 차체 자신이거나 믿을 수 없는 반사다. 실측 후 확정
-  front_offset: 0.21
+  # 라이다 원점에서 차체 앞끝까지(m). 2026-11-22 사용자 줄자 실측 16cm.
+  # 이 값보다 가까운 점은 차체 자신이거나 믿을 수 없는 반사다.
+  # 이전 값 0.21은 base_link->laser x 0.24와 wheelbase 0.33에서 뽑은 추정값이었다.
+  # 작아졌으므로 구역이 앞으로 5cm 길어진다(더 일찍 걸린다). 안전 쪽 변화다.
+  front_offset: 0.16
   # 구역 반폭 = 차 반폭(course.yaml vehicle.width / 2 = 0.135) + 이 여유
   lateral_margin: 0.10
   # 제동 감속도(m/s^2). MPC의 a_min 크기(2.0)와 같게 둔다. 더 크게 잡으면 구역이 짧아져 늦게 걸린다

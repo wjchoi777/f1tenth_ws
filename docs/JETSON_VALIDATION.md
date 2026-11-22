@@ -15,6 +15,27 @@
   트랙에 맞는 `path_*.yaml`로 만든다. levine 경로를 실차에 쓰지 않는다.
 - `speed_to_erpm_gain` 보정 전에는 v_min(1.0m/s = 2000 ERPM 가정)을 확정값으로 쓰지 않는다
 
+### 0.1 robo 저장소(Jetson `~/catkin_ws/src/robo`)도 같이 맞춘다 — 사람이 직접 한다
+
+`conf_speed`의 `config/car_vesc.yaml`은 robo의 `config/vesc.yaml`(`inha.launch`가 읽는다)과 **같은 값이어야
+한다.** 같은 roscore에서 둘을 같이 띄우면 나중에 뜬 쪽이 루트 파라미터를 덮어쓰기 때문이다. 2026-11-22에
+`conf_speed` 쪽만 고쳤으므로, 실차 세션 전에 robo 쪽을 사람이 직접 아래와 같이 맞춘다. **이 저장소에서는
+robo를 수정할 수 없다(별도 저장소다). 여기 적는 것은 절차뿐이다.**
+
+| 파라미터 | robo 현재 | 맞출 값 | 근거 |
+|---|---|---|---|
+| `speed_to_erpm_gain` | 2000 | **7630** | 맵 정합 7629, 줄자 기둥 간격 교차 확인 7627 ± 16 (`car_vesc.yaml` 주석) |
+| `wheelbase` | 0.25 | **0.33** | 2026-11-13 차량 실측 (`course.yaml vehicle.wheelbase`) |
+
+```bash
+# Jetson에서 사람이 실행한다. 바꾸기 전 값을 먼저 적어 둔다.
+grep -n "speed_to_erpm_gain\|wheelbase" ~/catkin_ws/src/robo/config/vesc.yaml
+# 수정 후 bringup을 다시 띄우고, 한 번은 바퀴를 띄운 상태로 확인한다.
+```
+
+바꾼 뒤 확인: 저속 주행 1회에서 `/trial/distance`와 줄자 거리가 3% 안에 들어오는지
+([mpc_b0_minimal_check.md](mpc_b0_minimal_check.md)의 gain 확인 주행). 안 맞으면 그 자리에서 멈추고 기록한다.
+
 ## 1. 설치와 오프라인 테스트 (구동 없음)
 
 ```bash

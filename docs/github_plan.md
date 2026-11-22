@@ -151,7 +151,7 @@ wheelbase 0.33 m, 차 폭 0.27 m, base_link→laser x 0.24 m를 course.yaml, car
 
 **[M1-1.2] car.launch 실차 bringup 확인** / hardware / M1 실차 준비 / open, **In Progress**
 ```markdown
-바퀴를 띄운 상태에서 `roslaunch conf_speed car.launch map:=<맵> controller:=false`. 모터·서보 명령은 보내지 않는다.
+바퀴를 띄운 상태에서 `roslaunch conf_speed car.launch`(controller 기본값 false). 모터·서보 명령은 보내지 않는다.
 - 완료 기준: 노드 11개 기동, `/scan` 약 40 Hz, `/odom`, `/sensors/core`, `/trial/distance`, TF base_link→laser 확인, `/commands/*` 발행자 0, 끝나면 전부 종료
 - 예상 작업일: 0.5일
 ```

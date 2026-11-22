@@ -5,7 +5,8 @@
 예) python tools/check_bags.py ~/conf_speed_trials          (Jetson, 기록 직후 현장에서)
     python tools/check_bags.py ~/f1tenth_ws/bags/*.bag       (노트북)
 
-보는 것: 필수 토픽, scan·odom 주기, 출발 전 정지 시간, 주행 거리가 열화 구간 끝을 넘었는지, 오도메트리 점프.
+보는 것: 필수 토픽, scan·odom 주기, 출발 전 정지 시간, 주행 거리가 열화 구간 끝을 넘었는지,
+주행 거리가 코스 길이에 비해 터무니없이 크지 않은지(gain 설정 오류), 오도메트리 점프.
 Quality 값은 보지 않는다(결과를 보고 bag을 고르면 선택 편향이 생긴다). FAIL bag도 지우지 말고 이유를 기록한다.
 """
 from __future__ import division, print_function
@@ -77,6 +78,12 @@ def check(path, cfg, course, dist_cfg):
         fails.append('max distance %.2f m < %s end %.2f m' % (s_max, c['must_pass_zone'], must))
     elif s_max < should:
         warns.append('max distance %.2f m < %s end %.2f m' % (s_max, c['should_pass_zone'], should))
+    # 상한도 본다. 주행 거리가 코스 길이의 몇 배가 되면 gain 설정이 틀린 것이다(2026-11-20 원본 bag 192m).
+    # 복도에서 실제로 더 멀리 갈 수는 있어서 느슨하게 잡는다. 근거는 replay.yaml 주석에 있다.
+    limit = course['zones'][c['max_distance_zone']][1] * c['max_distance_factor']
+    if s_max > limit:
+        fails.append('max distance %.2f m > %.2f m (%s end x %.1f): check speed_to_erpm_gain'
+                     % (s_max, limit, c['max_distance_zone'], c['max_distance_factor']))
     if acc.skipped:
         warns.append('%d odometry jumps skipped' % acc.skipped)
     return dict(path=path, ok=not fails, fails=fails, warns=warns, duration=dur, scan=scan, scan_hz=scan_hz,

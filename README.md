@@ -1111,10 +1111,11 @@ python src/conf_speed/tests/test_course.py
 
 ```bash
 # 세션 시작: 조건과 레벨을 정해 띄운다(제어기는 disabled로 시작하고 0 명령을 내므로 서보가 중앙으로 간다)
-roslaunch conf_speed car.launch map:=<복도맵.yaml> path_file:=<경로.csv> condition:=B0 scan_mask_level:=L0
+# map과 path_file 기본값은 course.yaml의 코스와 같다. 다른 코스를 쓸 때만 넘긴다.
+roslaunch conf_speed car.launch controller:=true condition:=B0 scan_mask_level:=L0
 
-# 하드웨어와 기록만 점검할 때(구동 명령 없음)
-roslaunch conf_speed car.launch map:=<복도맵.yaml> controller:=false
+# 하드웨어와 기록만 점검할 때(구동 명령 없음). controller 기본값이 false다
+roslaunch conf_speed car.launch
 
 # trial마다: 차를 출발 마커에 놓은 뒤
 python src/conf_speed/tools/start_trial.py --condition B0 --level L0 --trial 1 --placement "marker ok"

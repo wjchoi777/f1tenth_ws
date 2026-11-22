@@ -21,6 +21,8 @@
   <arg name="mask_mode" default="always"/>
   <!-- 차량 bringup의 Ackermann 입력 토픽에 맞춘다(예: /vesc/high_level/ackermann_cmd_mux/input/nav_0). -->
   <arg name="drive_topic" default="/ackermann_cmd"/>
+  <!-- 전방 비상 정지. 끄는 것은 바퀴를 띄운 점검 때만이다(docs/estop.md). -->
+  <arg name="estop" default="true"/>
   <!-- 기본값 false: 띄우는 것만으로 서보가 중앙으로 가지 않게 한다. 주행 trial에서만 true로 넘긴다.
        제어기는 /speed_control/enable=true 전에는 0 명령(속도 0, 조향 0)만 내지만, 그 0 명령 자체가
        서보를 움직인다. 점검으로 띄울 때가 주행보다 훨씬 많아 안전한 쪽을 기본으로 둔다. -->
@@ -73,6 +75,13 @@
 
   <node pkg="conf_speed" name="d_min" type="d_min_node.py" output="screen">
     <rosparam command="load" file="$(find conf_speed)/config/d_min.yaml"/>
+  </node>
+
+  <!-- 전방 비상 정지(roadmap 3.3). /scan_raw 전방 구역만 보고 /safety/estop을 낸다.
+       d_min(270도 전체 최소 거리)은 안전 지표용으로 그대로 두고, 비상 정지는 이 노드가 한다. -->
+  <node pkg="conf_speed" name="estop" type="estop_node.py" output="screen" if="$(arg estop)">
+    <rosparam command="load" file="$(find conf_speed)/config/estop.yaml"/>
+    <rosparam command="load" file="$(arg course_config)" ns="course"/>
   </node>
 
   <node pkg="conf_speed" name="speed_controller" type="speed_controller_node.py" output="screen"

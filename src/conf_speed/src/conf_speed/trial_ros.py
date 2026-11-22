@@ -51,6 +51,27 @@ def reset_distance(cfg, timeout=5.0):
     return resp.message
 
 
+def reset_estop(cfg, timeout=5.0):
+    u"""전방 비상 정지 래치를 푼다. trial 시작 때 부른다.
+
+    비상 정지는 자동으로 풀리지 않으므로(docs/estop.md), 지난 trial에서 걸린 채로 남아 있으면
+    다음 trial이 출발하지 못한다. 전방에 장애물이 있거나 scan이 끊긴 상태면 노드가 해제를
+    거부하는데, 그것은 설정이 아직 안 됐다는 뜻이라 trial을 시작하지 않고 멈춘다.
+    """
+    name = cfg['tools'].get('estop_reset_service')
+    if not name:
+        return 'estop_reset_service가 trial.yaml에 없어 건너뛴다'
+    try:
+        rospy.wait_for_service(name, timeout=timeout)
+    except rospy.ROSException:
+        # 바퀴 띄운 점검에서 car.launch estop:=false로 띄울 수 있다. 그 사실을 기록에 남긴다.
+        return 'estop reset service(%s)가 없다 - estop 노드가 꺼져 있다' % name
+    resp = rospy.ServiceProxy(name, Trigger)()
+    if not resp.success:
+        raise RuntimeError('estop reset failed: %s' % resp.message)
+    return resp.message
+
+
 def send_initial_pose(cfg, wait_amcl=True):
     """출발점 좌표를 /initialpose로 보내고, AMCL이 그 근처로 수렴했는지 확인한다.
 

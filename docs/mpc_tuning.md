@@ -206,4 +206,5 @@ rostopic echo -b <bag> -p /mpc/debug/solve_time_ms > /tmp/solve.csv
   구조로 지키려고 목표 속도를 별도 노드(`v_ref_node.py`)로 뗐다.
 - 최저 속도 제한은 주행 중에만 적용한다. 정지 구간, 비상 정지, disabled는 반드시 0을 허용한다.
 - 정지와 열화 구간 판정은 `/trial/distance`(오도메트리)로 한다. localization pose로 바꾸지 않는다.
+- 전방 비상 정지(`estop_node.py`)는 바닥 주행 trial에서 끄지 않는다([estop.md](estop.md)).
 - 클리핑과 최저 속도 제한은 이 제어 코드에서만 한다. 하위 노드가 명령값을 바꾸지 않게 한다.

@@ -49,7 +49,7 @@ FIELDS = ['t', 'mode', 'note', 'e_y', 'e_psi', 'path_s', 'curvature', 'e_y_predi
           'confidence_age', 'confidence_stale', 'distance', 'has_distance']
 
 # QP를 아예 돌리지 않는 모드. 여기서 solved=False인 것은 풀이 실패가 아니다.
-NO_QP_MODES = ('estop', 'disabled', 'no_pose', 'stale_pose', 'stop_hard')
+NO_QP_MODES = ('estop', 'estop_lost', 'disabled', 'no_pose', 'stale_pose', 'stop_hard')
 
 PROCS = []
 

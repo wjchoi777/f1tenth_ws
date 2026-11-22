@@ -19,6 +19,7 @@ add_message_files(FILES
   DMin.msg
   Quality.msg
   MpcDebug.msg  # MPC(M3)
+  EstopState.msg  # 전방 비상 정지(3.3)
 )
 
 generate_messages(DEPENDENCIES std_msgs)
@@ -41,6 +42,7 @@ catkin_install_python(PROGRAMS
   scripts/trial_distance_node.py
   scripts/static_tf_node.py
   scripts/v_ref_node.py  # MPC(M3)
+  scripts/estop_node.py  # 전방 비상 정지(3.3)
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )
 

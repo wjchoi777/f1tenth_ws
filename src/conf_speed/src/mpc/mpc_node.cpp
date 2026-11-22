@@ -60,6 +60,7 @@ class MpcNode {
  private:
   enum Mode {
     MODE_ESTOP,
+    MODE_ESTOP_LOST,
     MODE_DISABLED,
     MODE_NO_POSE,
     MODE_STALE_POSE,
@@ -114,6 +115,7 @@ class MpcNode {
   double conf_drop_window_;
   double conf_failsafe_speed_;
   double conf_hold_;
+  double estop_timeout_;
   int solve_fail_limit_;
 
   // 입력
@@ -127,6 +129,9 @@ class MpcNode {
   bool has_v_ref_;
   bool enabled_;
   bool estop_;
+  // Bool 메시지에는 header가 없어서 받은 시각을 직접 적어 둔다.
+  ros::Time estop_stamp_;
+  bool has_estop_;
   double distance_;
   bool has_distance_;
   conf_speed::Confidence conf_;
@@ -152,6 +157,7 @@ class MpcNode {
 const char* MpcNode::modeName(Mode m) {
   switch (m) {
     case MODE_ESTOP: return "estop";
+    case MODE_ESTOP_LOST: return "estop_lost";
     case MODE_DISABLED: return "disabled";
     case MODE_NO_POSE: return "no_pose";
     case MODE_STALE_POSE: return "stale_pose";
@@ -174,6 +180,7 @@ MpcNode::MpcNode(ros::NodeHandle& nh, ros::NodeHandle& pnh)
       has_v_ref_(false),
       enabled_(false),
       estop_(false),
+      has_estop_(false),
       distance_(0.0),
       has_distance_(false),
       has_conf_(false),
@@ -236,6 +243,7 @@ MpcNode::MpcNode(ros::NodeHandle& nh, ros::NodeHandle& pnh)
   conf_drop_window_ = must<double>(pnh_, "failsafe/confidence_drop_window");
   conf_failsafe_speed_ = must<double>(pnh_, "failsafe/speed");
   conf_hold_ = must<double>(pnh_, "failsafe/confidence_hold_s");
+  estop_timeout_ = must<double>(pnh_, "failsafe/estop_timeout");
   solve_fail_limit_ = must<int>(pnh_, "failsafe/solve_fail_limit");
 
   if (!(0.0 < v_min_ && v_min_ <= cfg_.v_max)) {
@@ -307,9 +315,12 @@ void MpcNode::onEnable(const std_msgs::Bool::ConstPtr& msg) {
 }
 
 void MpcNode::onEstop(const std_msgs::Bool::ConstPtr& msg) {
-  // 비상 정지는 한 번 켜지면 이 노드에서 풀지 않는다. 다시 띄우거나 false를 명시적으로 받아야 한다.
+  // 래치와 해제는 비상 정지 노드(estop_node.py)가 한다. 이 노드는 받은 값을 그대로 쓴다.
+  // 그래야 해제 조건(장애물 사라짐 + 차가 멈춤)이 한 곳에만 있다.
   estop_ = msg->data;
-  if (estop_) ROS_WARN("mpc: 비상 정지 입력을 받았다");
+  estop_stamp_ = ros::Time::now();
+  has_estop_ = true;
+  if (estop_) ROS_WARN_THROTTLE(1.0, "mpc: 비상 정지 입력을 받았다");
 }
 
 void MpcNode::onDistance(const std_msgs::Float64::ConstPtr& msg) {
@@ -424,6 +435,14 @@ void MpcNode::tick(const ros::TimerEvent&) {
   // --- 우선순위 1: 무조건 정지. 어떤 계산보다 먼저 본다 ---
   if (estop_) {
     publishCmd(now, MODE_ESTOP, 0.0, 0.0, 0.0, NULL, NULL, NULL, -1.0, "");
+    return;
+  }
+  // 비상 정지 노드가 죽으면 마지막 false가 남아 보호가 조용히 사라진다. 한 번이라도 받은 뒤에는
+  // 끊김을 정지로 본다. 한 번도 받지 않았으면 검사하지 않는다(그 노드 없이 MPC만 띄우는 점검용).
+  if (has_estop_ && estop_timeout_ > 0.0 &&
+      (now - estop_stamp_).toSec() > estop_timeout_) {
+    publishCmd(now, MODE_ESTOP_LOST, 0.0, 0.0, 0.0, NULL, NULL, NULL, -1.0,
+               "비상 정지 노드가 끊겼다");
     return;
   }
   if (!enabled_) {

@@ -37,7 +37,8 @@ rosrun tf tf_echo base_link laser
 제어기 없이 띄워서 localization 파이프라인만 측정한다.
 
 ```bash
-roslaunch conf_speed car.launch map:=<map.yaml> path_file:=<path.csv> controller:=false scan_mask_level:=L2
+# map, path_file, controller는 기본값(course.yaml 코스, controller:=false)을 쓴다
+roslaunch conf_speed car.launch scan_mask_level:=L2
 ```
 
 다른 터미널에서 각 60초 이상:

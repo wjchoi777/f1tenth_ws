@@ -4,11 +4,16 @@
      urg_node, base_link→laser TF를 함께 띄운다. 이미 다른 bringup(robo/inha.launch 등)이 떠 있으면
      bringup:=false로 띄우거나 그쪽을 먼저 끈다. 띄우기 전에 rosnode list로 같은 이름의 노드가 없는지 확인한다.
      제어기는 /speed_control/enable=true를 받기 전까지 0 명령(속도 0, 조향 0)만 낸다. 그래서 controller:=true로
-     띄우면 서보가 중앙으로 간다. 출발(enable)은 사람이 한다(docs/experiment_design.md).
+     띄우면 서보가 중앙으로 간다. 기본값은 controller:=false이고, 주행 trial에서만 controller:=true로 넘긴다.
+     출발(enable)은 사람이 한다(docs/experiment_design.md).
+     map, path_file 기본값은 course.yaml의 코스와 같다(아래 arg 주석).
      주의: 현재 제어기 경로(path.py)는 닫힌 루프 전용이다. 직선 편도 경로 지원은 다음 작업이다. -->
 <launch>
-  <arg name="map"/>
-  <arg name="path_file"/>
+  <!-- 기본값은 course.yaml의 코스 하나(map.yaml, path.csv의 straight 배치)와 같게 둔다.
+       매번 긴 경로를 손으로 넣다가 다른 맵·경로를 섞는 실수를 막으려는 것이다.
+       다른 코스를 쓸 때만 넘긴다. course.yaml을 바꾸면 여기 기본값도 같이 바꾼다. -->
+  <arg name="map" default="$(find conf_speed)/maps/corridor_20261119_204017.yaml"/>
+  <arg name="path_file" default="$(find conf_speed)/config/paths/course_straight.csv"/>
   <arg name="condition" default="B0"/>
   <arg name="b1_speed" default="none"/>
   <arg name="scan_mask_level" default="L0"/>
@@ -16,7 +21,10 @@
   <arg name="mask_mode" default="always"/>
   <!-- 차량 bringup의 Ackermann 입력 토픽에 맞춘다(예: /vesc/high_level/ackermann_cmd_mux/input/nav_0). -->
   <arg name="drive_topic" default="/ackermann_cmd"/>
-  <arg name="controller" default="true"/>
+  <!-- 기본값 false: 띄우는 것만으로 서보가 중앙으로 가지 않게 한다. 주행 trial에서만 true로 넘긴다.
+       제어기는 /speed_control/enable=true 전에는 0 명령(속도 0, 조향 0)만 내지만, 그 0 명령 자체가
+       서보를 움직인다. 점검으로 띄울 때가 주행보다 훨씬 많아 안전한 쪽을 기본으로 둔다. -->
+  <arg name="controller" default="false"/>
   <arg name="bringup" default="true"/>
   <arg name="odom_tf" default="true"/>
   <arg name="trial_config" default="$(find conf_speed)/config/trial.yaml"/>

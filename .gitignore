@@ -8,7 +8,3 @@ src/CMakeLists.txt
 
 # 실험 출력(rosbag, manifest, 결과표)은 커밋하지 않는다
 conf_speed_runs/
-
-# 파이썬 바이트코드
-*.pyc
-__pycache__/

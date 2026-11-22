@@ -1,0 +1,154 @@
+#!/usr/bin/env python
+# -*- coding: utf-8 -*-
+"""MPC B0 최소 검증(docs/mpc_b0_minimal_check.md)에서 bag 하나에서 볼 숫자를 뽑는다. 분석 전용.
+
+이 검증은 연구 결론에 포함하지 않는다. 엔지니어링 확인용이다.
+
+예) python tools/b0_check.py ~/conf_speed_trials/trial_007_B0_L0.bag --out /tmp/b0_007.json
+
+/mpc/debug만 있으면 돈다. 메시지 정의는 bag 안에 들어 있어서 conf_speed를 빌드하지 않은 환경에서도
+읽힌다. 숫자는 config/b0_check.yaml에 두고 코드에 박지 않는다(AGENTS.md).
+
+보는 것: 모드별 주기 수, QP 실패, 풀이 시간 분위수, 횡오차·heading 오차, 조향 명령 평균,
+조향 한계 도달 비율과 연속 포화 최장 시간, 속도.
+합격 판정은 하지 않는다. 사전에 합의된 상한이 있는 항목만 문서에서 비교한다.
+"""
+from __future__ import division, print_function
+
+import argparse
+import json
+import math
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PKG = os.path.dirname(HERE)
+sys.path.insert(0, os.path.join(PKG, 'src'))
+from conf_speed.course import load_course  # noqa: E402
+from conf_speed.trial import load_yaml, zone_of  # noqa: E402
+
+
+def percentile(values, q):
+    if not values:
+        return None
+    s = sorted(values)
+    return s[max(0, min(len(s) - 1, int(math.ceil(q / 100.0 * len(s))) - 1))]
+
+
+def stats(values):
+    if not values:
+        return dict(n=0, mean=None, max=None, rms=None, p50=None, p95=None, p99=None)
+    return dict(n=len(values), mean=sum(values) / len(values), max=max(values),
+                rms=math.sqrt(sum(v * v for v in values) / len(values)),
+                p50=percentile(values, 50), p95=percentile(values, 95), p99=percentile(values, 99))
+
+
+def saturation_runs(times, flags):
+    """조향 포화가 연속으로 유지된 구간 길이(s) 목록. 가장 긴 것이 '지속적 포화' 판단 재료다."""
+    runs, start = [], None
+    for t, f in zip(times, flags):
+        if f and start is None:
+            start = t
+        elif not f and start is not None:
+            runs.append(t - start)
+            start = None
+    if start is not None and times:
+        runs.append(times[-1] - start)
+    return runs
+
+
+def analyze(bag_path, cfg, course):
+    import rosbag
+    rows = []
+    with rosbag.Bag(bag_path) as bag:
+        topics = bag.get_type_and_topic_info().topics
+        if cfg['debug_topic'] not in topics:
+            raise SystemExit('%s가 bag에 없다: %s' % (cfg['debug_topic'], bag_path))
+        for unused, msg, t in bag.read_messages(topics=[cfg['debug_topic']]):
+            rows.append(dict(t=t.to_sec(), mode=msg.mode, e_y=msg.e_y, e_psi=msg.e_psi, v=msg.v,
+                             steering=msg.steering_cmd, speed_cmd=msg.speed_cmd, solved=bool(msg.solved),
+                             solve_ms=msg.solve_time_ms, slack=bool(msg.slack_used),
+                             distance=msg.distance, has_distance=bool(msg.has_distance)))
+    if not rows:
+        raise SystemExit('%s에 메시지가 없다' % cfg['debug_topic'])
+    max_steer = float(course['vehicle']['max_steering'])
+    limit = max_steer * float(cfg['saturation_ratio'])
+    zone = cfg['zone']
+    sel = [r for r in rows if r['mode'] == 'drive']
+    zoned = [r for r in sel if r['has_distance'] and zone_of(r['distance'], course['zones']) == zone]
+    modes = {}
+    for r in rows:
+        modes[r['mode']] = modes.get(r['mode'], 0) + 1
+    sat_flags = [abs(r['steering']) >= limit for r in sel]
+    runs = saturation_runs([r['t'] for r in sel], sat_flags)
+    steer = [r['steering'] for r in sel]
+    out = dict(
+        bag=os.path.basename(bag_path), cycles=len(rows), modes=modes,
+        drive_cycles=len(sel), zone=zone, zone_cycles=len(zoned),
+        solve_fail=sum(1 for r in rows if not r['solved']),
+        slack_cycles=sum(1 for r in rows if r['slack']),
+        solve_time_ms=stats([r['solve_ms'] for r in rows if r['solved']]),
+        # 횡오차와 heading 오차는 AMCL pose로 계산한 제어 수렴 지표다. 절대 위치 오차가 아니다
+        # (docs/mpc_tuning.md 3절 한계). 기록만 한다.
+        abs_e_y=stats([abs(r['e_y']) for r in zoned]),
+        abs_e_psi=stats([abs(r['e_psi']) for r in zoned]),
+        e_y_signed_mean=sum(r['e_y'] for r in zoned) / len(zoned) if zoned else None,
+        steering_mean=sum(steer) / len(steer) if steer else None,
+        steering_abs_mean=sum(abs(s) for s in steer) / len(steer) if steer else None,
+        steering_min=min(steer) if steer else None, steering_max=max(steer) if steer else None,
+        steering_limit_rad=limit, max_steering_rad=max_steer,
+        saturation_frac=sum(1 for f in sat_flags if f) / len(sat_flags) if sat_flags else None,
+        saturation_longest_s=max(runs) if runs else 0.0,
+        # 한쪽으로만 포화하는지. 앞바퀴 정렬이 틀어진 상태의 증거가 된다
+        saturation_positive=sum(1 for r in sel if r['steering'] >= limit),
+        saturation_negative=sum(1 for r in sel if r['steering'] <= -limit),
+        speed=stats([r['v'] for r in sel]),
+        speed_cmd=stats([r['speed_cmd'] for r in sel]),
+        distance_max=max([r['distance'] for r in rows if r['has_distance']] or [None]))
+    return out
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('bags', nargs='+')
+    parser.add_argument('--out', help='JSON 출력 경로')
+    parser.add_argument('--config', default=os.path.join(PKG, 'config', 'b0_check.yaml'))
+    args = parser.parse_args()
+    cfg = load_yaml(args.config)
+    course = load_course(os.path.join(PKG, 'config', 'course.yaml'))
+    results = []
+    for path in args.bags:
+        r = analyze(os.path.expanduser(path), cfg, course)
+        results.append(r)
+        print('--- %s' % r['bag'])
+        print('    주기 %d, drive %d, %s 구간 %d, QP 실패 %d, slack %d'
+              % (r['cycles'], r['drive_cycles'], r['zone'], r['zone_cycles'], r['solve_fail'],
+                 r['slack_cycles']))
+        st = r['solve_time_ms']
+        print('    풀이 시간 ms: p50 %s, p95 %s, p99 %s, max %s'
+              % (fmt(st['p50']), fmt(st['p95']), fmt(st['p99']), fmt(st['max'])))
+        print('    |e_y| 평균 %s, 최대 %s (기록만, 절대 위치 오차가 아니다)'
+              % (fmt(r['abs_e_y']['mean']), fmt(r['abs_e_y']['max'])))
+        print('    |e_psi| 평균 %s, 최대 %s' % (fmt(r['abs_e_psi']['mean']), fmt(r['abs_e_psi']['max'])))
+        print('    조향 평균 %s (|.| 평균 %s), 범위 [%s, %s]'
+              % (fmt(r['steering_mean']), fmt(r['steering_abs_mean']), fmt(r['steering_min']),
+                 fmt(r['steering_max'])))
+        print('    조향 포화(>= %s rad) 비율 %s, 최장 연속 %.2fs, +%d / -%d'
+              % (fmt(r['steering_limit_rad']), fmt(r['saturation_frac']), r['saturation_longest_s'],
+                 r['saturation_positive'], r['saturation_negative']))
+        print('    속도 평균 %s, 최대 %s, 주행 거리 최대 %s'
+              % (fmt(r['speed']['mean']), fmt(r['speed']['max']), fmt(r['distance_max'])))
+    if args.out:
+        with open(os.path.expanduser(args.out), 'w') as stream:
+            json.dump(results, stream, indent=2, sort_keys=True)
+        print('-> %s' % args.out)
+
+
+def fmt(v, digits=4):
+    if v is None:
+        return '-'
+    return ('%.' + str(digits) + 'g') % v
+
+
+if __name__ == '__main__':
+    main()

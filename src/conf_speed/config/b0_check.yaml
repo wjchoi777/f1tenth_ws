@@ -1,0 +1,12 @@
+# MPC B0 최소 검증에서 bag에서 숫자를 뽑을 때 쓰는 설정(tools/b0_check.py).
+# 이 검증은 연구 결론에 포함하지 않는다(docs/mpc_b0_minimal_check.md).
+# 합격 임계값은 여기에 두지 않는다. 사전에 합의된 상한이 있는 항목만 문서에서 비교하고,
+# 없는 항목(횡오차 상한, 지속 포화 시간)은 TODO로 남긴다. 결과를 본 뒤 임계값을 만들지 않는다.
+status: ANALYSIS
+
+debug_topic: /mpc/debug
+# 횡오차와 heading 오차를 묶어 볼 구간. 열화 구간은 masking이 켜지는 구간이다.
+zone: degradation
+# 조향 포화로 볼 기준. course.yaml vehicle.max_steering(0.21 rad)의 이 비율 이상이면 포화로 센다.
+# 0.95는 "명령이 한계에 붙었다"를 수 ms 지터 없이 세려는 값이다. 합격 판정 기준이 아니다.
+saturation_ratio: 0.95

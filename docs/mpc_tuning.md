@@ -4,6 +4,11 @@
 > 설계 근거는 [experiment_design.md 1.3](experiment_design.md#13-제어기-mpc), 규칙은 [AGENTS.md](../AGENTS.md).
 > 숫자는 `src/conf_speed/config/mpc.yaml`과 `config/v_ref.yaml`에만 둔다. 이 문서에 다시 적지 않는다.
 
+> **2026-11-23 숫자 정정.** 이 문서의 구간 숫자는 출발 마커가 맵 원점이던 때의 값(가속 끝 5.1,
+> 회복 끝 15.8, 정지 끝 20.3)이었다. 2026-11-20에 마커를 맵 x -1.77로 옮겨 station이 +1.75됐으므로
+> 현재 값(6.87 / 17.57 / 22.05, `course.yaml zone_presets.straight_remapped`)으로 고쳤다.
+> 맵 x 위치는 바뀌지 않았다.
+
 ## 0. 범위와 전제
 
 - 대상은 B0다. B0는 MPC 튜닝 기준이고 pilot에는 넣지 않는다(AGENTS.md).
@@ -73,7 +78,7 @@ rostopic pub -1 /speed_control/enable std_msgs/Bool "data: false"
 사람이 차 옆에서 따라가며 언제든 물리 차단할 수 있는 상태로 한다.
 
 1. `mpc.yaml`의 `limits.v_max`를 임시로 낮춰(예: 1.0) 저속만 나오게 한다.
-2. 출발 → 가속 구간(0~5.1 m)만 지나고 enable을 끈다.
+2. 출발 → 가속 구간(station 0~6.87 m)만 지나고 enable을 끈다.
 3. `/mpc/debug`에서 `e_y`, `steering_cmd`, `solve_time_ms`, `slack_used`를 본다.
 4. 좌우로 흔들리면(진동) 순서대로 본다.
    - `delay_compensation`이 실제 지연보다 작은지 (가장 흔한 원인)
@@ -83,10 +88,10 @@ rostopic pub -1 /speed_control/enable std_msgs/Bool "data: false"
 
 ### 2.3 목표 속도까지
 
-`v_max`를 설계값으로 되돌리고 코스를 끝까지 간다(정지 구간 15.8~20.3 m에서 섬).
+`v_max`를 설계값으로 되돌리고 코스를 끝까지 간다(정지 구간 station 17.57~22.05 m에서 섬).
 
 1. 정지 구간에 들어가면 `mode`가 `stop_zone`이 되고 `v_ref_used`가 0인지 본다.
-2. 20.3 m를 넘으면 `mode`가 `stop_hard`가 되고 `speed_cmd`가 정확히 0인지 본다.
+2. station 22.05 m를 넘으면 `mode`가 `stop_hard`가 되고 `speed_cmd`가 정확히 0인지 본다.
 3. 정지 위치를 줄자로 재서 기록한다. 오도메트리 오차만큼 밀린다.
 4. 매 trial 후 사람이 출발 마커에 다시 놓는다(수동 재배치).
 
@@ -103,7 +108,7 @@ rostopic pub -1 /speed_control/enable std_msgs/Bool "data: false"
 
 | # | 기준 | 측정 |
 |---|---|---|
-| 1 | 횡오차 RMS ≤ 5 cm | `/mpc/debug`의 `e_y`, 가속 끝(5.1 m) ~ 회복 끝(15.8 m) 구간 |
+| 1 | 횡오차 RMS ≤ 5 cm | `/mpc/debug`의 `e_y`, 가속 끝(station 6.87 m) ~ 회복 끝(station 17.57 m) 구간 |
 | 2 | 횡오차 최대 ≤ 15 cm | 같은 구간의 `max abs(e_y)` |
 | 3 | 풀이 성공 100% | 그 trial에서 QP를 돌린 모든 주기에 `solved == true` |
 | 4 | Jetson 풀이 시간 p99 < 15 ms | 같은 trial의 `solve_time_ms` (4절) |

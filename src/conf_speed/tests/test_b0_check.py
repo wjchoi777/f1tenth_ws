@@ -66,6 +66,53 @@ class SaturationRunsTest(unittest.TestCase):
         self.assertEqual([], b0_check.saturation_runs([], []))
 
 
+class SaturationTest(unittest.TestCase):
+    """통과 기준 3: 열화 구간에서 |조향| >= 0.20 rad가 1.0초 이상 연속이면 '지속적 포화'다."""
+
+    def rows(self, pairs):
+        return [dict(t=t, steering=d) for t, d in pairs]
+
+    def test_no_saturation(self):
+        got = b0_check.saturation(self.rows([(0.0, 0.0), (0.05, 0.1)]), 0.20, 1.0)
+        self.assertFalse(got['sustained'])
+        self.assertAlmostEqual(0.0, got['frac'])
+        self.assertAlmostEqual(0.0, got['longest_s'])
+
+    def test_short_burst_is_not_sustained(self):
+        # 20Hz에서 10주기 포화. 길이는 포화 시작부터 해제 시각까지로 재므로 0.50s다
+        pairs = [(0.05 * i, 0.21 if i < 10 else 0.0) for i in range(40)]
+        got = b0_check.saturation(self.rows(pairs), 0.20, 1.0)
+        self.assertAlmostEqual(0.50, got['longest_s'], places=9)
+        self.assertFalse(got['sustained'])
+
+    def test_one_second_is_sustained(self):
+        pairs = [(0.05 * i, 0.21 if i < 20 else 0.0) for i in range(40)]
+        got = b0_check.saturation(self.rows(pairs), 0.20, 1.0)
+        self.assertAlmostEqual(1.0, got['longest_s'], places=9)
+        self.assertTrue(got['sustained'])
+
+    def test_just_under_one_second_is_not_sustained(self):
+        pairs = [(0.05 * i, 0.21 if i < 19 else 0.0) for i in range(40)]
+        got = b0_check.saturation(self.rows(pairs), 0.20, 1.0)
+        self.assertAlmostEqual(0.95, got['longest_s'], places=9)
+        self.assertFalse(got['sustained'])
+
+    def test_counts_sign(self):
+        got = b0_check.saturation(self.rows([(0.0, 0.21), (0.05, -0.21), (0.1, 0.0)]), 0.20, 1.0)
+        self.assertEqual(1, got['positive'])
+        self.assertEqual(1, got['negative'])
+        self.assertAlmostEqual(2.0 / 3.0, got['frac'])
+
+    def test_threshold_is_inclusive(self):
+        got = b0_check.saturation(self.rows([(0.0, 0.20)]), 0.20, 1.0)
+        self.assertEqual(1, got['positive'])
+
+    def test_empty(self):
+        got = b0_check.saturation([], 0.20, 1.0)
+        self.assertIsNone(got['frac'])
+        self.assertFalse(got['sustained'])
+
+
 class FormatTest(unittest.TestCase):
     def test_none_is_dash(self):
         self.assertEqual('-', b0_check.fmt(None))

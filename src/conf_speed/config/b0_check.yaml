@@ -5,8 +5,11 @@
 status: ANALYSIS
 
 debug_topic: /mpc/debug
-# 횡오차와 heading 오차를 묶어 볼 구간. 열화 구간은 masking이 켜지는 구간이다.
+# 횡오차·heading 오차와 조향 포화를 묶어 볼 구간. 열화 구간은 masking이 켜지는 구간이다.
 zone: degradation
-# 조향 포화로 볼 기준. course.yaml vehicle.max_steering(0.21 rad)의 이 비율 이상이면 포화로 센다.
-# 0.95는 "명령이 한계에 붙었다"를 수 ms 지터 없이 세려는 값이다. 합격 판정 기준이 아니다.
-saturation_ratio: 0.95
+# 조향 포화 판정(2026-11-23 결정, docs/mpc_b0_minimal_check.md 2.1절).
+# "지속적 조향 포화" = 열화 구간에서 |조향 명령| >= saturation_abs_rad가 sustained_s 이상 연속.
+# 0.20 rad은 조향 한계 0.21 rad(course.yaml vehicle.max_steering)에 붙은 상태를 수 ms 지터 없이
+# 세려고 조금 낮춘 값이다. 1.0초는 0.45 m/s에서 약 0.45 m를 한 방향 한계로 달린다는 뜻이다.
+saturation_abs_rad: 0.20
+sustained_s: 1.0

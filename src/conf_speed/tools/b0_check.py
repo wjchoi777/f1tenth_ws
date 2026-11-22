@@ -11,7 +11,9 @@
 
 보는 것: 모드별 주기 수, QP 실패, 풀이 시간 분위수, 횡오차·heading 오차, 조향 명령 평균,
 조향 한계 도달 비율과 연속 포화 최장 시간, 속도.
-합격 판정은 하지 않는다. 사전에 합의된 상한이 있는 항목만 문서에서 비교한다.
+조향 포화는 열화 구간에서 본다("지속적 조향 포화" 정의, docs/mpc_b0_minimal_check.md 2.1절).
+그 한 항목만 통과 여부를 같이 내고(sustained), 나머지는 숫자만 낸다. 횡오차는 사전에 합의된
+상한이 없으므로 기록만 한다.
 """
 from __future__ import division, print_function
 
@@ -44,7 +46,12 @@ def stats(values):
 
 
 def saturation_runs(times, flags):
-    """조향 포화가 연속으로 유지된 구간 길이(s) 목록. 가장 긴 것이 '지속적 포화' 판단 재료다."""
+    """조향 포화가 연속으로 유지된 구간 길이(s) 목록. 가장 긴 것이 '지속적 포화' 판단 재료다.
+
+    길이는 포화가 시작된 시각부터 **해제된 시각**까지로 잰다. 마지막 포화 샘플까지로 재는 것보다
+    한 주기(20Hz면 0.05s) 길게 나오는데, 그쪽이 기준을 조금 더 엄하게 만들어서 안전 쪽이다.
+    구간이 끝까지 열려 있으면 마지막 샘플 시각까지로 잘라 센다.
+    """
     runs, start = [], None
     for t, f in zip(times, flags):
         if f and start is None:
@@ -55,6 +62,22 @@ def saturation_runs(times, flags):
     if start is not None and times:
         runs.append(times[-1] - start)
     return runs
+
+
+def saturation(rows, limit, sustained_s):
+    """조향 포화 요약. sustained가 True면 '지속적 조향 포화'(통과 기준 3 위반)다.
+
+    기준은 결과를 보기 전에 정했다(2026-11-23): 열화 구간에서 |조향| >= limit이 sustained_s 이상 연속.
+    """
+    flags = [abs(r['steering']) >= limit for r in rows]
+    runs = saturation_runs([r['t'] for r in rows], flags)
+    longest = max(runs) if runs else 0.0
+    return dict(cycles=len(rows), limit_rad=limit, sustained_s=sustained_s,
+                frac=sum(1 for f in flags if f) / len(flags) if flags else None,
+                longest_s=longest, runs=len(runs),
+                positive=sum(1 for r in rows if r['steering'] >= limit),
+                negative=sum(1 for r in rows if r['steering'] <= -limit),
+                sustained=longest >= sustained_s)
 
 
 def analyze(bag_path, cfg, course):
@@ -72,15 +95,14 @@ def analyze(bag_path, cfg, course):
     if not rows:
         raise SystemExit('%s에 메시지가 없다' % cfg['debug_topic'])
     max_steer = float(course['vehicle']['max_steering'])
-    limit = max_steer * float(cfg['saturation_ratio'])
+    limit = float(cfg['saturation_abs_rad'])
+    sustained_s = float(cfg['sustained_s'])
     zone = cfg['zone']
     sel = [r for r in rows if r['mode'] == 'drive']
     zoned = [r for r in sel if r['has_distance'] and zone_of(r['distance'], course['zones']) == zone]
     modes = {}
     for r in rows:
         modes[r['mode']] = modes.get(r['mode'], 0) + 1
-    sat_flags = [abs(r['steering']) >= limit for r in sel]
-    runs = saturation_runs([r['t'] for r in sel], sat_flags)
     steer = [r['steering'] for r in sel]
     out = dict(
         bag=os.path.basename(bag_path), cycles=len(rows), modes=modes,
@@ -97,11 +119,11 @@ def analyze(bag_path, cfg, course):
         steering_abs_mean=sum(abs(s) for s in steer) / len(steer) if steer else None,
         steering_min=min(steer) if steer else None, steering_max=max(steer) if steer else None,
         steering_limit_rad=limit, max_steering_rad=max_steer,
-        saturation_frac=sum(1 for f in sat_flags if f) / len(sat_flags) if sat_flags else None,
-        saturation_longest_s=max(runs) if runs else 0.0,
-        # 한쪽으로만 포화하는지. 앞바퀴 정렬이 틀어진 상태의 증거가 된다
-        saturation_positive=sum(1 for r in sel if r['steering'] >= limit),
-        saturation_negative=sum(1 for r in sel if r['steering'] <= -limit),
+        # 통과 기준 3은 열화 구간에서 본다. 한쪽으로만 포화하는지(positive/negative)는
+        # 앞바퀴 정렬이 틀어진 상태의 증거가 된다
+        saturation=saturation(zoned, limit, sustained_s),
+        # 참고: 주행 구간 전체. 판정에 쓰지 않는다
+        saturation_drive=saturation(sel, limit, sustained_s),
         speed=stats([r['v'] for r in sel]),
         speed_cmd=stats([r['speed_cmd'] for r in sel]),
         distance_max=max([r['distance'] for r in rows if r['has_distance']] or [None]))
@@ -133,9 +155,15 @@ def main():
         print('    조향 평균 %s (|.| 평균 %s), 범위 [%s, %s]'
               % (fmt(r['steering_mean']), fmt(r['steering_abs_mean']), fmt(r['steering_min']),
                  fmt(r['steering_max'])))
-        print('    조향 포화(>= %s rad) 비율 %s, 최장 연속 %.2fs, +%d / -%d'
-              % (fmt(r['steering_limit_rad']), fmt(r['saturation_frac']), r['saturation_longest_s'],
-                 r['saturation_positive'], r['saturation_negative']))
+        sat = r['saturation']
+        print('    조향 포화(열화 구간, |조향| >= %s rad): 비율 %s, 최장 연속 %.2fs (%d구간), +%d / -%d'
+              % (fmt(sat['limit_rad']), fmt(sat['frac']), sat['longest_s'], sat['runs'],
+                 sat['positive'], sat['negative']))
+        print('    지속적 조향 포화(>= %.1fs 연속): %s   <- 통과 기준 3'
+              % (sat['sustained_s'], 'YES (기준 위반)' if sat['sustained'] else 'no'))
+        dsat = r['saturation_drive']
+        print('    (참고) 주행 전체 포화 비율 %s, 최장 연속 %.2fs'
+              % (fmt(dsat['frac']), dsat['longest_s']))
         print('    속도 평균 %s, 최대 %s, 주행 거리 최대 %s'
               % (fmt(r['speed']['mean']), fmt(r['speed']['max']), fmt(r['distance_max'])))
     if args.out:

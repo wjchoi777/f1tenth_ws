@@ -12,33 +12,46 @@
 전체 튜닝 절차는 [mpc_tuning.md](mpc_tuning.md)에 있다. 이 문서는 그중 **최소한만** 골라낸 것이고,
 `mpc.yaml`의 `status`를 `FROZEN`으로 바꾸지 않는다(동결은 튜닝을 전제로 한 단계였고 그 단계는 하지 않는다).
 
-## 0. 먼저 정해야 하는 것 (TODO, 세션 전에 사람이 결정)
+## 0. 속도 값 (2026-11-23 결정, 확정)
 
 `speed_to_erpm_gain`이 7630으로 바뀌어서 실제 속도 범위가 **0.26 ~ 0.66 m/s**다
 (모터 기동 하한 2000 ERPM / 7630 = 0.262, 상한 5000 ERPM / 7630 = 0.655).
-현재 설정값은 모두 이 범위 **밖**이다. 바꾸지 않았고, 아래는 **제안**이다.
+기존 설정값(2.0 / 1.0)은 모두 이 범위 **밖**이었다.
 
-| 파일 | 항목 | 현재 | 범위 안인가 | B0 검증용 제안값 | 근거 |
-|---|---|---|---|---|---|
-| `mpc.yaml` | `limits.v_max` | 2.0 | **아니다** | **0.60** | 상한 0.655에 10% 여유 |
-| `mpc.yaml` | `limits.v_min` | 1.0 | **아니다** | **0.30** | 기동 하한 0.262에 여유. 주행 중에만 적용된다 |
-| `mpc.yaml` | `mpc.v_lin_min` | 0.3 | 그렇다 | 0.30 유지 | 선형화 기준 속도 하한. v_min과 같으면 된다 |
-| `mpc.yaml` | `failsafe.speed` | 1.0 | **아니다** | **0.30** | v_min 이상이어야 모터가 돈다 |
-| `v_ref.yaml` | `v_base` | 2.0 | **아니다** | **0.45** | B0는 이 값을 그대로 쓴다. 상한과 하한 사이 중간 |
-| `v_ref.yaml` | `v_min` | 1.0 | **아니다** | **0.30** | `mpc.yaml`과 같게 |
-| `v_ref.yaml` | `v_max` | 2.0 | **아니다** | **0.60** | `mpc.yaml`과 같게 |
-| `controller.yaml` | `v_nominal`, `v_min`, `v_max` | 2.0 / 1.0 / 2.0 | **아니다** | 0.45 / 0.30 / 0.60 | 구 제어기. B0 검증은 MPC로 하므로 쓰지 않지만 값이 남아 있다 |
+**B0 목표 속도를 0.45 m/s로 확정했다.** 적용할 값은 아래 표가 전부다.
 
-`mpc.yaml`과 `v_ref.yaml`은 `feature/m3-mpc`·`feature/estop` 브랜치에 있다.
-`controller.yaml`은 `feature/gain-7630`에 TODO 주석만 달아 두었다.
-**어떤 값을 쓸지 결정한 뒤 그 브랜치에서 한 커밋으로 바꾸고, 바꾼 값을 이 문서에 적는다.**
+| 파일 | 항목 | 이전 | **확정값** | 근거 |
+|---|---|---|---|---|
+| `v_ref.yaml` | `v_base` | 2.0 | **0.45** | B0는 이 값을 그대로 쓴다. 상한 0.655와 하한 0.262 사이 |
+| `v_ref.yaml` | `v_min` | 1.0 | **0.30** | 기동 하한 0.262에 여유. 주행 중에만 적용된다 |
+| `v_ref.yaml` | `v_max` | 2.0 | **0.60** | 상한 0.655에 약 10% 여유 |
+| `mpc.yaml` | `limits.v_max` | 2.0 | **0.60** | `v_ref.yaml`과 같게 |
+| `mpc.yaml` | `limits.v_min` | 1.0 | **0.30** | `v_ref.yaml`과 같게 |
+| `mpc.yaml` | `mpc.v_lin_min` | 0.3 | **0.30 유지** | 선형화 기준 속도 하한. `v_min`과 같다 |
+| `mpc.yaml` | `failsafe.speed` | 1.0 | **0.30** | `v_min` 이상이어야 모터가 돈다 |
 
-부수 영향도 같이 본다(결정 사항).
+### 어디에 적용하는가 (중요)
 
-- 가속 구간 길이(`course.yaml` accel 6.87 m)는 2.0 m/s 설계다. 0.45 m/s면 훨씬 짧게 끝난다. 문제는 없다
+`mpc.yaml`과 `v_ref.yaml`은 **이 브랜치(`docs/close-out`)에 없다.** `feature/m3-mpc`(PR #4)와
+그것을 포함하는 `feature/estop`(PR #5)에만 있다.
+**따라서 위 값은 PR #4가 `feature/corridor-design`에 merge된 뒤에 적용하는 변경이다.**
+
+| 파일 | 경로 | 언제 |
+|---|---|---|
+| `src/conf_speed/config/v_ref.yaml` | `v_base`, `v_min`, `v_max` | PR #4 merge 후 |
+| `src/conf_speed/config/mpc.yaml` | `limits.v_max`, `limits.v_min`, `failsafe.speed` | PR #4 merge 후 |
+
+`controller.yaml`(`v_nominal` 2.0, `v_min` 1.0, `v_max` 2.0)은 **바꾸지 않는다.**
+구 제어기(`speed_controller_node.py`)의 값이고 B0 검증은 MPC로 하므로 쓰이지 않는다.
+`feature/gain-7630`에 TODO 주석만 달아 두었다.
+
+### 부수 영향 (확인했다)
+
+- 가속 구간 길이(`course.yaml` accel 6.87 m)는 2.0 m/s 설계다. 0.45 m/s면 훨씬 짧게 끝난다. 문제 없다
 - 정지 구간(station 17.57 ~ 22.05)은 거리 기반 정지라 속도와 무관하다
 - `estop.yaml`의 전방 구역은 속도에 비례한다. 0.45 m/s에서 `x` 0.16 ~ 0.46 m로 짧아진다.
-  사람이 2 m 앞에 서는 시험(4.3 아래)에서는 **차가 사람 앞 약 0.5 m까지 가서 선다.** 미리 알고 한다
+  사람이 앞에 서는 시험에서는 **차가 사람 앞 약 0.5 m까지 가서 선다.** 미리 알고 한다
+- `mpc.yaml status`는 `DRAFT`로 둔다. 이 변경은 튜닝이 아니라 범위 밖 값을 범위 안으로 옮기는 것이다
 
 ## 1. 절차
 
@@ -181,21 +194,31 @@ scp -r <jetson>:~/conf_speed_trials ~/f1tenth_ws/bags/
 |---|---|---|
 | 1 | **3 / 3 완주.** 비상 정지나 사람 개입 없이 정지 구간(station 17.57 ~ 22.05) 안에서 정지 | `/safety/estop`이 한 번도 true가 아니고, `/trial/distance` 최종값이 구간 안 |
 | 2 | **QP 실패 0회.** 그 trial의 모든 주기에서 `solved == true` | `/mpc/debug`의 `solved`, `tools/b0_check.py`의 `solve_fail` |
-| 3 | **지속적 조향 포화 없음** | `tools/b0_check.py`의 `saturation_longest_s`, `saturation_frac`. **"지속적"의 임계값은 TODO**(아래 2.1) |
+| 3 | **지속적 조향 포화 없음** (정의는 2.1) | `tools/b0_check.py`의 `saturation.sustained`가 세 trial 모두 `false` |
 | 4 | **비상 정지 정상 동작.** 1.5의 4항목과 1.6의 4, 5항목 모두 통과 | 사람이 현장에서 확인 |
 | 5 | **Jetson 풀이 시간 p99 < 15 ms** | 1.2의 `test_mpc_core` 값과, trial 중 Jetson이 기록한 `/mpc/debug`의 `solve_time_ms` |
 
 기준 5의 15 ms는 [mpc_tuning.md](mpc_tuning.md) 3절에서 2026-11-20에 미리 정한 값을 그대로 쓴다.
 
-### 2.1 기준 3의 임계값은 TODO다
+### 2.1 "지속적 조향 포화"의 정의 (2026-11-23 결정, 측정 전에 정했다)
 
-"지속적 조향 포화"의 정의(예: `|steering_cmd| >= 0.21 rad`가 연속 몇 초 이상)는
-`mpc_tuning.md`에도 다른 문서에도 **없다.** 새로 만들지 않는다.
+> **열화 구간(station 7.87 ~ 14.07)에서 `|steering_cmd| >= 0.20 rad`가 1.0초 이상 연속으로 유지되면
+> "지속적 조향 포화"다.** 세 trial 중 하나라도 해당하면 기준 3 불통과다.
 
-- `tools/b0_check.py`가 `saturation_frac`(포화 주기 비율)과 `saturation_longest_s`(최장 연속 포화 시간),
-  `saturation_positive` / `saturation_negative`(한쪽으로만 붙는지)를 **숫자로 낸다.**
-- **세션 전에 사람이 임계값을 정해서 이 절에 적는다.** 정하지 않은 채 측정하면 기준 3은
-  "숫자를 기록했다"까지만 유효하다. 그 경우 보고서에 그대로 적는다.
+| 항목 | 값 | 근거 |
+|---|---|---|
+| 임계 조향 | **0.20 rad** | 조향 한계는 0.21 rad(`course.yaml vehicle.max_steering`)다. 명령이 한계에 붙은 상태를 수 ms 지터 없이 세려고 조금 낮췄다 |
+| 지속 시간 | **1.0 s** | 0.45 m/s에서 약 0.45 m를 한쪽 한계로 달린다는 뜻이다. 복도 반폭 여유(약 1.0 m)를 그 사이에 상당히 쓴다 |
+| 보는 구간 | **열화 구간만** | 가속·정지 구간의 과도 응답을 세지 않으려는 것이다 |
+
+숫자는 `config/b0_check.yaml`의 `saturation_abs_rad`, `sustained_s`, `zone`에 있다.
+`tools/b0_check.py`가 `saturation.sustained`(true/false)와 함께
+`saturation.frac`(포화 주기 비율), `saturation.longest_s`(최장 연속), `saturation.positive` /
+`saturation.negative`(한쪽으로만 붙는지)를 낸다.
+주행 구간 전체 값은 `saturation_drive`에 따로 나오고 **판정에 쓰지 않는다.**
+
+연속 길이는 포화 시작 시각부터 **해제된 시각**까지로 센다. 마지막 포화 샘플까지로 재는 것보다
+한 주기(20 Hz면 0.05 s) 길게 나오는데, 그쪽이 기준을 조금 더 엄하게 만들어 안전 쪽이다.
 
 ### 2.2 횡오차는 기록만 한다
 
@@ -227,13 +250,15 @@ python src/conf_speed/tools/b0_check.py ~/f1tenth_ws/bags/*.bag --out /tmp/b0_al
 | heading 오차 평균·최대 | `abs_e_psi` | 기록만 |
 | 횡오차 부호 평균 | `e_y_signed_mean` | 한쪽으로 쌓이는지(정렬 증거) |
 | 조향 명령 평균 / 절대 평균 / 범위 | `steering_mean`, `steering_abs_mean`, `steering_min`, `steering_max` | 평균 조향 과다 여부(정렬 증거) |
-| 조향 한계 도달 비율 / 최장 연속 / 좌우 개수 | `saturation_frac`, `saturation_longest_s`, `saturation_positive`, `saturation_negative` | 기준 3 |
+| 지속적 조향 포화 여부 | `saturation.sustained` | **기준 3 (통과/불통과)** |
+| 조향 포화 비율 / 최장 연속 / 구간 수 / 좌우 개수 (열화 구간) | `saturation.{frac, longest_s, runs, positive, negative}` | 기준 3의 근거, 정렬 증거 |
+| (참고) 주행 전체 포화 | `saturation_drive` | 기록만 |
 | 속도 평균·최대 | `speed`, `speed_cmd` | 설정한 저속으로 돌았는지 |
 | 주행 거리 최대 | `distance_max` | 기준 1(정지 구간 안) |
 | slack 사용 주기 수 | `slack_cycles` | 불합격 사유는 아니다. 기록만 |
 
-횡오차와 heading 오차는 **열화 구간(`b0_check.yaml`의 `zone`)** 샘플만 묶는다.
-조향·속도·포화는 `mode == drive`인 모든 주기를 쓴다.
+횡오차, heading 오차, **조향 포화 판정**은 **열화 구간(`b0_check.yaml`의 `zone`)** 샘플만 묶는다.
+조향 평균과 속도는 `mode == drive`인 모든 주기를 쓴다.
 
 ## 4. 기준 미달이면
 
@@ -242,7 +267,7 @@ python src/conf_speed/tools/b0_check.py ~/f1tenth_ws/bags/*.bag --out /tmp/b0_al
 
 | 증거 | 무엇을 적는가 |
 |---|---|
-| 한쪽 조향 한계 반복 | `saturation_positive` vs `saturation_negative`, `saturation_longest_s`, 그때의 `path_s` |
+| 한쪽 조향 한계 반복 | `saturation.positive` vs `saturation.negative`, `saturation.longest_s`, 그때의 `path_s` |
 | 평균 조향 과다 | `steering_mean`(부호 포함), `steering_abs_mean`, 1.7의 휠 사진과 서보 값 |
 | 횡오차 한쪽 누적 | `e_y_signed_mean`, `abs_e_y.max`, s에 따른 `e_y` 그래프 |
 | QP 실패 | `solver_status`, `iterations`, 실패 직전 `v`와 `e_y` |
@@ -255,8 +280,10 @@ python src/conf_speed/tools/b0_check.py ~/f1tenth_ws/bags/*.bag --out /tmp/b0_al
 ## 5. 세션 체크리스트 (한 페이지)
 
 ```
-[ ] 0  속도 값 결정과 커밋 (mpc.yaml, v_ref.yaml) — 0절 표, 안 하면 여기서 멈춤
-[ ] 0  "지속적 조향 포화" 임계값 결정, 2.1절에 적기 (안 정하면 기준 3은 기록만)
+[ ] 0  속도 값 적용 (v_ref.yaml v_base 0.45 / v_min 0.30 / v_max 0.60,
+       mpc.yaml limits.v_max 0.60 / limits.v_min 0.30 / failsafe.speed 0.30) — 0절 표
+       PR #4 merge 후에만 적용할 수 있다. 안 되어 있으면 여기서 멈춤
+[ ] 0  (결정 완료) 지속적 조향 포화 = 열화 구간 |조향| >= 0.20rad 1.0초 이상 연속 — 2.1절
 [ ] 1  Jetson pull, OSQP 설치 확인, catkin_make -DCMAKE_BUILD_TYPE=Release
 [ ] 1  robo vesc.yaml: gain 7630, wheelbase 0.33 확인
 [ ] 2  test_mpc_core SolveTime p50/p99 기록  → p99 >= 15ms면 중단

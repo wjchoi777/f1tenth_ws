@@ -32,11 +32,12 @@
 | 선형화 속도 하한 | `v_lin_min` 0.3 m/s (0에서 선형화하면 조향이 모델에서 사라진다) | `mpc.v_lin_min` |
 | 지연 보상 | 0.08 s (임시값) | `mpc.delay_compensation` |
 
-**속도 값은 gain 7630 반영 후 범위 밖이었다.** `v_max` 2.0, `v_min` 1.0인데 실제 범위는
-0.26 ~ 0.66 m/s다. 2026-11-23에 **B0 목표 속도 0.45 m/s로 확정**했다
+**속도 값은 gain 7630 반영 후 범위 밖이었다.** 이전 값 `v_max` 2.0, `v_min` 1.0인데 실제 범위는
+0.26 ~ 0.66 m/s다. 2026-11-23에 **B0 목표 속도 0.45 m/s로 확정하고 적용했다**
 (`v_ref.yaml` `v_base` 0.45 / `v_min` 0.30 / `v_max` 0.60,
-`mpc.yaml` `limits.v_max` 0.60 / `limits.v_min` 0.30 / `failsafe.speed` 0.30).
-근거와 적용 위치는 `docs/mpc_b0_minimal_check.md` 0절에 있다.
+`mpc.yaml` `limits.v_max` **0.60** / `limits.v_min` **0.30** / `failsafe.speed` **0.30**).
+각 값의 주석에 "B0 최소 검증용, 2026-11-23 결정, 연구 결과와 무관"을 적었다.
+**이 값은 Phase 5 판정과 원인 분석에 쓰이지 않는다.** 근거는 `docs/mpc_b0_minimal_check.md` 0절.
 
 ## A1.3 조건 간 차이는 목표 속도 하나뿐
 

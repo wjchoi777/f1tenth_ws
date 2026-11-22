@@ -30,20 +30,19 @@
 | `mpc.yaml` | `mpc.v_lin_min` | 0.3 | **0.30 유지** | 선형화 기준 속도 하한. `v_min`과 같다 |
 | `mpc.yaml` | `failsafe.speed` | 1.0 | **0.30** | `v_min` 이상이어야 모터가 돈다 |
 
-### 어디에 적용하는가 (중요)
+### 적용 상태: 완료 (2026-11-23)
 
-`mpc.yaml`과 `v_ref.yaml`은 **이 브랜치(`docs/close-out`)에 없다.** `feature/m3-mpc`(PR #4)와
-그것을 포함하는 `feature/estop`(PR #5)에만 있다.
-**따라서 위 값은 PR #4가 `feature/corridor-design`에 merge된 뒤에 적용하는 변경이다.**
+PR #4(`feature/m3-mpc`)가 merge된 뒤 `feature/b0-speeds` 브랜치에서 적용했다.
+각 값의 주석에 "B0 최소 검증용, 2026-11-23 결정, 연구 결과와 무관"을 적어 두었다.
 
-| 파일 | 경로 | 언제 |
+| 파일 | 항목 | 적용 |
 |---|---|---|
-| `src/conf_speed/config/v_ref.yaml` | `v_base`, `v_min`, `v_max` | PR #4 merge 후 |
-| `src/conf_speed/config/mpc.yaml` | `limits.v_max`, `limits.v_min`, `failsafe.speed` | PR #4 merge 후 |
+| `src/conf_speed/config/v_ref.yaml` | `v_base`, `v_min`, `v_max` | 완료 |
+| `src/conf_speed/config/mpc.yaml` | `limits.v_max`, `limits.v_min`, `failsafe.speed` | 완료 |
 
-`controller.yaml`(`v_nominal` 2.0, `v_min` 1.0, `v_max` 2.0)은 **바꾸지 않는다.**
+`controller.yaml`(`v_nominal` 2.0, `v_min` 1.0, `v_max` 2.0)은 **그대로 둔다.**
 구 제어기(`speed_controller_node.py`)의 값이고 B0 검증은 MPC로 하므로 쓰이지 않는다.
-`feature/gain-7630`에 TODO 주석만 달아 두었다.
+TODO 주석만 달려 있다.
 
 ### 부수 영향 (확인했다)
 
@@ -220,14 +219,25 @@ scp -r <jetson>:~/conf_speed_trials ~/f1tenth_ws/bags/
 연속 길이는 포화 시작 시각부터 **해제된 시각**까지로 센다. 마지막 포화 샘플까지로 재는 것보다
 한 주기(20 Hz면 0.05 s) 길게 나오는데, 그쪽이 기준을 조금 더 엄하게 만들어 안전 쪽이다.
 
-### 2.2 횡오차는 기록만 한다
+### 2.2 횡오차는 기록만 한다 (2026-11-23 확정)
 
-- `|e_y|`의 평균·최대, `|e_psi|`의 평균·최대를 **기록만** 한다. **통과 기준으로 쓰지 않는다.**
-- `mpc_tuning.md` 3절에는 2026-11-20에 미리 정한 상한(RMS <= 5 cm, 최대 <= 15 cm, 10회 연속)이 있다.
-  그 기준은 **"튜닝해서 B0를 동결한다"는 단계**를 전제로 한 것이고, 그 단계는 하지 않는다.
-  **3회 주행에 그 상한을 그대로 적용하지 않고, 새 상한도 만들지 않는다. TODO로 남긴다.**
-- 왜 기준이 될 수 없는지: `e_y`는 MPC가 자기 입력(AMCL)으로 계산한 값이고 참값이 아니다.
-  앞바퀴 정렬이 틀어진 상태이기도 하다. 두 사실 다 보고서 한계에 적는다.
+> **횡오차에는 상한을 두지 않는다. 기록만 한다.** 이것이 최종 결정이고 TODO가 아니다.
+> `|e_y|`의 평균·최대·RMS와 `|e_psi|`의 평균·최대를 숫자로 남기되 **통과 기준 1 ~ 5에 넣지 않는다.**
+
+이렇게 정한 이유:
+
+- **새 상한을 만들지 않는다.** 만들면 결과를 본 뒤 정한 기준이 되고, 이 프로젝트가 지켜 온
+  "숫자는 측정 전에 동결한다"는 원칙을 깬다
+- **`mpc_tuning.md` 3절의 기존 상한(RMS <= 5 cm, 최대 <= 15 cm, 10회 연속)도 적용하지 않는다.**
+  그 기준은 **"튜닝해서 B0를 동결한다"는 단계**(roadmap 3.4)를 전제로 미리 정한 것이고,
+  그 단계는 하지 않기로 했다. 전제가 사라진 기준을 3회 주행에 끌어다 쓰면 통과든 불통과든 의미가 없다
+- **`e_y`는 참값이 아니다.** MPC가 자기 입력(AMCL pose)으로 계산한 제어 수렴 지표다.
+  AMCL이 틀리면 `e_y`가 0이어도 차는 중심선에서 벗어나 있다
+- **앞바퀴 정렬이 틀어진 상태이고 고치지 않는다.** 서보 중립값(0.5304)도 그대로 둔다.
+  그래서 횡오차가 한쪽으로 쌓이는 것은 제어기 성능이 아니라 기계 상태를 반영할 수 있다
+
+위 두 사실(참값 아님, 정렬 틀어짐)은 보고서 한계 절에 적는다. 측정값은 부록 A3 표에 그대로 넣는다.
+`b0_check.py`의 `abs_e_y`, `abs_e_psi`, `e_y_signed_mean`이 그 숫자다.
 
 ## 3. 기록할 항목과 뽑는 방법
 
@@ -280,10 +290,10 @@ python src/conf_speed/tools/b0_check.py ~/f1tenth_ws/bags/*.bag --out /tmp/b0_al
 ## 5. 세션 체크리스트 (한 페이지)
 
 ```
-[ ] 0  속도 값 적용 (v_ref.yaml v_base 0.45 / v_min 0.30 / v_max 0.60,
-       mpc.yaml limits.v_max 0.60 / limits.v_min 0.30 / failsafe.speed 0.30) — 0절 표
-       PR #4 merge 후에만 적용할 수 있다. 안 되어 있으면 여기서 멈춤
+[ ] 0  (적용 완료) 속도 값 확인만: rosparam get /v_ref/v_base -> 0.45,
+       /mpc/limits/v_max -> 0.60, /mpc/limits/v_min -> 0.30 (다르면 브랜치를 확인하고 멈춤)
 [ ] 0  (결정 완료) 지속적 조향 포화 = 열화 구간 |조향| >= 0.20rad 1.0초 이상 연속 — 2.1절
+[ ] 0  (결정 완료) 횡오차는 상한 없이 기록만 — 2.2절
 [ ] 1  Jetson pull, OSQP 설치 확인, catkin_make -DCMAKE_BUILD_TYPE=Release
 [ ] 1  robo vesc.yaml: gain 7630, wheelbase 0.33 확인
 [ ] 2  test_mpc_core SolveTime p50/p99 기록  → p99 >= 15ms면 중단

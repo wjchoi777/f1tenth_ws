@@ -44,7 +44,7 @@ mpc:
   # 지연 보상(s). 측정 시점부터 명령이 바퀴에 먹히는 시점까지. 실차에서 재서 고친다(임시값)
   delay_compensation: 0.08
   # 선형화 기준 속도의 하한(m/s). 0에서 선형화하면 조향이 모델에서 사라져 QP가 조향을 못 정한다.
-  # 정지 상태에서 출발하는 trial이라 반드시 필요하다
+  # 정지 상태에서 출발하는 trial이라 반드시 필요하다. limits.v_min(0.30)과 같은 값이라 그대로 둔다
   v_lin_min: 0.3
 
   weights:
@@ -65,10 +65,13 @@ mpc:
     max_steering_rate: 1.5
     a_min: -2.0
     a_max: 1.5
-    v_max: 2.0
-    # 최저 속도. 2000 ERPM / gain 2000 = 1.0m/s. 주행 중에만 적용하고 정지에는 적용하지 않는다.
-    # gain 보정(roadmap 1.2) 후에 다시 정한다
-    v_min: 1.0
+    # v_max, v_min은 B0 최소 검증용, 2026-11-23 결정, 연구 결과와 무관.
+    # gain 7630에서 실제 속도 범위가 0.26 ~ 0.66 m/s라 이전 값(2.0 / 1.0)은 범위 밖이었다.
+    # v_ref.yaml의 v_max, v_min과 같게 둔다(docs/mpc_b0_minimal_check.md 0절).
+    v_max: 0.60
+    # 최저 속도. 2000 ERPM / gain 7630 = 0.262 m/s에 여유를 둔 값이다.
+    # 주행 중에만 적용하고 정지에는 적용하지 않는다
+    v_min: 0.30
     # 목표 속도가 0일 때 이 값보다 느린 명령은 0으로 바꾼다. QP 해에 남는 수 mm/s로 기어가지 않게 한다
     stop_epsilon: 0.05
 
@@ -103,8 +106,9 @@ failsafe:
   # 창(s) 안에서 이만큼 떨어지면 급락으로 본다. 임시값이다
   confidence_drop: 0.4
   confidence_drop_window: 0.3
-  # fail-safe에서 쓰는 목표 속도(m/s). v_min 이상이어야 모터가 돈다
-  speed: 1.0
+  # fail-safe에서 쓰는 목표 속도(m/s). v_min 이상이어야 모터가 돈다.
+  # B0 최소 검증용, 2026-11-23 결정, 연구 결과와 무관. limits.v_min과 같게 둔다
+  speed: 0.30
   # 한 번 걸리면 이 시간(s) 동안 감속을 유지한다. 급락은 한 주기만 보이는 사건이라서,
   # 그때만 감속하면 사실상 아무 일도 하지 않는 것과 같다
   confidence_hold_s: 1.0

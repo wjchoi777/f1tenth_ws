@@ -10,13 +10,13 @@
 - 기준 미달이면 **추가 튜닝 없이** 원인을 로그로 기록하고 종료한다
 - **서보 중립값(0.5304)과 앞바퀴 정렬은 수정하지 않는다.** 틀어져 있는 것은 알고 있다(10.5절)
 
-## A3.2 세션 전에 정해야 하는 것
+## A3.2 세션 전 결정 사항 (전부 확정)
 
 | 항목 | 상태 |
 |---|---|
-| B0 목표 속도와 `mpc.yaml`, `v_ref.yaml` 저속 값 | **확정 (2026-11-23).** 목표 속도 **0.45 m/s**, `v_ref.yaml` `v_base` 0.45 / `v_min` 0.30 / `v_max` 0.60, `mpc.yaml` `limits.v_max` 0.60 / `limits.v_min` 0.30 / `failsafe.speed` 0.30. `mpc_b0_minimal_check.md` 0절 |
+| B0 목표 속도와 `mpc.yaml`, `v_ref.yaml` 저속 값 | **확정·적용 완료 (2026-11-23).** 목표 속도 **0.45 m/s**, `v_ref.yaml` `v_base` 0.45 / `v_min` 0.30 / `v_max` 0.60, `mpc.yaml` `limits.v_max` 0.60 / `limits.v_min` 0.30 / `failsafe.speed` 0.30. `mpc_b0_minimal_check.md` 0절 |
 | "지속적 조향 포화"의 정의 | **확정 (2026-11-23).** 열화 구간에서 `|steering_cmd| >= 0.20 rad`가 **1.0초 이상 연속**. `mpc_b0_minimal_check.md` 2.1절, `config/b0_check.yaml` |
-| 횡오차 상한 | **TODO.** `mpc_tuning.md` 3절의 상한(RMS 5 cm, 최대 15 cm, 10회 연속)은 튜닝·동결 단계를 전제한 기준이라 3회 주행에 적용하지 않는다. 새 상한도 만들지 않는다 |
+| 횡오차 상한 | **확정 (2026-11-23): 상한을 두지 않고 기록만 한다.** `mpc_tuning.md` 3절의 상한(RMS 5 cm, 최대 15 cm, 10회 연속)은 튜닝·동결 단계를 전제한 기준이라 적용하지 않고, 새 상한도 만들지 않는다. `mpc_b0_minimal_check.md` 2.2절 |
 
 ## A3.3 통과 기준 (측정 전에 정했다)
 

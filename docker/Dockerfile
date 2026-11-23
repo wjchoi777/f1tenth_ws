@@ -6,6 +6,16 @@ ARG USER_GID=1000
 
 SHELL ["/bin/bash", "-c"]
 
+# apt 재시도·타임아웃을 먼저 넣는다. bionic은 지난 배포라 archive.ubuntu.com 미러가 자주 끊긴다.
+# 2026-11-23: 300여 패킷 중 4~6개가 Connection failed로 떨어져 이미지 빌드가 두 번 실패했다
+# (매번 다른 패킷). 기본 설정은 재시도를 하지 않아 그때마다 레이어 전체를 다시 받아야 한다.
+# 패키지 목록과 버전은 바뀌지 않는다. 끊긴 요청만 다시 받는다.
+RUN printf '%s\n' \
+      'Acquire::Retries "5";' \
+      'Acquire::http::Timeout "60";' \
+      'Acquire::https::Timeout "60";' \
+      > /etc/apt/apt.conf.d/80-retries
+
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates curl \
  && curl -fsSL https://raw.githubusercontent.com/ros/rosdistro/master/ros.key \

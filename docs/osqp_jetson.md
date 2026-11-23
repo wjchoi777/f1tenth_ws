@@ -135,6 +135,11 @@ docker run --rm f1tenth_ws-ros bash -lc 'ls /opt/osqp/lib; echo $osqp_DIR'
 `apt-get update`를 하면 빌드가 멈춘다(2026-11-20 확인). OSQP 레이어는 apt를 쓰지 않는다. apt 패키지를 더 넣어야
 하면 키 문제를 먼저 고쳐야 한다.
 
+주의 2(2026-11-23): bionic은 지난 배포라 `archive.ubuntu.com` 미러가 자주 끊긴다. 재시도 설정 없이 이미지를
+처음부터 빌드하면 300여 패킷 중 4~6개가 `Connection failed`로 떨어져 apt 레이어가 통째로 실패한다(두 번 재현).
+Dockerfile 첫 레이어에 `/etc/apt/apt.conf.d/80-retries`(`Acquire::Retries "5"`, 타임아웃 60초)를 넣어 두었다.
+그 뒤 전체 빌드가 한 번에 통과했다. 패키지 목록과 버전은 바뀌지 않는다.
+
 ## 지우기
 
 ```bash

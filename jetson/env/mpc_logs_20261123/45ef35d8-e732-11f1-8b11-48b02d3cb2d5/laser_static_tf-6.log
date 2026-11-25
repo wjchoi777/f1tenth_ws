@@ -1,0 +1,21 @@
+[rospy.client][INFO] 2026-11-23 20:37:47,386: init_node, name[/laser_static_tf], pid[19614]
+[xmlrpc][INFO] 2026-11-23 20:37:47,387: XML-RPC server binding to 127.0.0.1:0
+[xmlrpc][INFO] 2026-11-23 20:37:47,387: Started XML-RPC server [http://127.0.0.1:38935/]
+[rospy.init][INFO] 2026-11-23 20:37:47,388: ROS Slave URI: [http://127.0.0.1:38935/]
+[rospy.impl.masterslave][INFO] 2026-11-23 20:37:47,388: _ready: http://127.0.0.1:38935/
+[rospy.registration][INFO] 2026-11-23 20:37:47,390: Registering with master node http://127.0.0.1:11311
+[xmlrpc][INFO] 2026-11-23 20:37:47,390: xml rpc node: starting XML-RPC server
+[rospy.init][INFO] 2026-11-23 20:37:47,489: registered with master
+[rospy.rosout][INFO] 2026-11-23 20:37:47,489: initializing /rosout core topic
+[rospy.rosout][INFO] 2026-11-23 20:37:47,495: connected to core topic /rosout
+[rospy.simtime][INFO] 2026-11-23 20:37:47,499: /use_sim_time is not set, will not subscribe to simulated time [/clock] topic
+[rosout][INFO] 2026-11-23 20:37:47,525: static TF base_link -> laser: x=0.240 y=0.000 z=0.000 yaw=0.000
+[rospy.internal][INFO] 2026-11-23 20:37:47,739: topic[/tf_static] adding connection to [/amcl], count 0
+[rospy.internal][INFO] 2026-11-23 20:37:47,741: topic[/rosout] adding connection to [/rosout], count 0
+[rospy.internal][INFO] 2026-11-23 20:50:48,357: topic[/tf_static] adding connection to [/mpc], count 1
+[rospy.internal][INFO] 2026-11-23 21:01:26,799: topic[/tf_static] removing connection to /mpc
+[rospy.core][INFO] 2026-11-23 21:05:06,641: signal_shutdown [signal-2]
+[rospy.internal][INFO] 2026-11-23 21:05:06,733: topic[/tf_static] removing connection to /amcl
+[rospy.internal][INFO] 2026-11-23 21:05:06,734: topic[/rosout] removing connection to /rosout
+[rospy.impl.masterslave][INFO] 2026-11-23 21:05:06,735: signal-2
+[rospy.core][INFO] 2026-11-23 21:05:07,301: signal_shutdown [atexit]

@@ -1,0 +1,42 @@
+[rospy.client][INFO] 2026-11-23 21:06:11,496: init_node, name[/confidence], pid[23739]
+[xmlrpc][INFO] 2026-11-23 21:06:11,497: XML-RPC server binding to 127.0.0.1:0
+[rospy.init][INFO] 2026-11-23 21:06:11,498: ROS Slave URI: [http://127.0.0.1:40619/]
+[xmlrpc][INFO] 2026-11-23 21:06:11,499: Started XML-RPC server [http://127.0.0.1:40619/]
+[rospy.impl.masterslave][INFO] 2026-11-23 21:06:11,499: _ready: http://127.0.0.1:40619/
+[xmlrpc][INFO] 2026-11-23 21:06:11,501: xml rpc node: starting XML-RPC server
+[rospy.registration][INFO] 2026-11-23 21:06:11,503: Registering with master node http://127.0.0.1:11311
+[rospy.init][INFO] 2026-11-23 21:06:11,599: registered with master
+[rospy.rosout][INFO] 2026-11-23 21:06:11,600: initializing /rosout core topic
+[rospy.rosout][INFO] 2026-11-23 21:06:11,612: connected to core topic /rosout
+[rospy.simtime][INFO] 2026-11-23 21:06:11,623: /use_sim_time is not set, will not subscribe to simulated time [/clock] topic
+[rospy.internal][INFO] 2026-11-23 21:06:11,740: topic[/rosout] adding connection to [/rosout], count 0
+[rospy.internal][INFO] 2026-11-23 21:06:11,876: topic[/amcl_pose] adding connection to [http://127.0.0.1:45423/], count 0
+[rospy.internal][INFO] 2026-11-23 21:09:05,615: topic[/confidence] adding connection to [/mpc], count 0
+[rospy.internal][INFO] 2026-11-23 21:09:06,687: topic[/confidence] adding connection to [/v_ref], count 1
+[rospy.internal][INFO] 2026-11-23 21:16:30,711: topic[/confidence] adding connection to [/record_1795436189641998295], count 2
+[rospy.internal][INFO] 2026-11-23 21:16:30,849: topic[/rosout] adding connection to [/record_1795436189641998295], count 1
+[rospy.internal][INFO] 2026-11-23 21:16:39,757: topic[/confidence] removing connection to /record_1795436189641998295
+[rospy.internal][INFO] 2026-11-23 21:16:40,296: topic[/rosout] removing connection to /record_1795436189641998295
+[rospy.internal][INFO] 2026-11-23 21:44:13,843: topic[/confidence] adding connection to [/record_1795437852603545662], count 2
+[rospy.internal][INFO] 2026-11-23 21:44:13,979: topic[/rosout] adding connection to [/record_1795437852603545662], count 1
+[rospy.internal][INFO] 2026-11-23 21:45:23,332: topic[/confidence] removing connection to /record_1795437852603545662
+[rospy.internal][INFO] 2026-11-23 21:45:23,537: topic[/rosout] removing connection to /record_1795437852603545662
+[rospy.internal][INFO] 2026-11-23 21:54:36,370: topic[/confidence] adding connection to [/record_1795438475099558277], count 2
+[rospy.internal][INFO] 2026-11-23 21:54:36,530: topic[/rosout] adding connection to [/record_1795438475099558277], count 1
+[rospy.internal][INFO] 2026-11-23 21:55:27,310: topic[/confidence] removing connection to /record_1795438475099558277
+[rospy.internal][INFO] 2026-11-23 21:55:27,490: topic[/rosout] removing connection to /record_1795438475099558277
+[rospy.internal][INFO] 2026-11-23 21:57:48,879: topic[/confidence] adding connection to [/record_1795438667781874627], count 2
+[rospy.internal][INFO] 2026-11-23 21:57:49,035: topic[/rosout] adding connection to [/record_1795438667781874627], count 1
+[rospy.internal][INFO] 2026-11-23 21:58:38,882: topic[/confidence] removing connection to /record_1795438667781874627
+[rospy.internal][INFO] 2026-11-23 21:58:39,125: topic[/rosout] removing connection to /record_1795438667781874627
+[rospy.internal][INFO] 2026-11-23 22:00:54,381: topic[/confidence] adding connection to [/record_1795438853138262080], count 2
+[rospy.internal][INFO] 2026-11-23 22:00:54,656: topic[/rosout] adding connection to [/record_1795438853138262080], count 1
+[rospy.internal][INFO] 2026-11-23 22:01:30,832: topic[/confidence] removing connection to /record_1795438853138262080
+[rospy.internal][INFO] 2026-11-23 22:01:31,240: topic[/rosout] removing connection to /record_1795438853138262080
+[rospy.core][INFO] 2026-11-23 22:14:32,299: signal_shutdown [signal-2]
+[rospy.internal][INFO] 2026-11-23 22:14:32,334: topic[/confidence] removing connection to /mpc
+[rospy.internal][INFO] 2026-11-23 22:14:32,335: topic[/confidence] removing connection to /v_ref
+[rospy.internal][INFO] 2026-11-23 22:14:32,336: topic[/rosout] removing connection to /rosout
+[rospy.internal][INFO] 2026-11-23 22:14:32,338: topic[/amcl_pose] removing connection to http://127.0.0.1:45423/
+[rospy.impl.masterslave][INFO] 2026-11-23 22:14:32,340: signal-2
+[rospy.core][INFO] 2026-11-23 22:14:32,447: signal_shutdown [atexit]

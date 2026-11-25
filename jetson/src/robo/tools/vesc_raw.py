@@ -1,0 +1,30 @@
+import serial, struct, sys, time
+port = sys.argv[1] if len(sys.argv) > 1 else "/dev/ttyACM0"
+s = serial.Serial(port, 115200, timeout=0.5)
+s.reset_input_buffer()
+s.write(bytearray([0x02, 0x01, 0x04, 0x40, 0x84, 0x03]))
+time.sleep(0.3)
+d = bytearray(s.read(512))
+s.close()
+i = next(k for k in range(len(d) - 3) if d[k] == 2 and d[k + 2] == 4)
+n = d[i + 1]
+p = bytes(d[i + 2:i + 2 + n])
+b = bytearray(p)
+h = lambda o, sc: struct.unpack_from(">h", p, o)[0] / sc
+w = lambda o, sc: struct.unpack_from(">i", p, o)[0] / sc
+print("raw_hex " + " ".join("%02x" % x for x in b))
+print("payload_len %d" % n)
+print("temp_fet %.1f" % h(1, 10.0))
+print("temp_motor %.1f" % h(3, 10.0))
+print("current_motor %.2f" % w(5, 100.0))
+print("current_in %.2f" % w(9, 100.0))
+print("duty %.3f" % h(21, 1000.0))
+print("erpm %.0f" % w(23, 1.0))
+print("v_in %.1f" % h(27, 10.0))
+print("amp_hours %.4f" % w(29, 10000.0))
+print("tachometer %.0f" % w(45, 1.0))
+print("tachometer_abs %.0f" % w(49, 1.0))
+print("fault_code %d" % b[53])
+print("byte56_old_driver %d" % b[56])
+print("old_driver_amp_hours_bytes27_30 %d" % struct.unpack_from(">i", p, 27)[0])
+print("old_driver_tach_bytes35_38 %d" % struct.unpack_from(">i", p, 35)[0])

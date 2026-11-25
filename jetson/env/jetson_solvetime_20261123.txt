@@ -1,0 +1,181 @@
+=== date ===
+2026. 11. 23. (월) 19:50:15 KST
+=== git -C ~/f1tenth_ws rev-parse HEAD ===
+d2b644c1f0061af81af7241d70779dde663842fa
+=== git -C ~/f1tenth_ws rev-parse --abbrev-ref HEAD ===
+feature/corridor-design
+=== git -C ~/f1tenth_ws status --short ===
+(end status)
+=== CMAKE_BUILD_TYPE (~/conf_ws/build/CMakeCache.txt) ===
+CMAKE_BUILD_TYPE:STRING=Release
+=== nvpmodel -q ===
+NVPM WARN: fan mode is not set!
+NV Power Mode: MAXN
+0
+NVPM ERROR: Error opening /sys/kernel/nvpmodel_emc_cap/emc_iso_cap: 13
+NVPM ERROR: failed to read PARAM EMC: ARG MAX_FREQ: PATH /sys/kernel/nvpmodel_emc_cap/emc_iso_cap
+=== jetson_clocks --show ===
+sudo: a password is required
+확인 불가
+=== (참고, jetson_clocks 대체 아님) CPU governor / cur / min / max freq (sysfs) ===
+cpu0: schedutil cur=1479000 min=1200000 max=1479000
+cpu1: schedutil cur=1428000 min=1200000 max=1479000
+cpu2: schedutil cur=1479000 min=1200000 max=1479000
+cpu3: schedutil cur=1479000 min=1200000 max=1479000
+=== measurement commands ===
+source ~/conf_ws/devel/setup.bash
+cd ~/conf_ws && catkin_make run_tests_conf_speed -Dosqp_DIR=$HOME/opt/osqp/lib/cmake/osqp
+./devel/lib/conf_speed/test_mpc_core --gtest_filter=SolveTime.*
+=== catkin_make run_tests_conf_speed ===
+-- Using CATKIN_DEVEL_PREFIX: /home/inharobo/conf_ws/devel
+-- Using CMAKE_PREFIX_PATH: /home/inharobo/conf_ws/devel;/home/inharobo/catkin_ws/devel;/opt/ros/melodic
+-- This workspace overlays: /home/inharobo/conf_ws/devel;/home/inharobo/catkin_ws/devel;/opt/ros/melodic
+-- Found PythonInterp: /usr/bin/python2 (found suitable version "2.7.17", minimum required is "2") 
+-- Using PYTHON_EXECUTABLE: /usr/bin/python2
+-- Using Debian Python package layout
+-- Using empy: /usr/bin/empy
+-- Using CATKIN_ENABLE_TESTING: ON
+-- Call enable_testing()
+-- Using CATKIN_TEST_RESULTS_DIR: /home/inharobo/conf_ws/build/test_results
+-- Found gtest sources under '/usr/src/googletest': gtests will be built
+-- Found gmock sources under '/usr/src/googletest': gmock will be built
+-- Found PythonInterp: /usr/bin/python2 (found version "2.7.17") 
+-- Using Python nosetests: /usr/bin/nosetests-2.7
+-- catkin 0.7.29
+-- BUILD_SHARED_LIBS is on
+-- BUILD_SHARED_LIBS is on
+-- ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+-- ~~  traversing 2 packages in topological order:
+-- ~~  - conf_speed
+-- ~~  - f1tenth_simulator
+-- ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+-- +++ processing catkin package: 'conf_speed'
+-- ==> add_subdirectory(conf_speed)
+-- Using these message generators: gencpp;geneus;genlisp;gennodejs;genpy
+-- conf_speed: 5 messages, 0 services
+-- +++ processing catkin package: 'f1tenth_simulator'
+-- ==> add_subdirectory(f1tenth_simulator)
+-- Using these message generators: gencpp;geneus;genlisp;gennodejs;genpy
+CMake Warning at /home/inharobo/conf_ws/build/f1tenth_simulator/cmake/f1tenth_simulator-genmsg.cmake:3 (message):
+  Invoking generate_messages() without having added any message or service
+  file before.
+
+  You should either add add_message_files() and/or add_service_files() calls
+  or remove the invocation of generate_messages().
+Call Stack (most recent call first):
+  /opt/ros/melodic/share/genmsg/cmake/genmsg-extras.cmake:307 (include)
+  f1tenth_simulator/CMakeLists.txt:63 (generate_messages)
+
+
+-- f1tenth_simulator: 0 messages, 0 services
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /home/inharobo/conf_ws/build
+Scanning dependencies of target gtest
+[ 16%] Building CXX object gtest/googlemock/gtest/CMakeFiles/gtest.dir/src/gtest-all.cc.o
+[ 33%] Linking CXX shared library libgtest.so
+[ 33%] Built target gtest
+Scanning dependencies of target test_mpc_core
+[ 66%] Building CXX object conf_speed/CMakeFiles/test_mpc_core.dir/src/mpc/ref_path.cpp.o
+[ 50%] Building CXX object conf_speed/CMakeFiles/test_mpc_core.dir/src/mpc/mpc_core.cpp.o
+[ 83%] Building CXX object conf_speed/CMakeFiles/test_mpc_core.dir/src/mpc/test_mpc_core.cpp.o
+[100%] Linking CXX executable /home/inharobo/conf_ws/devel/lib/conf_speed/test_mpc_core
+[100%] Built target test_mpc_core
+Scanning dependencies of target run_tests_conf_speed_gtest_test_mpc_core
+[==========] Running 14 tests from 6 test cases.
+[----------] Global test environment set-up.
+[----------] 2 tests from DiscreteModel
+[ RUN      ] DiscreteModel.MatchesClosedForm
+[       OK ] DiscreteModel.MatchesClosedForm (0 ms)
+[ RUN      ] DiscreteModel.CurvatureEntersAffineTermOnly
+[       OK ] DiscreteModel.CurvatureEntersAffineTermOnly (0 ms)
+[----------] 2 tests from DiscreteModel (0 ms total)
+
+[----------] 1 test from Validate
+[ RUN      ] Validate.RejectsBadConfig
+[       OK ] Validate.RejectsBadConfig (1 ms)
+[----------] 1 test from Validate (1 ms total)
+
+[----------] 3 tests from RefPathTest
+[ RUN      ] RefPathTest.StraightErrorCoordinates
+[       OK ] RefPathTest.StraightErrorCoordinates (2 ms)
+[ RUN      ] RefPathTest.RejectsBrokenCsv
+[       OK ] RefPathTest.RejectsBrokenCsv (1 ms)
+[ RUN      ] RefPathTest.LoadsRealCourseCsv
+[       OK ] RefPathTest.LoadsRealCourseCsv (6 ms)
+[----------] 3 tests from RefPathTest (9 ms total)
+
+[----------] 4 tests from ClosedLoop
+[ RUN      ] ClosedLoop.LateralErrorConvergesOnStraight
+[       OK ] ClosedLoop.LateralErrorConvergesOnStraight (318 ms)
+[ RUN      ] ClosedLoop.ConvergesFromHeadingError
+[       OK ] ClosedLoop.ConvergesFromHeadingError (310 ms)
+[ RUN      ] ClosedLoop.TracksTargetSpeedFromStandstill
+[       OK ] ClosedLoop.TracksTargetSpeedFromStandstill (329 ms)
+[ RUN      ] ClosedLoop.StopCommandReachesZero
+[       OK ] ClosedLoop.StopCommandReachesZero (159 ms)
+[----------] 4 tests from ClosedLoop (1116 ms total)
+
+[----------] 3 tests from Constraints
+[ RUN      ] Constraints.HardLimitsAreRespected
+[       OK ] Constraints.HardLimitsAreRespected (466 ms)
+[ RUN      ] Constraints.SteeringRateLimitBindsFromPreviousCommand
+[       OK ] Constraints.SteeringRateLimitBindsFromPreviousCommand (6 ms)
+[ RUN      ] Constraints.SoftLateralLimitUsesSlackInsteadOfFailing
+[       OK ] Constraints.SoftLateralLimitUsesSlackInsteadOfFailing (5 ms)
+[----------] 3 tests from Constraints (477 ms total)
+
+[----------] 1 test from SolveTime
+[ RUN      ] SolveTime.LaptopReference
+[풀이 시간, 노트북 참고용] N=20 dt=0.050 n=400 p50=1.179ms p99=1.269ms max=1.719ms
+[       OK ] SolveTime.LaptopReference (615 ms)
+[----------] 1 test from SolveTime (615 ms total)
+
+[----------] Global test environment tear-down
+[==========] 14 tests from 6 test cases ran. (2218 ms total)
+[  PASSED  ] 14 tests.
+-- run_tests.py: execute commands
+  /home/inharobo/conf_ws/devel/lib/conf_speed/test_mpc_core --gtest_output=xml:/home/inharobo/conf_ws/build/test_results/conf_speed/gtest-test_mpc_core.xml
+-- run_tests.py: verify result "/home/inharobo/conf_ws/build/test_results/conf_speed/gtest-test_mpc_core.xml"
+[100%] Built target run_tests_conf_speed_gtest_test_mpc_core
+Scanning dependencies of target run_tests_conf_speed_gtest
+[100%] Built target run_tests_conf_speed_gtest
+Scanning dependencies of target run_tests_conf_speed
+[100%] Built target run_tests_conf_speed
+Base path: /home/inharobo/conf_ws
+Source space: /home/inharobo/conf_ws/src
+Build space: /home/inharobo/conf_ws/build
+Devel space: /home/inharobo/conf_ws/devel
+Install space: /home/inharobo/conf_ws/install
+####
+#### Running command: "cmake /home/inharobo/conf_ws/src -Dosqp_DIR=/home/inharobo/opt/osqp/lib/cmake/osqp -DCATKIN_DEVEL_PREFIX=/home/inharobo/conf_ws/devel -DCMAKE_INSTALL_PREFIX=/home/inharobo/conf_ws/install -G Unix Makefiles" in "/home/inharobo/conf_ws/build"
+####
+####
+#### Running command: "make run_tests_conf_speed -j4 -l4" in "/home/inharobo/conf_ws/build"
+####
+catkin_make EXIT=0
+=== CMAKE_BUILD_TYPE after run_tests ===
+CMAKE_BUILD_TYPE:STRING=Release
+=== date ===
+2026. 11. 23. (월) 19:51:24 KST
+=== ./devel/lib/conf_speed/test_mpc_core --gtest_filter=SolveTime.* ===
+Note: Google Test filter = SolveTime.*
+[==========] Running 1 test from 1 test case.
+[----------] Global test environment set-up.
+[----------] 1 test from SolveTime
+[ RUN      ] SolveTime.LaptopReference
+[풀이 시간, 노트북 참고용] N=20 dt=0.050 n=400 p50=1.181ms p99=1.345ms max=1.891ms
+[       OK ] SolveTime.LaptopReference (618 ms)
+[----------] 1 test from SolveTime (618 ms total)
+
+[----------] Global test environment tear-down
+[==========] 1 test from 1 test case ran. (618 ms total)
+[  PASSED  ] 1 test.
+EXIT=0
+=== SolveTime 소스 확인 메모 (src/conf_speed/src/mpc/test_mpc_core.cpp, mpc_core.cpp:322-337, osqp 0.6.3 src/osqp.c:612-619) ===
+- 반복: runClosedLoop(..., e_y0=0.4, e_psi0=0.1, v0=0.0, v_ref=2.0, steps=400) -> 400회 연속 풀이(닫힌 루프), 직선 60 m 경로
+- 문제 크기: horizon N=20, dt=0.05. 풀이 설정 max_iter 4000, eps 1e-4, warm_start true, polish false, time_limit 0 (mpc.yaml과 같음)
+- 시간 = OSQP info->run_time*1000. 첫 회: osqp_setup + solve. 이후: osqp_update_P/A/lin_cost/bounds + solve
+- 포함 안 됨: C++ 쪽 QP 행렬 구성(선형화, CSC 채우기), 경로 nearest/error, ROS 콜백
+- 테스트 config는 v_max 2.0, v_ref 2.0 (B0 실값 v_max 0.60, v_base 0.45와 다름)
+- percentile: 정렬 후 index round(p*(n-1)) (n=400 -> p99는 396번째 값)

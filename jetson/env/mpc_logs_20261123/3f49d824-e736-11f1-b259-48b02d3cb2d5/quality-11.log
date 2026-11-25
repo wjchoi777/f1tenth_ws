@@ -1,0 +1,40 @@
+[rospy.client][INFO] 2026-11-23 21:06:11,404: init_node, name[/quality], pid[23726]
+[xmlrpc][INFO] 2026-11-23 21:06:11,405: XML-RPC server binding to 127.0.0.1:0
+[rospy.init][INFO] 2026-11-23 21:06:11,407: ROS Slave URI: [http://127.0.0.1:45441/]
+[xmlrpc][INFO] 2026-11-23 21:06:11,407: Started XML-RPC server [http://127.0.0.1:45441/]
+[rospy.impl.masterslave][INFO] 2026-11-23 21:06:11,408: _ready: http://127.0.0.1:45441/
+[rospy.registration][INFO] 2026-11-23 21:06:11,410: Registering with master node http://127.0.0.1:11311
+[xmlrpc][INFO] 2026-11-23 21:06:11,411: xml rpc node: starting XML-RPC server
+[rospy.init][INFO] 2026-11-23 21:06:11,508: registered with master
+[rospy.rosout][INFO] 2026-11-23 21:06:11,508: initializing /rosout core topic
+[rospy.rosout][INFO] 2026-11-23 21:06:11,522: connected to core topic /rosout
+[rospy.simtime][INFO] 2026-11-23 21:06:11,546: /use_sim_time is not set, will not subscribe to simulated time [/clock] topic
+[rospy.internal][INFO] 2026-11-23 21:06:11,740: topic[/rosout] adding connection to [/rosout], count 0
+[rospy.internal][INFO] 2026-11-23 21:06:11,858: topic[/particlecloud] adding connection to [http://127.0.0.1:45423/], count 0
+[rospy.internal][INFO] 2026-11-23 21:06:11,861: topic[/amcl_pose] adding connection to [http://127.0.0.1:45423/], count 0
+[rospy.internal][INFO] 2026-11-23 21:16:30,828: topic[/quality] adding connection to [/record_1795436189641998295], count 0
+[rospy.internal][INFO] 2026-11-23 21:16:30,848: topic[/rosout] adding connection to [/record_1795436189641998295], count 1
+[rospy.internal][INFO] 2026-11-23 21:16:40,289: topic[/quality] removing connection to /record_1795436189641998295
+[rospy.internal][INFO] 2026-11-23 21:16:40,290: topic[/rosout] removing connection to /record_1795436189641998295
+[rospy.internal][INFO] 2026-11-23 21:44:13,968: topic[/quality] adding connection to [/record_1795437852603545662], count 0
+[rospy.internal][INFO] 2026-11-23 21:44:13,978: topic[/rosout] adding connection to [/record_1795437852603545662], count 1
+[rospy.internal][INFO] 2026-11-23 21:45:23,539: topic[/quality] removing connection to /record_1795437852603545662
+[rospy.internal][INFO] 2026-11-23 21:45:23,540: topic[/rosout] removing connection to /record_1795437852603545662
+[rospy.internal][INFO] 2026-11-23 21:54:36,514: topic[/quality] adding connection to [/record_1795438475099558277], count 0
+[rospy.internal][INFO] 2026-11-23 21:54:36,537: topic[/rosout] adding connection to [/record_1795438475099558277], count 1
+[rospy.internal][INFO] 2026-11-23 21:55:27,495: topic[/quality] removing connection to /record_1795438475099558277
+[rospy.internal][INFO] 2026-11-23 21:55:27,495: topic[/rosout] removing connection to /record_1795438475099558277
+[rospy.internal][INFO] 2026-11-23 21:57:49,021: topic[/quality] adding connection to [/record_1795438667781874627], count 0
+[rospy.internal][INFO] 2026-11-23 21:57:49,034: topic[/rosout] adding connection to [/record_1795438667781874627], count 1
+[rospy.internal][INFO] 2026-11-23 21:58:39,133: topic[/quality] removing connection to /record_1795438667781874627
+[rospy.internal][INFO] 2026-11-23 21:58:39,135: topic[/rosout] removing connection to /record_1795438667781874627
+[rospy.internal][INFO] 2026-11-23 22:00:54,507: topic[/quality] adding connection to [/record_1795438853138262080], count 0
+[rospy.internal][INFO] 2026-11-23 22:00:54,629: topic[/rosout] adding connection to [/record_1795438853138262080], count 1
+[rospy.internal][INFO] 2026-11-23 22:01:31,282: topic[/quality] removing connection to /record_1795438853138262080
+[rospy.internal][INFO] 2026-11-23 22:01:31,283: topic[/rosout] removing connection to /record_1795438853138262080
+[rospy.core][INFO] 2026-11-23 22:14:32,302: signal_shutdown [signal-2]
+[rospy.internal][INFO] 2026-11-23 22:14:32,379: topic[/rosout] removing connection to /rosout
+[rospy.internal][INFO] 2026-11-23 22:14:32,381: topic[/particlecloud] removing connection to http://127.0.0.1:45423/
+[rospy.internal][INFO] 2026-11-23 22:14:32,383: topic[/amcl_pose] removing connection to http://127.0.0.1:45423/
+[rospy.impl.masterslave][INFO] 2026-11-23 22:14:32,384: signal-2
+[rospy.core][INFO] 2026-11-23 22:14:32,954: signal_shutdown [atexit]

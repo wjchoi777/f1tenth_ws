@@ -18,6 +18,7 @@
 from __future__ import division, print_function
 
 import argparse
+import collections
 import json
 import math
 import os
@@ -43,6 +44,41 @@ def stats(values):
     return dict(n=len(values), mean=sum(values) / len(values), max=max(values),
                 rms=math.sqrt(sum(v * v for v in values) / len(values)),
                 p50=percentile(values, 50), p95=percentile(values, 95), p99=percentile(values, 99))
+
+
+def solver_ran(row):
+    """이 주기에 OSQP를 실제로 호출했는가.
+
+    MPC가 비활성(`disabled`)이거나 비상 정지(`estop`)인 주기에서는 QP를 아예 풀지 않고
+    `solved=false, solver_status=0, iterations=0`으로 기록한다. OSQP는 한 번이라도 풀면
+    status가 0이 아니므로(1 solved, 2 solved_inaccurate, -2 max_iter, -3 primal_infeasible ...)
+    "status 0이면서 반복 0"을 풀이 미실행으로 가릴 수 있다. 모드 이름으로 거르지 않는 이유는
+    모드가 늘어나도 집계가 따라가야 하기 때문이다.
+    """
+    return not (row['solver_status'] == 0 and row['iterations'] == 0)
+
+
+def solve_counts(rows):
+    """통과 기준 2(QP 실패 0회)에 쓰는 집계.
+
+    2026-11-26 수정: 예전에는 bag의 모든 주기에서 `solved == false`를 셌다. 그러면 녹화가
+    enable보다 먼저 시작된 bag에서 **풀이를 하지도 않은 비활성 주기**가 실패로 잡힌다
+    (2026-11-23 B0 1회차에서 96건). 실제 실패는 솔버를 호출한 주기에서만 센다.
+    원래 집계도 `solve_fail_raw`로 같이 남겨 과거 숫자를 추적할 수 있게 한다.
+    """
+    attempted = [r for r in rows if solver_ran(r)]
+    skipped = [r for r in rows if not solver_ran(r)]
+    failed = [r for r in attempted if not r['solved']]
+    modes = collections.Counter(r['mode'] for r in skipped)
+    fail_modes = collections.Counter(r['mode'] for r in failed)
+    status = collections.Counter(r['solver_status'] for r in failed)
+    return dict(solve_fail=len(failed),
+                solve_fail_raw=sum(1 for r in rows if not r['solved']),
+                attempted_cycles=len(attempted),
+                not_attempted_cycles=len(skipped),
+                not_attempted_modes=dict(modes),
+                fail_modes=dict(fail_modes),
+                fail_status=dict(status))
 
 
 def saturation_runs(times, flags):
@@ -90,6 +126,7 @@ def analyze(bag_path, cfg, course):
         for unused, msg, t in bag.read_messages(topics=[cfg['debug_topic']]):
             rows.append(dict(t=t.to_sec(), mode=msg.mode, e_y=msg.e_y, e_psi=msg.e_psi, v=msg.v,
                              steering=msg.steering_cmd, speed_cmd=msg.speed_cmd, solved=bool(msg.solved),
+                             solver_status=int(msg.solver_status), iterations=int(msg.iterations),
                              solve_ms=msg.solve_time_ms, slack=bool(msg.slack_used),
                              distance=msg.distance, has_distance=bool(msg.has_distance)))
     if not rows:
@@ -104,10 +141,18 @@ def analyze(bag_path, cfg, course):
     for r in rows:
         modes[r['mode']] = modes.get(r['mode'], 0) + 1
     steer = [r['steering'] for r in sel]
+    counts = solve_counts(rows)
     out = dict(
         bag=os.path.basename(bag_path), cycles=len(rows), modes=modes,
         drive_cycles=len(sel), zone=zone, zone_cycles=len(zoned),
-        solve_fail=sum(1 for r in rows if not r['solved']),
+        # 기준 2는 솔버를 호출한 주기만 센다(solver_ran). 예전 집계는 solve_fail_raw에 남긴다
+        solve_fail=counts['solve_fail'],
+        solve_fail_raw=counts['solve_fail_raw'],
+        solve_attempted_cycles=counts['attempted_cycles'],
+        solve_not_attempted_cycles=counts['not_attempted_cycles'],
+        solve_not_attempted_modes=counts['not_attempted_modes'],
+        solve_fail_modes=counts['fail_modes'],
+        solve_fail_status=counts['fail_status'],
         slack_cycles=sum(1 for r in rows if r['slack']),
         solve_time_ms=stats([r['solve_ms'] for r in rows if r['solved']]),
         # 횡오차와 heading 오차는 AMCL pose로 계산한 제어 수렴 지표다. 절대 위치 오차가 아니다
@@ -146,6 +191,9 @@ def main():
         print('    주기 %d, drive %d, %s 구간 %d, QP 실패 %d, slack %d'
               % (r['cycles'], r['drive_cycles'], r['zone'], r['zone_cycles'], r['solve_fail'],
                  r['slack_cycles']))
+        print('    풀이 호출 %d주기, 미실행 %d주기 %s (미실행은 실패로 세지 않는다. 옛 집계 solve_fail_raw %d)'
+              % (r['solve_attempted_cycles'], r['solve_not_attempted_cycles'],
+                 r['solve_not_attempted_modes'] or '{}', r['solve_fail_raw']))
         st = r['solve_time_ms']
         print('    풀이 시간 ms: p50 %s, p95 %s, p99 %s, max %s'
               % (fmt(st['p50']), fmt(st['p95']), fmt(st['p99']), fmt(st['max'])))

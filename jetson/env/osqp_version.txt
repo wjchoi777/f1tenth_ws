@@ -1,0 +1,44 @@
+# ~/opt/osqp (설치본, 2026-11-23 19:41 빌드)
+include/osqp/version.h: #define OSQP_VERSION "0.6.3"
+
+# 설치 파일
+/home/inharobo/opt/osqp/include/osqp:
+total 96
+-rw-r--r-- 1 inharobo inharobo  3901 11월 23 19:41 auxil.h
+-rw-r--r-- 1 inharobo inharobo  3650 11월 23 19:41 constants.h
+-rw-r--r-- 1 inharobo inharobo  4996 11월 23 19:41 cs.h
+-rw-r--r-- 1 inharobo inharobo  1032 11월 23 19:41 ctrlc.h
+-rw-r--r-- 1 inharobo inharobo   760 11월 23 19:41 error.h
+-rw-r--r-- 1 inharobo inharobo  4686 11월 23 19:41 glob_opts.h
+-rw-r--r-- 1 inharobo inharobo  5678 11월 23 19:41 lin_alg.h
+-rw-r--r-- 1 inharobo inharobo  1621 11월 23 19:41 lin_sys.h
+-rw-r--r-- 1 inharobo inharobo   678 11월 23 19:41 osqp_configure.h
+-rw-r--r-- 1 inharobo inharobo 11814 11월 23 19:41 osqp.h
+-rw-r--r-- 1 inharobo inharobo   434 11월 23 19:41 polish.h
+-rw-r--r-- 1 inharobo inharobo   726 11월 23 19:41 proj.h
+-rw-r--r-- 1 inharobo inharobo   778 11월 23 19:41 scaling.h
+-rw-r--r-- 1 inharobo inharobo 10256 11월 23 19:41 types.h
+-rw-r--r-- 1 inharobo inharobo  4109 11월 23 19:41 util.h
+-rw-r--r-- 1 inharobo inharobo   182 11월 23 19:41 version.h
+
+/home/inharobo/opt/osqp/include/qdldl:
+total 12
+-rw-r--r-- 1 inharobo inharobo 6397 11월 23 19:41 qdldl.h
+-rw-r--r-- 1 inharobo inharobo  537 11월 23 19:41 qdldl_types.h
+
+/home/inharobo/opt/osqp/lib:
+total 296
+drwxrwxr-x 4 inharobo inharobo   4096 11월 23 19:41 cmake
+-rw-r--r-- 1 inharobo inharobo 172126 11월 23 19:41 libosqp.a
+-rw-r--r-- 1 inharobo inharobo 108632 11월 23 19:41 libosqp.so
+-rw-r--r-- 1 inharobo inharobo   3192 11월 23 19:41 libqdldl.a
+-rw-r--r-- 1 inharobo inharobo   8128 11월 23 19:41 libqdldl.so
+
+# 소스 ~/third_party/osqp
+commit 0dd00a578cf1c2691c5c379965d504c75bf6cfad
+date 2023-05-25 10:48:50 -0400
+describe: v0.6.3
+remote: https://github.com/osqp/osqp.git
+submodules:
+ 7d16b70a10a152682204d745d814b6eb63dc5cd2 lin_sys/direct/qdldl/qdldl_sources (v0.1.3-40-g7d16b70)
+status:

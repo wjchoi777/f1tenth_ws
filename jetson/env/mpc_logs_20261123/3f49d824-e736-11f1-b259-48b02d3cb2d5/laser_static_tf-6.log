@@ -1,0 +1,41 @@
+[rospy.client][INFO] 2026-11-23 21:06:13,740: init_node, name[/laser_static_tf], pid[23676]
+[xmlrpc][INFO] 2026-11-23 21:06:13,741: XML-RPC server binding to 127.0.0.1:0
+[xmlrpc][INFO] 2026-11-23 21:06:13,749: Started XML-RPC server [http://127.0.0.1:42445/]
+[rospy.init][INFO] 2026-11-23 21:06:13,749: ROS Slave URI: [http://127.0.0.1:42445/]
+[rospy.impl.masterslave][INFO] 2026-11-23 21:06:13,750: _ready: http://127.0.0.1:42445/
+[rospy.registration][INFO] 2026-11-23 21:06:13,752: Registering with master node http://127.0.0.1:11311
+[xmlrpc][INFO] 2026-11-23 21:06:13,752: xml rpc node: starting XML-RPC server
+[rospy.init][INFO] 2026-11-23 21:06:13,850: registered with master
+[rospy.rosout][INFO] 2026-11-23 21:06:13,851: initializing /rosout core topic
+[rospy.rosout][INFO] 2026-11-23 21:06:13,856: connected to core topic /rosout
+[rospy.simtime][INFO] 2026-11-23 21:06:13,862: /use_sim_time is not set, will not subscribe to simulated time [/clock] topic
+[rosout][INFO] 2026-11-23 21:06:13,897: static TF base_link -> laser: x=0.240 y=0.000 z=0.000 yaw=0.000
+[rospy.internal][INFO] 2026-11-23 21:06:14,051: topic[/rosout] adding connection to [/rosout], count 0
+[rospy.internal][INFO] 2026-11-23 21:06:14,149: topic[/tf_static] adding connection to [/amcl], count 0
+[rospy.internal][INFO] 2026-11-23 21:09:05,306: topic[/tf_static] adding connection to [/mpc], count 1
+[rospy.internal][INFO] 2026-11-23 21:16:30,851: topic[/rosout] adding connection to [/record_1795436189641998295], count 1
+[rospy.internal][INFO] 2026-11-23 21:16:30,977: topic[/tf_static] adding connection to [/record_1795436189641998295], count 2
+[rospy.internal][INFO] 2026-11-23 21:16:40,147: topic[/tf_static] removing connection to /record_1795436189641998295
+[rospy.internal][INFO] 2026-11-23 21:16:40,148: topic[/rosout] removing connection to /record_1795436189641998295
+[rospy.internal][INFO] 2026-11-23 21:44:13,986: topic[/rosout] adding connection to [/record_1795437852603545662], count 1
+[rospy.internal][INFO] 2026-11-23 21:44:14,121: topic[/tf_static] adding connection to [/record_1795437852603545662], count 2
+[rospy.internal][INFO] 2026-11-23 21:45:23,806: topic[/tf_static] removing connection to /record_1795437852603545662
+[rospy.internal][INFO] 2026-11-23 21:45:23,808: topic[/rosout] removing connection to /record_1795437852603545662
+[rospy.internal][INFO] 2026-11-23 21:54:36,555: topic[/rosout] adding connection to [/record_1795438475099558277], count 1
+[rospy.internal][INFO] 2026-11-23 21:54:36,794: topic[/tf_static] adding connection to [/record_1795438475099558277], count 2
+[rospy.internal][INFO] 2026-11-23 21:55:27,724: topic[/tf_static] removing connection to /record_1795438475099558277
+[rospy.internal][INFO] 2026-11-23 21:55:27,725: topic[/rosout] removing connection to /record_1795438475099558277
+[rospy.internal][INFO] 2026-11-23 21:57:49,057: topic[/rosout] adding connection to [/record_1795438667781874627], count 1
+[rospy.internal][INFO] 2026-11-23 21:57:49,185: topic[/tf_static] adding connection to [/record_1795438667781874627], count 2
+[rospy.internal][INFO] 2026-11-23 21:58:39,352: topic[/tf_static] removing connection to /record_1795438667781874627
+[rospy.internal][INFO] 2026-11-23 21:58:39,354: topic[/rosout] removing connection to /record_1795438667781874627
+[rospy.internal][INFO] 2026-11-23 22:00:54,655: topic[/rosout] adding connection to [/record_1795438853138262080], count 1
+[rospy.internal][INFO] 2026-11-23 22:00:54,775: topic[/tf_static] adding connection to [/record_1795438853138262080], count 2
+[rospy.internal][INFO] 2026-11-23 22:01:30,958: topic[/rosout] removing connection to /record_1795438853138262080
+[rospy.internal][INFO] 2026-11-23 22:01:31,459: topic[/tf_static] removing connection to /record_1795438853138262080
+[rospy.core][INFO] 2026-11-23 22:14:32,306: signal_shutdown [signal-2]
+[rospy.internal][INFO] 2026-11-23 22:14:32,368: topic[/tf_static] removing connection to /amcl
+[rospy.internal][INFO] 2026-11-23 22:14:32,368: topic[/tf_static] removing connection to /mpc
+[rospy.internal][INFO] 2026-11-23 22:14:32,370: topic[/rosout] removing connection to /rosout
+[rospy.impl.masterslave][INFO] 2026-11-23 22:14:32,370: signal-2
+[rospy.core][INFO] 2026-11-23 22:14:32,937: signal_shutdown [atexit]

@@ -1,0 +1,26 @@
+
+<launch>
+
+
+  <arg name ="config" default="$(find racecar)/config/vesc.yaml" />
+  <!-- <arg name ="vesc_config" default="$(find racecar)/config/$(arg racecar_v2)/vesc.yaml" /> -->
+  <node name="urg_node" pkg="urg_node" type="urg_node" args="_ip_address:=192.168.0.10" output="screen"/>
+  <!-- </node> -->
+
+  
+  <!-- <include file="$(find racecar)/config/vesc.yaml"/> -->
+  <include file="$(find vesc_driver)/launch/vesc_driver_node.launch"/>
+  <!-- <node name="acker" pkg="vesc_ackermann" type="ackermann_to_vesc" output="screen"/> -->
+  <include file="$(find vesc_ackermann)/launch/ackermann_to_vesc_node.launch"/>
+  <include file="$(find vesc_ackermann)//ackermann_to_vesc_node.launch"/>
+  
+<!-- 
+  <node name="rviz" pkg="rviz" type="rviz">
+    <rosparam command="load_all" file="$(find my_package)/config/rviz_config.rviz"/>
+  </node> -->
+
+  
+
+  <!-- <node name="aeb_node" pkg="robo" type="aeb.py" output="screen"/> -->
+ 
+</launch>

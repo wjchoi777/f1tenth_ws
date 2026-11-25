@@ -113,6 +113,68 @@ class SaturationTest(unittest.TestCase):
         self.assertFalse(got['sustained'])
 
 
+class SolveCountsTest(unittest.TestCase):
+    """통과 기준 2: QP 실패는 **솔버를 호출한 주기**에서만 센다(2026-11-26 수정).
+
+    근거: 2026-11-23 B0 1회차 bag은 녹화가 enable보다 4.6초 먼저 시작돼 비활성(disabled)
+    주기 96개가 들어갔고, 옛 집계가 그것을 전부 실패로 셌다.
+    """
+
+    def row(self, mode, solved, status, iterations):
+        return dict(mode=mode, solved=solved, solver_status=status, iterations=iterations)
+
+    def test_inactive_cycles_are_not_failures(self):
+        rows = ([self.row('disabled', False, 0, 0)] * 96 +
+                [self.row('drive', True, 1, 25)] * 842)
+        got = b0_check.solve_counts(rows)
+        self.assertEqual(0, got['solve_fail'])
+        self.assertEqual(96, got['solve_fail_raw'])        # 옛 집계도 같이 남긴다
+        self.assertEqual(96, got['not_attempted_cycles'])
+        self.assertEqual(842, got['attempted_cycles'])
+        self.assertEqual({'disabled': 96}, got['not_attempted_modes'])
+
+    def test_estop_cycles_are_not_failures(self):
+        # 비상 정지 중에도 QP를 풀지 않는다(204 회차에서 396주기)
+        rows = [self.row('estop', False, 0, 0)] * 396 + [self.row('drive', True, 1, 30)] * 328
+        got = b0_check.solve_counts(rows)
+        self.assertEqual(0, got['solve_fail'])
+        self.assertEqual(396, got['solve_fail_raw'])
+        self.assertEqual({'estop': 396}, got['not_attempted_modes'])
+
+    def test_real_failure_is_counted(self):
+        # 실제 실패는 솔버가 돌고 status가 0이 아니다(-3 primal_infeasible, 2 solved_inaccurate)
+        rows = [self.row('drive', True, 1, 20),
+                self.row('drive', False, -3, 4000),
+                self.row('drive', False, 2, 180),
+                self.row('disabled', False, 0, 0)]
+        got = b0_check.solve_counts(rows)
+        self.assertEqual(2, got['solve_fail'])
+        self.assertEqual(3, got['solve_fail_raw'])
+        self.assertEqual({'drive': 2}, got['fail_modes'])
+        self.assertEqual({-3: 1, 2: 1}, got['fail_status'])
+
+    def test_status_zero_with_iterations_still_counts(self):
+        # status가 0인데 반복이 있으면 풀이를 한 것으로 본다(보수적으로 실패로 센다)
+        rows = [self.row('drive', False, 0, 7)]
+        got = b0_check.solve_counts(rows)
+        self.assertEqual(1, got['solve_fail'])
+
+    def test_empty(self):
+        got = b0_check.solve_counts([])
+        self.assertEqual(0, got['solve_fail'])
+        self.assertEqual(0, got['solve_fail_raw'])
+        self.assertEqual(0, got['attempted_cycles'])
+
+
+class SolverRanTest(unittest.TestCase):
+    def test_not_run(self):
+        self.assertFalse(b0_check.solver_ran(dict(solver_status=0, iterations=0)))
+
+    def test_run(self):
+        self.assertTrue(b0_check.solver_ran(dict(solver_status=1, iterations=25)))
+        self.assertTrue(b0_check.solver_ran(dict(solver_status=-3, iterations=4000)))
+
+
 class FormatTest(unittest.TestCase):
     def test_none_is_dash(self):
         self.assertEqual('-', b0_check.fmt(None))

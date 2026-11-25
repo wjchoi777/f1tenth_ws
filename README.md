@@ -200,8 +200,8 @@ python src/conf_speed/tools/analyze_replay.py --help
 
 ## 5. 재현 방법 (결과를 다시 만드는 순서)
 
-**bag이 필요하다.** 저장소에 없으므로 GitHub Release나 별도 전달 매체에서 받아
-`bags/` 아래에 같은 이름으로 둔다.
+**bag이 필요하다.** 저장소에 없으므로 **GitHub Release `bags-20261126`**에서 받아
+`bags/` 아래에 푼다(저장소가 private이라 로그인 상태에서만 보인다).
 
 ```
 bags/20261120/                 실차 기본 bag 6개 (B0/L0, 2026-11-20)
@@ -209,6 +209,16 @@ bags/corrected/20261120/       사후 보정 bag 6개 + 구간 경계 + 보정 �
 bags/corrected_replay/         재생 결과 72회 + 판정·원인 분석 산출물
 bags/20261123/                 MPC B0 검증 bag 4개 + 현장 메모 + calib
 ```
+
+```bash
+gh release download bags-20261126 -R wjchoi777/f1tenth_ws -D /tmp/bags
+mkdir -p bags/corrected
+tar xzf /tmp/bags/f1tenth_bags_20261120_raw.tar.gz       -C bags/
+tar xzf /tmp/bags/f1tenth_bags_20261120_corrected.tar.gz -C bags/corrected/
+tar xzf /tmp/bags/f1tenth_bags_20261123_b0.tar.gz        -C bags/
+```
+
+`bags/corrected_replay/`(재생 결과 72회)는 용량 때문에 Release에 넣지 않았다. 원본 bag에서 다시 만든다(5.1절).
 
 ### 5.1 Phase 5 판정 (NO-GO)
 

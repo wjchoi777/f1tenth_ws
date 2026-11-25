@@ -1,0 +1,120 @@
+# git status (branch inharobo-fw6 @ 0c01e43), 2026-11-24 19:26:10
+On branch inharobo-fw6
+Changes not staged for commit:
+  (use "git add/rm <file>..." to update what will be committed)
+  (use "git checkout -- <file>..." to discard changes in working directory)
+
+	modified:   README.md
+	deleted:    hokuyo_node/CHANGELOG.rst
+	deleted:    hokuyo_node/CMakeLists.txt
+	deleted:    hokuyo_node/cfg/Hokuyo.cfg
+	deleted:    hokuyo_node/hokuyo_test.launch
+	deleted:    hokuyo_node/hokuyo_test.vcg
+	deleted:    hokuyo_node/hokuyo_test_intensity.launch
+	deleted:    hokuyo_node/include/hokuyo_node/hokuyo.h
+	deleted:    hokuyo_node/package.xml
+	deleted:    hokuyo_node/src/CMakeLists.txt
+	deleted:    hokuyo_node/src/getFirmwareVersion.cpp
+	deleted:    hokuyo_node/src/getID.cpp
+	deleted:    hokuyo_node/src/hokuyo.cpp
+	deleted:    hokuyo_node/src/hokuyo_node.cpp
+	deleted:    hokuyo_node/src/timestamp_test.cpp
+	deleted:    hokuyo_node/test/TODO
+	deleted:    hokuyo_node/test/unplug_test.launch
+	modified:   racecar/racecar/config/racecar-v2/high_level_mux.yaml
+	modified:   racecar/racecar/config/racecar-v2/sensors.yaml
+	modified:   racecar/racecar/config/racecar-v2/vesc.yaml
+	modified:   racecar/racecar/config/racecar-v2/vesc_new.yaml
+	modified:   racecar/racecar/launch/includes/common/sensors.launch.xml
+	modified:   racecar/racecar/launch/includes/racecar-v2-teleop.launch.xml
+	modified:   racecar/racecar/launch/known_map_localization.launch
+	modified:   racecar/racecar/launch/mux.launch
+	modified:   racecar/racecar/launch/teleop.launch
+	modified:   racecar/racecar/scripts/joy_teleop.py
+	modified:   vesc/vesc_driver/launch/vesc_driver_node.launch
+	modified:   vesc/vesc_driver/src/vesc_driver_node.cpp
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+
+	disp.py
+	opencv/
+	racecar/racecar/launch/closed_map.launch
+	racecar/racecar/scripts/basic.py
+	racecar/racecar/scripts/disp.py
+	racecar/racecar/scripts/run_in_closed_map.py
+	urg_node/
+	vesc/vesc_ackermann/src/.vesc_to_odom_nodelet.cpp.swp
+
+no changes added to commit (use "git add" and/or "git commit -a")
+
+# git status --short
+ M README.md
+ D hokuyo_node/CHANGELOG.rst
+ D hokuyo_node/CMakeLists.txt
+ D hokuyo_node/cfg/Hokuyo.cfg
+ D hokuyo_node/hokuyo_test.launch
+ D hokuyo_node/hokuyo_test.vcg
+ D hokuyo_node/hokuyo_test_intensity.launch
+ D hokuyo_node/include/hokuyo_node/hokuyo.h
+ D hokuyo_node/package.xml
+ D hokuyo_node/src/CMakeLists.txt
+ D hokuyo_node/src/getFirmwareVersion.cpp
+ D hokuyo_node/src/getID.cpp
+ D hokuyo_node/src/hokuyo.cpp
+ D hokuyo_node/src/hokuyo_node.cpp
+ D hokuyo_node/src/timestamp_test.cpp
+ D hokuyo_node/test/TODO
+ D hokuyo_node/test/unplug_test.launch
+ M racecar/racecar/config/racecar-v2/high_level_mux.yaml
+ M racecar/racecar/config/racecar-v2/sensors.yaml
+ M racecar/racecar/config/racecar-v2/vesc.yaml
+ M racecar/racecar/config/racecar-v2/vesc_new.yaml
+ M racecar/racecar/launch/includes/common/sensors.launch.xml
+ M racecar/racecar/launch/includes/racecar-v2-teleop.launch.xml
+ M racecar/racecar/launch/known_map_localization.launch
+ M racecar/racecar/launch/mux.launch
+ M racecar/racecar/launch/teleop.launch
+ M racecar/racecar/scripts/joy_teleop.py
+ M vesc/vesc_driver/launch/vesc_driver_node.launch
+ M vesc/vesc_driver/src/vesc_driver_node.cpp
+?? disp.py
+?? opencv/
+?? racecar/racecar/launch/closed_map.launch
+?? racecar/racecar/scripts/basic.py
+?? racecar/racecar/scripts/disp.py
+?? racecar/racecar/scripts/run_in_closed_map.py
+?? urg_node/
+?? vesc/vesc_ackermann/src/.vesc_to_odom_nodelet.cpp.swp
+
+# git diff --stat
+ README.md                                          |    0
+ hokuyo_node/CHANGELOG.rst                          |   90 --
+ hokuyo_node/CMakeLists.txt                         |   73 --
+ hokuyo_node/cfg/Hokuyo.cfg                         |   54 -
+ hokuyo_node/hokuyo_test.launch                     |   32 -
+ hokuyo_node/hokuyo_test.vcg                        |   50 -
+ hokuyo_node/hokuyo_test_intensity.launch           |   33 -
+ hokuyo_node/include/hokuyo_node/hokuyo.h           |  398 -------
+ hokuyo_node/package.xml                            |   37 -
+ hokuyo_node/src/CMakeLists.txt                     |   10 -
+ hokuyo_node/src/getFirmwareVersion.cpp             |   88 --
+ hokuyo_node/src/getID.cpp                          |   88 --
+ hokuyo_node/src/hokuyo.cpp                         | 1172 --------------------
+ hokuyo_node/src/hokuyo_node.cpp                    |  645 -----------
+ hokuyo_node/src/timestamp_test.cpp                 |  202 ----
+ hokuyo_node/test/TODO                              |    3 -
+ hokuyo_node/test/unplug_test.launch                |    7 -
+ .../racecar/config/racecar-v2/high_level_mux.yaml  |   12 +-
+ racecar/racecar/config/racecar-v2/sensors.yaml     |    2 +-
+ racecar/racecar/config/racecar-v2/vesc.yaml        |   15 +-
+ racecar/racecar/config/racecar-v2/vesc_new.yaml    |    2 +-
+ .../launch/includes/common/sensors.launch.xml      |    4 +-
+ .../launch/includes/racecar-v2-teleop.launch.xml   |   14 +-
+ .../racecar/launch/known_map_localization.launch   |    0
+ racecar/racecar/launch/mux.launch                  |    6 +-
+ racecar/racecar/launch/teleop.launch               |    0
+ racecar/racecar/scripts/joy_teleop.py              |    2 +-
+ vesc/vesc_driver/launch/vesc_driver_node.launch    |    2 +-
+ vesc/vesc_driver/src/vesc_driver_node.cpp          |    2 +-
+ 29 files changed, 33 insertions(+), 3010 deletions(-)

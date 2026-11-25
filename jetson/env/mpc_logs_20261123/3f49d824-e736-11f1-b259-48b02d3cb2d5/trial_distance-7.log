@@ -1,0 +1,67 @@
+[rospy.client][INFO] 2026-11-23 21:06:11,543: init_node, name[/trial_distance], pid[23690]
+[xmlrpc][INFO] 2026-11-23 21:06:11,552: XML-RPC server binding to 127.0.0.1:0
+[xmlrpc][INFO] 2026-11-23 21:06:11,553: Started XML-RPC server [http://127.0.0.1:40401/]
+[rospy.impl.masterslave][INFO] 2026-11-23 21:06:11,554: _ready: http://127.0.0.1:40401/
+[rospy.init][INFO] 2026-11-23 21:06:11,554: ROS Slave URI: [http://127.0.0.1:40401/]
+[xmlrpc][INFO] 2026-11-23 21:06:11,562: xml rpc node: starting XML-RPC server
+[rospy.registration][INFO] 2026-11-23 21:06:11,564: Registering with master node http://127.0.0.1:11311
+[rospy.init][INFO] 2026-11-23 21:06:11,662: registered with master
+[rospy.rosout][INFO] 2026-11-23 21:06:11,663: initializing /rosout core topic
+[rospy.rosout][INFO] 2026-11-23 21:06:11,682: connected to core topic /rosout
+[rospy.simtime][INFO] 2026-11-23 21:06:11,704: /use_sim_time is not set, will not subscribe to simulated time [/clock] topic
+[rospy.internal][INFO] 2026-11-23 21:06:11,838: topic[/rosout] adding connection to [/rosout], count 0
+[rospy.internal][INFO] 2026-11-23 21:06:11,886: topic[/odom] adding connection to [http://127.0.0.1:44435/], count 0
+[rospy.internal][INFO] 2026-11-23 21:09:05,614: topic[/trial/distance] adding connection to [/mpc], count 0
+[rosout][INFO] 2026-11-23 21:15:06,834: trial distance reset (1)
+[rosout][INFO] 2026-11-23 21:16:25,793: trial distance reset (2)
+[rospy.internal][INFO] 2026-11-23 21:16:30,850: topic[/rosout] adding connection to [/record_1795436189641998295], count 1
+[rospy.internal][INFO] 2026-11-23 21:16:30,935: topic[/trial/distance] adding connection to [/start_trial_25809_1795436179942], count 1
+[rospy.internal][INFO] 2026-11-23 21:16:30,982: topic[/trial/distance] adding connection to [/record_1795436189641998295], count 2
+[rospy.internal][INFO] 2026-11-23 21:16:30,983: topic[/trial/distance_state] adding connection to [/record_1795436189641998295], count 0
+[rospy.internal][INFO] 2026-11-23 21:16:40,164: topic[/trial/distance] removing connection to /record_1795436189641998295
+[rospy.internal][INFO] 2026-11-23 21:16:40,164: topic[/trial/distance_state] removing connection to /record_1795436189641998295
+[rospy.internal][INFO] 2026-11-23 21:16:40,324: topic[/rosout] removing connection to /record_1795436189641998295
+[rospy.internal][INFO] 2026-11-23 21:16:41,826: topic[/trial/distance] removing connection to /start_trial_25809_1795436179942
+[rosout][INFO] 2026-11-23 21:44:08,398: trial distance reset (3)
+[rospy.internal][INFO] 2026-11-23 21:44:13,987: topic[/rosout] adding connection to [/record_1795437852603545662], count 1
+[rospy.internal][INFO] 2026-11-23 21:44:14,047: topic[/trial/distance] adding connection to [/start_trial_28701_1795437842435], count 1
+[rospy.internal][INFO] 2026-11-23 21:44:14,119: topic[/trial/distance] adding connection to [/record_1795437852603545662], count 2
+[rospy.internal][INFO] 2026-11-23 21:44:14,121: topic[/trial/distance_state] adding connection to [/record_1795437852603545662], count 0
+[rospy.internal][INFO] 2026-11-23 21:45:23,598: topic[/rosout] removing connection to /record_1795437852603545662
+[rospy.internal][INFO] 2026-11-23 21:45:23,712: topic[/trial/distance] removing connection to /record_1795437852603545662
+[rospy.internal][INFO] 2026-11-23 21:45:23,714: topic[/trial/distance_state] removing connection to /record_1795437852603545662
+[rospy.internal][INFO] 2026-11-23 21:47:48,862: topic[/trial/distance] removing connection to /start_trial_28701_1795437842435
+[rosout][INFO] 2026-11-23 21:54:30,960: trial distance reset (4)
+[rospy.internal][INFO] 2026-11-23 21:54:36,533: topic[/rosout] adding connection to [/record_1795438475099558277], count 1
+[rospy.internal][INFO] 2026-11-23 21:54:36,776: topic[/trial/distance] adding connection to [/start_trial_29896_1795438463323], count 1
+[rospy.internal][INFO] 2026-11-23 21:54:36,791: topic[/trial/distance_state] adding connection to [/record_1795438475099558277], count 0
+[rospy.internal][INFO] 2026-11-23 21:54:36,796: topic[/trial/distance] adding connection to [/record_1795438475099558277], count 2
+[rospy.internal][INFO] 2026-11-23 21:55:27,561: topic[/rosout] removing connection to /record_1795438475099558277
+[rospy.internal][INFO] 2026-11-23 21:55:27,662: topic[/trial/distance] removing connection to /record_1795438475099558277
+[rospy.internal][INFO] 2026-11-23 21:55:27,665: topic[/trial/distance_state] removing connection to /record_1795438475099558277
+[rospy.internal][INFO] 2026-11-23 21:56:31,113: topic[/trial/distance] removing connection to /start_trial_29896_1795438463323
+[rospy.internal][INFO] 2026-11-23 21:56:31,116: topic[/trial/distance] removing connection to /start_trial_29896_1795438463323
+[rosout][INFO] 2026-11-23 21:57:43,780: trial distance reset (5)
+[rospy.internal][INFO] 2026-11-23 21:57:49,054: topic[/rosout] adding connection to [/record_1795438667781874627], count 1
+[rospy.internal][INFO] 2026-11-23 21:57:49,081: topic[/trial/distance] adding connection to [/start_trial_30741_1795438657918], count 1
+[rospy.internal][INFO] 2026-11-23 21:57:49,186: topic[/trial/distance] adding connection to [/record_1795438667781874627], count 2
+[rospy.internal][INFO] 2026-11-23 21:57:49,187: topic[/trial/distance_state] adding connection to [/record_1795438667781874627], count 0
+[rospy.internal][INFO] 2026-11-23 21:58:39,163: topic[/trial/distance] removing connection to /record_1795438667781874627
+[rospy.internal][INFO] 2026-11-23 21:58:39,203: topic[/rosout] removing connection to /record_1795438667781874627
+[rospy.internal][INFO] 2026-11-23 21:58:39,203: topic[/trial/distance_state] removing connection to /record_1795438667781874627
+[rospy.internal][INFO] 2026-11-23 21:59:40,662: topic[/trial/distance] removing connection to /start_trial_30741_1795438657918
+[rosout][INFO] 2026-11-23 22:00:49,637: trial distance reset (6)
+[rospy.internal][INFO] 2026-11-23 22:00:54,659: topic[/rosout] adding connection to [/record_1795438853138262080], count 1
+[rospy.internal][INFO] 2026-11-23 22:00:54,880: topic[/trial/distance_state] adding connection to [/record_1795438853138262080], count 0
+[rospy.internal][INFO] 2026-11-23 22:00:54,882: topic[/trial/distance] adding connection to [/record_1795438853138262080], count 1
+[rospy.internal][INFO] 2026-11-23 22:00:54,895: topic[/trial/distance] adding connection to [/start_trial_31525_1795438843691], count 2
+[rospy.internal][INFO] 2026-11-23 22:01:31,213: topic[/trial/distance] removing connection to /record_1795438853138262080
+[rospy.internal][INFO] 2026-11-23 22:01:31,214: topic[/trial/distance_state] removing connection to /record_1795438853138262080
+[rospy.internal][INFO] 2026-11-23 22:01:31,326: topic[/rosout] removing connection to /record_1795438853138262080
+[rospy.internal][INFO] 2026-11-23 22:11:08,262: topic[/trial/distance] removing connection to /start_trial_31525_1795438843691
+[rospy.core][INFO] 2026-11-23 22:14:32,318: signal_shutdown [signal-2]
+[rospy.internal][INFO] 2026-11-23 22:14:32,415: topic[/trial/distance] removing connection to /mpc
+[rospy.internal][INFO] 2026-11-23 22:14:32,418: topic[/rosout] removing connection to /rosout
+[rospy.internal][INFO] 2026-11-23 22:14:32,420: topic[/odom] removing connection to http://127.0.0.1:44435/
+[rospy.impl.masterslave][INFO] 2026-11-23 22:14:32,421: signal-2
+[rospy.core][INFO] 2026-11-23 22:14:32,987: signal_shutdown [atexit]

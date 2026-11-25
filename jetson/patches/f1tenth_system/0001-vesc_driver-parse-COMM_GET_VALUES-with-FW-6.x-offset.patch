@@ -1,0 +1,120 @@
+From c3ad71e30507dc0a8097338ef815bc7abbee3dbc Mon Sep 17 00:00:00 2001
+From: inharobo <wonjun0206@gmail.com>
+Date: Fri, 6 Nov 2026 17:39:01 +0900
+Subject: [PATCH 1/2] vesc_driver: parse COMM_GET_VALUES with FW 6.x offsets
+
+---
+ vesc/vesc_driver/src/vesc_packet.cpp | 72 +++++++++++++---------------
+ 1 file changed, 34 insertions(+), 38 deletions(-)
+
+diff --git a/vesc/vesc_driver/src/vesc_packet.cpp b/vesc/vesc_driver/src/vesc_packet.cpp
+index 0dcc7a8..42a15e6 100644
+--- a/vesc/vesc_driver/src/vesc_packet.cpp
++++ b/vesc/vesc_driver/src/vesc_packet.cpp
+@@ -152,69 +152,65 @@ double VescPacketValues::rpm() const
+   return static_cast<double>(-1*v);
+ }
+ 
+-double VescPacketValues::amp_hours() const
++namespace
++{
++int16_t readInt16(Buffer::const_iterator p)
+ {
+-  int32_t v = static_cast<int32_t>((static_cast<uint32_t>(*(payload_.first + 27)) << 24) +
+-                                   (static_cast<uint32_t>(*(payload_.first + 28)) << 16) +
+-                                   (static_cast<uint32_t>(*(payload_.first + 29)) << 8) +
+-                                   static_cast<uint32_t>(*(payload_.first + 30)));
+-  return static_cast<double>(v);
++  return static_cast<int16_t>((static_cast<uint16_t>(*p) << 8) | static_cast<uint16_t>(*(p + 1)));
+ }
+ 
+-double VescPacketValues::amp_hours_charged() const
++int32_t readInt32(Buffer::const_iterator p)
+ {
+-  int32_t v = static_cast<int32_t>((static_cast<uint32_t>(*(payload_.first + 31)) << 24) +
+-                                   (static_cast<uint32_t>(*(payload_.first + 32)) << 16) +
+-                                   (static_cast<uint32_t>(*(payload_.first + 33)) << 8) +
+-                                   static_cast<uint32_t>(*(payload_.first + 34)));
+-  return static_cast<double>(v);
++  return static_cast<int32_t>((static_cast<uint32_t>(*p) << 24) |
++                              (static_cast<uint32_t>(*(p + 1)) << 16) |
++                              (static_cast<uint32_t>(*(p + 2)) << 8) |
++                              static_cast<uint32_t>(*(p + 3)));
++}
+ }
+ 
+-double VescPacketValues::tachometer() const
++double VescPacketValues::v_in() const
+ {
+-  int32_t v = static_cast<int32_t>((static_cast<uint32_t>(*(payload_.first + 35)) << 24) +
+-                                   (static_cast<uint32_t>(*(payload_.first + 36)) << 16) +
+-                                   (static_cast<uint32_t>(*(payload_.first + 37)) << 8) +
+-                                   static_cast<uint32_t>(*(payload_.first + 38)));
+-  return static_cast<double>(v);
++  return static_cast<double>(readInt16(payload_.first + 27)) / 10.0;
+ }
+ 
+-double VescPacketValues::tachometer_abs() const
++double VescPacketValues::amp_hours() const
+ {
+-  int32_t v = static_cast<int32_t>((static_cast<uint32_t>(*(payload_.first + 39)) << 24) +
+-                                   (static_cast<uint32_t>(*(payload_.first + 40)) << 16) +
+-                                   (static_cast<uint32_t>(*(payload_.first + 41)) << 8) +
+-                                   static_cast<uint32_t>(*(payload_.first + 42)));
+-  return static_cast<double>(v);
++  return static_cast<double>(readInt32(payload_.first + 29)) / 10000.0;
+ }
+ 
+-int VescPacketValues::fault_code() const
++double VescPacketValues::amp_hours_charged() const
+ {
+-  return static_cast<int32_t>(*(payload_.first + 56));
++  return static_cast<double>(readInt32(payload_.first + 33)) / 10000.0;
+ }
+ 
+-double VescPacketValues::v_in() const
++double VescPacketValues::watt_hours() const
+ {
+-  int32_t v = 0;
+-  return static_cast<double>(v);
++  return static_cast<double>(readInt32(payload_.first + 37)) / 10000.0;
+ }
+ 
+-double VescPacketValues::temp_pcb() const
++double VescPacketValues::watt_hours_charged() const
+ {
+-  int32_t v = 0;
+-  return static_cast<double>(v);
++  return static_cast<double>(readInt32(payload_.first + 41)) / 10000.0;
+ }
+ 
+-double VescPacketValues::watt_hours() const
++double VescPacketValues::tachometer() const
+ {
+-  int32_t v = 0;
+-  return static_cast<double>(v);
++  return static_cast<double>(readInt32(payload_.first + 45));
+ }
+ 
+-double VescPacketValues::watt_hours_charged() const
++double VescPacketValues::tachometer_abs() const
++{
++  return static_cast<double>(readInt32(payload_.first + 49));
++}
++
++int VescPacketValues::fault_code() const
++{
++  return static_cast<int>(*(payload_.first + 53));
++}
++
++double VescPacketValues::temp_pcb() const
+ {
+-  int32_t v = 0;
+-  return static_cast<double>(v);
++  return static_cast<double>(readInt16(payload_.first + 1)) / 10.0;
+ }
+ 
+ REGISTER_PACKET_TYPE(COMM_GET_VALUES, VescPacketValues)
+-- 
+2.17.1
+

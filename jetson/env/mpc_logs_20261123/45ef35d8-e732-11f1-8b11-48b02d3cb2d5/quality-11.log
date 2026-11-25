@@ -1,0 +1,28 @@
+[rospy.client][INFO] 2026-11-23 20:37:45,064: init_node, name[/quality], pid[19671]
+[xmlrpc][INFO] 2026-11-23 20:37:45,067: XML-RPC server binding to 127.0.0.1:0
+[rospy.init][INFO] 2026-11-23 20:37:45,071: ROS Slave URI: [http://127.0.0.1:38817/]
+[xmlrpc][INFO] 2026-11-23 20:37:45,071: Started XML-RPC server [http://127.0.0.1:38817/]
+[rospy.impl.masterslave][INFO] 2026-11-23 20:37:45,072: _ready: http://127.0.0.1:38817/
+[xmlrpc][INFO] 2026-11-23 20:37:45,073: xml rpc node: starting XML-RPC server
+[rospy.registration][INFO] 2026-11-23 20:37:45,074: Registering with master node http://127.0.0.1:11311
+[rospy.init][INFO] 2026-11-23 20:37:45,172: registered with master
+[rospy.rosout][INFO] 2026-11-23 20:37:45,172: initializing /rosout core topic
+[rospy.rosout][INFO] 2026-11-23 20:37:45,187: connected to core topic /rosout
+[rospy.simtime][INFO] 2026-11-23 20:37:45,216: /use_sim_time is not set, will not subscribe to simulated time [/clock] topic
+[rospy.internal][INFO] 2026-11-23 20:37:45,500: topic[/rosout] adding connection to [/rosout], count 0
+[rospy.internal][INFO] 2026-11-23 20:37:45,521: topic[/particlecloud] adding connection to [http://127.0.0.1:34501/], count 0
+[rospy.internal][INFO] 2026-11-23 20:37:45,525: topic[/amcl_pose] adding connection to [http://127.0.0.1:34501/], count 0
+[rospy.core][INFO] 2026-11-23 21:05:06,632: signal_shutdown [signal-2]
+[rospy.internal][INFO] 2026-11-23 21:05:06,742: topic[/rosout] removing connection to /rosout
+[rospy.internal][INFO] 2026-11-23 21:05:06,744: topic[/particlecloud] removing connection to http://127.0.0.1:34501/
+[rospy.internal][INFO] 2026-11-23 21:05:06,744: topic[/particlecloud] removing connection to http://127.0.0.1:34501/
+[rospy.topics][ERROR] 2026-11-23 21:05:06,746: Traceback (most recent call last):
+  File "/opt/ros/melodic/lib/python2.7/dist-packages/rospy/topics.py", line 326, in close
+    c.close()
+  File "/opt/ros/melodic/lib/python2.7/dist-packages/rospy/impl/tcpros_base.py", line 858, in close
+    self.socket.close()
+AttributeError: 'NoneType' object has no attribute 'close'
+
+[rospy.internal][INFO] 2026-11-23 21:05:06,750: topic[/amcl_pose] removing connection to http://127.0.0.1:34501/
+[rospy.impl.masterslave][INFO] 2026-11-23 21:05:06,751: signal-2
+[rospy.core][INFO] 2026-11-23 21:05:07,268: signal_shutdown [atexit]

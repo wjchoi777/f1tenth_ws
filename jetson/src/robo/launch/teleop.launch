@@ -1,0 +1,26 @@
+<!-- -*- mode: XML -*- -->
+<launch>
+  <group ns="robot_1">
+    <arg name="racecar_version" default="racecar-v2" />
+    <arg name="run_camera" default="false"/>
+
+    <!--<include file="$(find realsense2_camera)/launch/includes/nodelet.launch.xml"/>-->
+
+    <include file="$(find racecar)/launch/includes/$(arg racecar_version)-teleop.launch.xml">
+      <arg name="racecar_version" value="$(arg racecar_version)" />
+      <arg name="run_camera" value="$(arg run_camera)" />
+    </include>
+   
+    <include file="$(find iahrs_driver)/launch/iahrs_driver.launch" />
+
+    <!-- joy teleop 직접 실행 (현재 비활성화)
+    <node pkg="racecar" type="joy_teleop.py" name="joy_teleop" output="screen">
+      <rosparam command="load" file="$(find racecar)/config/racecar-v2/joy_teleop.yaml"/>
+    </node>
+    -->
+
+    <!--<node name="rviz" pkg="rviz" type="rviz" args="=-d $(find robo)/rviz/f1tenth_rviz.rviz" />-->
+  </group>
+</launch>
+
+

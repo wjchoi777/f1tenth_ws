@@ -1,0 +1,35 @@
+[rospy.client][INFO] 2026-11-23 20:50:49,587: init_node, name[/v_ref], pid[21481]
+[xmlrpc][INFO] 2026-11-23 20:50:49,588: XML-RPC server binding to 127.0.0.1:0
+[xmlrpc][INFO] 2026-11-23 20:50:49,589: Started XML-RPC server [http://127.0.0.1:35947/]
+[rospy.init][INFO] 2026-11-23 20:50:49,590: ROS Slave URI: [http://127.0.0.1:35947/]
+[rospy.impl.masterslave][INFO] 2026-11-23 20:50:49,590: _ready: http://127.0.0.1:35947/
+[rospy.registration][INFO] 2026-11-23 20:50:49,594: Registering with master node http://127.0.0.1:11311
+[xmlrpc][INFO] 2026-11-23 20:50:49,594: xml rpc node: starting XML-RPC server
+[rospy.init][INFO] 2026-11-23 20:50:49,691: registered with master
+[rospy.rosout][INFO] 2026-11-23 20:50:49,691: initializing /rosout core topic
+[rospy.rosout][INFO] 2026-11-23 20:50:49,697: connected to core topic /rosout
+[rospy.simtime][INFO] 2026-11-23 20:50:49,701: /use_sim_time is not set, will not subscribe to simulated time [/clock] topic
+[rosout][INFO] 2026-11-23 20:50:49,787: v_ref: condition=B0 v_base=0.45 v_min=0.30 v_max=0.60
+[rospy.internal][INFO] 2026-11-23 20:50:49,816: topic[/confidence] adding connection to [http://127.0.0.1:39711/], count 0
+[rospy.internal][INFO] 2026-11-23 20:50:49,921: topic[/rosout] adding connection to [/rosout], count 0
+[rospy.internal][INFO] 2026-11-23 20:50:49,964: topic[/mpc/v_ref] adding connection to [/mpc], count 0
+[rospy.internal][INFO] 2026-11-23 20:57:59,979: topic[/speed_control/enable] adding connection to [http://127.0.0.1:44065/], count 0
+[rosout][INFO] 2026-11-23 20:57:59,985: v_ref: enabled=True
+[rospy.internal][INFO] 2026-11-23 20:58:02,940: topic[/speed_control/enable] removing connection to http://127.0.0.1:44065/
+[rospy.internal][INFO] 2026-11-23 20:58:54,020: topic[/speed_control/enable] adding connection to [http://127.0.0.1:46167/], count 0
+[rosout][INFO] 2026-11-23 20:58:54,026: v_ref: enabled=True
+[rospy.internal][INFO] 2026-11-23 20:58:57,011: topic[/speed_control/enable] removing connection to http://127.0.0.1:46167/
+[rospy.core][INFO] 2026-11-23 21:01:26,603: signal_shutdown [signal-2]
+[rospy.internal][INFO] 2026-11-23 21:01:26,614: topic[/mpc/v_ref] removing connection to /mpc
+[rospy.internal][INFO] 2026-11-23 21:01:26,615: topic[/rosout] removing connection to /rosout
+[rospy.internal][INFO] 2026-11-23 21:01:26,616: topic[/confidence] removing connection to http://127.0.0.1:39711/
+[rospy.internal][INFO] 2026-11-23 21:01:26,617: topic[/confidence] removing connection to http://127.0.0.1:39711/
+[rospy.topics][ERROR] 2026-11-23 21:01:26,618: Traceback (most recent call last):
+  File "/opt/ros/melodic/lib/python2.7/dist-packages/rospy/topics.py", line 326, in close
+    c.close()
+  File "/opt/ros/melodic/lib/python2.7/dist-packages/rospy/impl/tcpros_base.py", line 858, in close
+    self.socket.close()
+AttributeError: 'NoneType' object has no attribute 'close'
+
+[rospy.impl.masterslave][INFO] 2026-11-23 21:01:26,619: signal-2
+[rospy.core][INFO] 2026-11-23 21:01:26,739: signal_shutdown [atexit]

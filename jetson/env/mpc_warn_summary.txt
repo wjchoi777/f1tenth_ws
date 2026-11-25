@@ -1,0 +1,32 @@
+mpc 노드 WARN 요약 — 2026-11-23 (Jetson ~/.ros/log)
+
+원본 위치
+  mpc_node(C++)는 노드별 로그 파일(mpc-1.log)을 남기지 않음. 메시지는 각 실행의 rosout.log 에만 있음.
+  run A 45ef35d8-e732-11f1-8b11-48b02d3cb2d5  /mpc 20:50:48 ~ 21:01:26
+  run B 3f49d824-e736-11f1-b259-48b02d3cb2d5  /mpc 21:09:05 ~ 22:14:32
+  사본: mpc_logs_20261123/<run>/ (폴더 통째), /mpc 줄만 뽑은 것: mpc_logs_20261123/mpc_lines_<run>.log
+
+문구가 ???? 로 깨진 이유
+  rosout.log 에 한글이 '?'로 저장됨(rosconsole/rosout 로케일 변환). 아래 원문은
+  로그의 소스 위치(mpc_node.cpp:줄번호)로 conf_speed 소스에서 복원함.
+  해당 파일 마지막 커밋 27371a5 (2026-11-20), 작업트리 변경 없음 → 11/23 실행 코드와 같음.
+
+WARN 종류별 횟수 (모두 ROS_WARN_THROTTLE 1.0 s → 실제 발생은 이보다 많을 수 있음, "초당 최대 1줄")
+  종류                                            소스                         run A   run B   합계
+  "mpc: 비상 정지 입력을 받았다"                   mpc_node.cpp:323 onEstop      591    3223    3814
+  "mpc: QP 풀이 실패 status=-3 연속 1회"           mpc_node.cpp:561 tick          11       0      11
+  "mpc: QP 풀이 실패 status=2 연속 1회"            mpc_node.cpp:561 tick           1       0       1
+  WARN 합계                                                                      603    3223    3826
+
+  깨진 형태 → 원문 대응
+    "mpc: ?????? ?????? ????????? ?????????"       = "mpc: 비상 정지 입력을 받았다"
+    "mpc: QP ?????? ?????? status=N ?????? N???"  = "mpc: QP 풀이 실패 status=N 연속 N회"
+    (INFO) "... ???????????? a~bm ?????? cm(N???)" = "... 정지구간 a~bm 경로 cm(N점)"
+
+참고
+  - OSQP 0.6.3 status: -3 = PRIMAL_INFEASIBLE, 2 = SOLVED_INACCURATE.
+  - QP 실패 시각(run A): 20:58:02(-3), 20:58:06(2), 20:59:12~20:59:23(-3, 10줄). 매번 "연속 1회"라
+    solve_fail_limit 에 걸려 정지한 기록은 없음.
+  - 비상 정지 WARN 은 /estop 이 true 인 동안 1초마다 1줄씩 찍힘 → 횟수 ≈ 비상정지 상태로 있던 초 수.
+  - ERROR 없음. INFO: 시작 메시지 2회, "mpc: enabled=true" 6회
+    (run A 20:58:00, 20:58:54 / run B 21:44:18, 21:54:37, 21:57:52, 22:01:02).

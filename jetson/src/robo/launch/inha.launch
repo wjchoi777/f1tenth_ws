@@ -1,0 +1,13 @@
+<launch>
+  <arg name="vesc_config" default="$(find robo)/config/vesc.yaml"/>
+  <arg name="port" default="/dev/ttyACM0"/>
+  <rosparam file="$(arg vesc_config)" command="load"/>
+  <node pkg="vesc_driver" type="vesc_driver_node" name="vesc_driver_node" output="screen">
+    <param name="port" value="$(arg port)"/>
+    <param name="speed_min" value="-5000"/>
+    <param name="speed_max" value="5000"/>
+    <param name="servo_min" value="0.27"/>
+    <param name="servo_max" value="0.80"/>
+  </node>
+  <node pkg="vesc_ackermann" type="ackermann_to_vesc_node" name="ackermann_to_vesc_node" output="screen"/>
+</launch>

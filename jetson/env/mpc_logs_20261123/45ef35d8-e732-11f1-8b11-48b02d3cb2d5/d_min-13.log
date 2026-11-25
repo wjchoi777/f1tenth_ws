@@ -1,0 +1,18 @@
+[rospy.client][INFO] 2026-11-23 20:37:45,319: init_node, name[/d_min], pid[19699]
+[xmlrpc][INFO] 2026-11-23 20:37:45,326: XML-RPC server binding to 127.0.0.1:0
+[rospy.init][INFO] 2026-11-23 20:37:45,328: ROS Slave URI: [http://127.0.0.1:44325/]
+[xmlrpc][INFO] 2026-11-23 20:37:45,328: Started XML-RPC server [http://127.0.0.1:44325/]
+[rospy.impl.masterslave][INFO] 2026-11-23 20:37:45,329: _ready: http://127.0.0.1:44325/
+[xmlrpc][INFO] 2026-11-23 20:37:45,330: xml rpc node: starting XML-RPC server
+[rospy.registration][INFO] 2026-11-23 20:37:45,331: Registering with master node http://127.0.0.1:11311
+[rospy.init][INFO] 2026-11-23 20:37:45,429: registered with master
+[rospy.rosout][INFO] 2026-11-23 20:37:45,430: initializing /rosout core topic
+[rospy.rosout][INFO] 2026-11-23 20:37:45,452: connected to core topic /rosout
+[rospy.simtime][INFO] 2026-11-23 20:37:45,467: /use_sim_time is not set, will not subscribe to simulated time [/clock] topic
+[rospy.internal][INFO] 2026-11-23 20:37:45,611: topic[/scan_raw] adding connection to [http://127.0.0.1:44655/], count 0
+[rospy.internal][INFO] 2026-11-23 20:37:45,707: topic[/rosout] adding connection to [/rosout], count 0
+[rospy.core][INFO] 2026-11-23 21:05:06,628: signal_shutdown [signal-2]
+[rospy.internal][INFO] 2026-11-23 21:05:06,642: topic[/rosout] removing connection to /rosout
+[rospy.internal][INFO] 2026-11-23 21:05:06,643: topic[/scan_raw] removing connection to http://127.0.0.1:44655/
+[rospy.impl.masterslave][INFO] 2026-11-23 21:05:06,643: signal-2
+[rospy.core][INFO] 2026-11-23 21:05:06,760: signal_shutdown [atexit]

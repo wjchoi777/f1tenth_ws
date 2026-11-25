@@ -1,0 +1,3313 @@
+diff --git a/README.md b/README.md
+old mode 100644
+new mode 100755
+diff --git a/hokuyo_node/CHANGELOG.rst b/hokuyo_node/CHANGELOG.rst
+deleted file mode 100644
+index 3964819..0000000
+--- a/hokuyo_node/CHANGELOG.rst
++++ /dev/null
+@@ -1,90 +0,0 @@
+-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+-Changelog for package hokuyo_node
+-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+-
+-1.7.8 (2014-01-15)
+-------------------
+-* Merge pull request `#8 <https://github.com/ros-drivers/hokuyo_node/issues/8>`_ from trainman419/hydro-devel
+-  Use rosconsole to set logger levels. Fixes `#7 <https://github.com/ros-drivers/hokuyo_node/issues/7>`_
+-* Use rosconsole to set logger levels. Fixes `#7 <https://github.com/ros-drivers/hokuyo_node/issues/7>`_
+-* Added changelog
+-* Contributors: Chad Rockey, chadrockey, trainman419
+-
+-1.7.7 (2013-07-17)
+-------------------
+-* fixing value interpretation for smaller lasers (04LX)
+-
+-1.7.6 (2013-04-25)
+-------------------
+-* Removed REP 117 Tick/Tock for Hydro.
+-
+-1.7.5 (2013-03-26)
+-------------------
+-* Added install targets for various files.
+-* Added install targets.
+-* Fixed two compile errors on OS X with clang
+-* Fixed dynamic_reconfigure build bug and refactor
+-* Missing include file.
+-* Catkinizing
+-* Tock on REP 117.  Will now default to True.  Warns if not set or false.
+-* Had to actually add boost directors and link to boost::thread in the CMakeLists
+-* Removed call to directory with no CMakeLists.txt
+-* explicitly link log4cxx
+-* Updated hokuyo node to add the use_rep_117 parameter and output error cases accordingly.
+-* Added a launch file to help test whether hokuyo unplug causes SIGHUP.
+-* Now only polls when there is no buffered data. Otherwise could lock up. Now only checks timeout once in read loop. Now detects EOF. Verified that no sighup on unplug. Now just need to test on Mac. Should fix `#3826 <https://github.com/ros-drivers/hokuyo_node/issues/3826>`_.
+-* Tweaked the tty settings to try to get hokuyo_node working on Mac. Seems to be working. Now need to test that I haven't broken anything.
+-* Now IO to hokuyo is purely file descriptor based. Should help with `#3826 <https://github.com/ros-drivers/hokuyo_node/issues/3826>`_.
+-* Changed open with fopen in the hokuyo library. This allow the NO_CTTY and O_NONBLOCK flags to be set at open time, which simplifies the code a bit. Still need to verify that CTTY actually works.
+-* Added Ubuntu platform tags to manifest
+-* Fixed linker export in manifest.
+-* Now blocks SIGHUP if there isn't a handler for it.
+-* Updated warning message when angular range is being limited for safety to give more data on why the problem is happening.
+-* Increased the max_safe_angular_range for 1.16.01 firmware.
+-* Correcting console output in getFirmwareVersion
+-* Added error code to diagnostic summary message as requested by `#3705 <https://github.com/ros-drivers/hokuyo_node/issues/3705>`_.
+-* Added getFirmwareVersion tool.
+-* Improved angle limiting on 30LX so that any sufficiently limited angular rance will work. Also reduced the range to 95 degrees/cluster, because that's what it takes to get good data.
+-* Made the allow_unsafe_settings warning message appear at more appropriate times.
+-* Added an allow_unsafe_settings option to bypass the UTM-30LX angular range limits.
+-* Added detection of 30LX, and automatic angle limiting in that case to prevent laser crashes.
+-* Added optional logging of hokuyo transactions. Have a small test that crashes the laser.
+-* Had add algorithm include in wrong place.
+-* Added missing include of algorithm
+-* Replaced the time calibration method. The new one is much faster, and much less sensitive to the massive clock error on the new hokuyo firmware. Added a test program that can be used for exploring hokuyo timing issues.
+-* Added code to detect the new hokuyo firmware version, and use a hard-coded latency for it. Now calls calibration code each time the device_id changes, instead of only once at startup.
+-* Made some more methods public so that other programs can do relatively low-level access.
+-* Added queryVersionInformation method to allow the version information to be explicitely reread at a time later than the open call.
+-* Fixed typo in previous commit.
+-* Made hokuyo export libhokuyo. Enhances external API (but it is an experimental API).
+-* Added ability to clear the latency set by calcLatency. Added currently used latency and time offset to diagnostics.
+-* Added time_offset parameter to allow tweaking of time offset.
+-* Took out compile twice hack
+-* preparing laser_drivers 1.0.0. Updated manifest descriptions slightly
+-* Changed diagnostic level messages.
+-* Previous fix to clear_window was broken. Moved to postOpenHook instead.
+-* Moved clear_window for frequency diagnostics to doStart so that the diagnostics get reset on any start event. (Was only in reconfigure events.)
+-* Tweaked a message. (Calibration will take up to a minute.)
+-* Cleaned up messages. Now says when it has started streaming. Made reads non-blocking to avoid lockup if concurrent access to the port happens. Added workaround for limited precision with which parameters are stored on the parameter server. Merged Connection Status diagnostic into Driver Status diagnostic.
+-* Added TODO list of tests
+-* Made turning off laser more robust. Previously there were errors if the turn off command happened just as a scan was arriving.
+-* Rearranged stop message to be after the scanning actually stops.
+-* Now only checks angle ranges and intensity support during config_update in the open state. Checking those in the running state was wreaking havoc, as it should.
+-* Got rid of all output to stderr when getID is in quiet mode.
+-* Made the serial number scheme compatible with how it used to be (always H in front), but compatible with long serial numbers (don't start with H when returned by device).
+-* Made getID retry a few times as the hokuyo takes a while before it can be talked to after it is plugged in.
+-* Made exceptions during startup TM2 command be ignored. Indeed, if the laser is scanning then TM2 fails, but the subsequent command successfully resets the state. Made the subsequent RS instead of QT as it does a more thorough reset.
+-* Increased limit on hokuyo exception messages.
+-* Added detection of intensity capability. Node now automatically sets intensity to false if it is unsupported.
+-* hokuyo_node now reports firmware version, vendor name, product name and firmware version in diagnostics. (Requested by `#3505 <https://github.com/ros-drivers/hokuyo_node/issues/3505>`_)
+-* Added graceful handling of out-of-range scan range.
+-* Made hokuyo range go from -pi to pi again because different hokuyos have different ranges, and we can't hard-code some particular range.
+-* Took race condition out of port locking, and removed unnecessary unlock before close.
+-* Tweaked package description. Added a debug message.
+-* Updated licenses.
+-* Fixed up example launch files.
+-* Reworked messages so that the driver should never spew when it is failing to reconnect.
+-* Removed no longer necessary tf stuff from hokuyo example launch file.
+-* Removed one unnecessary startup message.
+-* Took node documentation out of doxygen.
+-* staging laser_drivers into tick-tock
+diff --git a/hokuyo_node/CMakeLists.txt b/hokuyo_node/CMakeLists.txt
+deleted file mode 100644
+index ea3f847..0000000
+--- a/hokuyo_node/CMakeLists.txt
++++ /dev/null
+@@ -1,73 +0,0 @@
+-cmake_minimum_required(VERSION 2.8.3)
+-project(hokuyo_node)
+-
+-find_package(Boost REQUIRED COMPONENTS system thread)
+-
+-# Utilities that use log4cxx - getID and getFirmwareVersion
+-find_library(LOG4CXX_LIBRARY log4cxx)
+-if(NOT LOG4CXX_LIBRARY)
+-  message(FATAL_ERROR "Couldn't find log4cxx library")
+-endif()
+-
+-# Load catkin and all dependencies required for this package
+-find_package(catkin REQUIRED
+-  COMPONENTS
+-    diagnostic_updater
+-    driver_base
+-    dynamic_reconfigure
+-    rosconsole
+-    roscpp
+-    self_test
+-    sensor_msgs
+-)
+-
+-include_directories(SYSTEM ${Boost_INCLUDE_DIRS})
+-include_directories(include ${catkin_INCLUDE_DIRS})
+-
+-# Dynamic reconfigure support
+-generate_dynamic_reconfigure_options(cfg/Hokuyo.cfg)
+-
+-# Export with catkin_package
+-catkin_package(
+-    INCLUDE_DIRS include
+-    CATKIN_DEPENDS rosconsole
+-    LIBRARIES libhokuyo
+-)
+-
+-# Hokuyo library
+-add_library(libhokuyo src/hokuyo.cpp)
+-target_link_libraries(libhokuyo ${rosconsole_LIBRARIES})
+-
+-# hokuyo_node
+-add_executable(hokuyo_node src/hokuyo_node.cpp)
+-add_dependencies(hokuyo_node ${PROJECT_NAME}_gencfg)
+-target_link_libraries(hokuyo_node
+-  libhokuyo
+-  ${Boost_LIBRARIES}
+-  ${catkin_LIBRARIES}
+-)
+-
+-add_executable(getID src/getID.cpp)
+-target_link_libraries(getID libhokuyo ${LOG4CXX_LIBRARY} ${catkin_LIBRARIES})
+-
+-add_executable(getFirmwareVersion src/getFirmwareVersion.cpp)
+-target_link_libraries(getFirmwareVersion
+-  libhokuyo
+-  ${LOG4CXX_LIBRARY}
+-  ${catkin_LIBRARIES}
+-)
+-
+-# Install targets
+-install(TARGETS libhokuyo DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION})
+-
+-install(DIRECTORY include/${PROJECT_NAME}/
+-        DESTINATION ${CATKIN_PACKAGE_INCLUDE_DESTINATION}
+-)
+-
+-install(TARGETS hokuyo_node getID getFirmwareVersion
+-        DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
+-)
+-
+-install(FILES test/TODO test/unplug_test.launch COPYING.lib hokuyo_test.launch hokuyo_test.vcg hokuyo_test_intensity.launch
+-        DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION}
+-)
+\ No newline at end of file
+diff --git a/hokuyo_node/cfg/Hokuyo.cfg b/hokuyo_node/cfg/Hokuyo.cfg
+deleted file mode 100755
+index b7c5c40..0000000
+--- a/hokuyo_node/cfg/Hokuyo.cfg
++++ /dev/null
+@@ -1,54 +0,0 @@
+-#! /usr/bin/env python
+-#*  All rights reserved.
+-#*
+-#*  Redistribution and use in source and binary forms, with or without
+-#*  modification, are permitted provided that the following conditions
+-#*  are met:
+-#*
+-#*   * Redistributions of source code must retain the above copyright
+-#*     notice, this list of conditions and the following disclaimer.
+-#*   * Redistributions in binary form must reproduce the above
+-#*     copyright notice, this list of conditions and the following
+-#*     disclaimer in the documentation and/or other materials provided
+-#*     with the distribution.
+-#*   * Neither the name of the Willow Garage nor the names of its
+-#*     contributors may be used to endorse or promote products derived
+-#*     from this software without specific prior written permission.
+-#*
+-#*  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+-#*  "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+-#*  LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS
+-#*  FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+-#*  COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT,
+-#*  INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
+-#*  BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+-#*  LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+-#*  CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+-#*  LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN
+-#*  ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+-#*  POSSIBILITY OF SUCH DAMAGE.
+-#***********************************************************
+-
+-# Author: Blaise Gassend
+-
+-PACKAGE='hokuyo_node'
+-from dynamic_reconfigure.parameter_generator_catkin import *
+-
+-from math import pi
+-
+-from driver_base.msg import SensorLevels
+-
+-gen = ParameterGenerator()
+-#       Name                    Type      Reconfiguration level             Description                                                                                      Default    Min   Max
+-gen.add("min_ang",              double_t, SensorLevels.RECONFIGURE_STOP,    "The angle of the first range measurement. The unit depends on ~ang_radians.",                   -pi/2,     -pi, pi)
+-gen.add("max_ang",              double_t, SensorLevels.RECONFIGURE_STOP,    "The angle of the first range measurement. The unit depends on ~ang_radians.",                   pi/2,      -pi, pi)
+-gen.add("intensity",            bool_t,   SensorLevels.RECONFIGURE_STOP,    "Whether or not the hokuyo returns intensity values.",                                           False)
+-gen.add("cluster",              int_t,    SensorLevels.RECONFIGURE_STOP,    "The number of adjacent range measurements to cluster into a single reading",                    1,         0,   99)
+-gen.add("skip",                 int_t,    SensorLevels.RECONFIGURE_STOP,    "The number of scans to skip between each measured scan",                                        0,         0,    9)
+-gen.add("port",                 str_t,    SensorLevels.RECONFIGURE_CLOSE,   "The serial port where the hokuyo device can be found",                                          "/dev/sensors/hokuyo")
+-gen.add("calibrate_time",       bool_t,   SensorLevels.RECONFIGURE_CLOSE,   "Whether the node should calibrate the hokuyo's time offset",                                    True)
+-gen.add("frame_id",             str_t,    SensorLevels.RECONFIGURE_RUNNING, "The frame in which laser scans will be returned",                                               "laser")
+-gen.add("time_offset",          double_t, SensorLevels.RECONFIGURE_RUNNING, "An offet to add to the timestamp before publication of a scan",                                 0,     -0.25, 0.25)
+-gen.add("allow_unsafe_settings",bool_t,   SensorLevels.RECONFIGURE_CLOSE,   "Turn this on if you wish to use the UTM-30LX with an unsafe angular range. Turning this option on may cause occasional crashes or bad data. This option is a tempory workaround that will hopefully be removed in an upcoming driver version.", False)
+-
+-exit(gen.generate(PACKAGE, "hokuyo_node", "Hokuyo"))
+diff --git a/hokuyo_node/hokuyo_test.launch b/hokuyo_node/hokuyo_test.launch
+deleted file mode 100644
+index f923a25..0000000
+--- a/hokuyo_node/hokuyo_test.launch
++++ /dev/null
+@@ -1,32 +0,0 @@
+-<!-- 
+-
+-This launch file shows how to start a hokuyo node. 
+-
+-You may have to change the port parameter if your laser is not at
+-/dev/ttyACM0.
+-
+-If you have rviz built, you can uncomment the rviz node to visualize the
+-laser data.
+-
+-Otherwise, you can use rostopic to see the data:
+-rostopic echo /scan
+-
+--->
+-
+-<launch>
+-  <node name="hokuyo" pkg="hokuyo_node" type="hokuyo_node" respawn="false" output="screen">
+-  
+-    <!-- Starts up faster, but timestamps will be inaccurate. --> 
+-    <param name="calibrate_time" type="bool" value="false"/> 
+-    
+-    <!-- Set the port to connect to here -->
+-    <param name="port" type="string" value="/dev/ttyACM0"/> 
+-  
+-    <param name="intensity" type="bool" value="false"/>
+-  </node>
+-  
+-  <!-- 
+-  <node name="rviz" pkg="rviz" type="rviz" respawn="false" output="screen" args="-d $(find hokuyo_node)/hokuyo_test.vcg"/>
+-  -->
+-  
+-</launch>
+diff --git a/hokuyo_node/hokuyo_test.vcg b/hokuyo_node/hokuyo_test.vcg
+deleted file mode 100644
+index fc2a47d..0000000
+--- a/hokuyo_node/hokuyo_test.vcg
++++ /dev/null
+@@ -1,50 +0,0 @@
+-Background\ ColorR=0
+-Background\ ColorG=0
+-Background\ ColorB=0
+-Fixed\ Frame=/laser
+-Target\ Frame=/laser
+-Floor\ Scan.Alpha=1
+-Floor\ Scan.Autocompute\ Intensity\ Bounds=1
+-Floor\ Scan.Billboard\ Size=0.01
+-Floor\ Scan.Channel=-1
+-Floor\ Scan.Decay\ Time=0
+-Floor\ Scan.Enabled=1
+-Floor\ Scan.Max\ ColorR=0
+-Floor\ Scan.Max\ ColorG=1
+-Floor\ Scan.Max\ ColorB=0
+-Floor\ Scan.Max\ Intensity=4096
+-Floor\ Scan.Min\ ColorR=0
+-Floor\ Scan.Min\ ColorG=0
+-Floor\ Scan.Min\ ColorB=0
+-Floor\ Scan.Min\ Intensity=0
+-Floor\ Scan.Selectable=1
+-Floor\ Scan.Style=1
+-Floor\ Scan.Topic=/scan
+-Grid.Alpha=0.5
+-Grid.Cell\ Size=1
+-Grid.ColorR=0.5
+-Grid.ColorG=0.5
+-Grid.ColorB=0.5
+-Grid.Enabled=1
+-Grid.Line\ Style=0
+-Grid.Line\ Width=0.03
+-Grid.Normal\ Cell\ Count=0
+-Grid.OffsetX=0
+-Grid.OffsetY=0
+-Grid.OffsetZ=0
+-Grid.Plane=0
+-Grid.Plane\ Cell\ Count=10
+-Grid.Reference\ Frame=<Fixed Frame>
+-Tool\ 2D\ Nav\ GoalTopic=goal
+-Tool\ 2D\ Pose\ EstimateTopic=initialpose
+-Camera\ Type=rviz::FixedOrientationOrthoViewController
+-Camera\ Config=121.003 -0.957785 11.3941 -0.649553 -0.707107 -0 -0 0.707107
+-Property\ Grid\ State=selection=;expanded=.Global Options;scrollpos=0,0;splitterpos=125,266;ispageselected=1
+-[Display0]
+-Name=Floor Scan
+-Package=rviz
+-ClassName=rviz::LaserScanDisplay
+-[Display1]
+-Name=Grid
+-Package=rviz
+-ClassName=rviz::GridDisplay
+diff --git a/hokuyo_node/hokuyo_test_intensity.launch b/hokuyo_node/hokuyo_test_intensity.launch
+deleted file mode 100644
+index 89971fd..0000000
+--- a/hokuyo_node/hokuyo_test_intensity.launch
++++ /dev/null
+@@ -1,33 +0,0 @@
+-<!-- 
+-
+-This launch file shows how to start a hokuyo node with intensity mode
+-turned on.
+-
+-You may have to change the port parameter if your laser is not at
+-/dev/ttyACM0.
+-
+-If you have rviz built, you can uncomment the rviz node to visualize the
+-laser data.
+-
+-Otherwise, you can use rostopic to see the data:
+-rostopic echo /scan
+-
+--->
+-
+-<launch>
+-  <node name="hokuyo" pkg="hokuyo_node" type="hokuyo_node" respawn="false" output="screen">
+-  
+-    <!-- Starts up faster, but timestamps will be inaccurate. --> 
+-    <param name="calibrate_time" type="bool" value="false"/> 
+-    
+-    <!-- Set the port to connect to here -->
+-    <param name="port" type="string" value="/dev/ttyACM0"/> 
+-    
+-    <param name="intensity" type="bool" value="true"/>
+-  </node>
+-  
+-  <!-- 
+-  <node name="rviz" pkg="rviz" type="rviz" respawn="false" output="screen" args="-d $(find hokuyo_node)/hokuyo_test.vcg"/>
+-  -->
+-  
+-</launch>
+diff --git a/hokuyo_node/include/hokuyo_node/hokuyo.h b/hokuyo_node/include/hokuyo_node/hokuyo.h
+deleted file mode 100644
+index 43e000a..0000000
+--- a/hokuyo_node/include/hokuyo_node/hokuyo.h
++++ /dev/null
+@@ -1,398 +0,0 @@
+-/*
+- *  Player - One Hell of a Robot Server
+- *  Copyright (C) 2008-2010  Willow Garage
+- *
+- *  This library is free software; you can redistribute it and/or
+- *  modify it under the terms of the GNU Lesser General Public
+- *  License as published by the Free Software Foundation; either
+- *  version 2.1 of the License, or (at your option) any later version.
+- *
+- *  This library is distributed in the hope that it will be useful,
+- *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+- *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+- *  Lesser General Public License for more details.
+- *
+- *  You should have received a copy of the GNU Lesser General Public
+- *  License along with this library; if not, write to the Free Software
+- *  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
+- *
+- */
+-
+-/* \mainpage hokuyo_node
+- *  \htmlinclude manifest.html
+- */
+-
+-#ifndef HOKUYO_HH
+-#define HOKUYO_HH
+-
+-#include <stdexcept>
+-#include <termios.h>
+-#include <string>
+-#include <vector>
+-#include <stdint.h>
+-#include <limits>
+-
+-//! A namespace containing the hokuyo device driver
+-namespace hokuyo
+-{
+-  //! The maximum number of readings that can be returned from a hokuyo
+-  const uint32_t MAX_READINGS = 1128;
+-
+-  //! The maximum length a command will ever be
+-  const int MAX_CMD_LEN = 100;
+-
+-  //! The maximum number of bytes that should be skipped when looking for a response
+-  const int MAX_SKIPPED = 1000000;
+-  
+-  //! Macro for defining an exception with a given parent (std::runtime_error should be top parent)
+-#define DEF_EXCEPTION(name, parent) \
+-  class name  : public parent { \
+-  public: \
+-    name(const char* msg) : parent(msg) {} \
+-  }\
+-  
+-  //! A standard Hokuyo exception
+-  DEF_EXCEPTION(Exception, std::runtime_error);
+-
+-  //! An exception for use when a timeout is exceeded
+-  DEF_EXCEPTION(TimeoutException, Exception);
+-
+-  //! An exception for use when data is corrupted
+-  DEF_EXCEPTION(CorruptedDataException, Exception);
+-
+-  //! An exception for use when the timestamp on the data is repeating (a good indicator something has gone wrong)
+-  DEF_EXCEPTION(RepeatedTimeException, Exception);
+-
+-#undef DEF_EXCEPTION
+-
+-  //! A struct for returning configuration from the Hokuyo
+-  struct LaserConfig
+-  {
+-    //! Start angle for the laser scan [rad].  0 is forward and angles are measured clockwise when viewing hokuyo from the top.
+-    float min_angle;
+-    //! Stop angle for the laser scan [rad].   0 is forward and angles are measured clockwise when viewing hokuyo from the top.
+-    float max_angle;
+-    //! Scan resolution [rad].
+-    float ang_increment;
+-    //! Scan resoltuion [s]
+-    float time_increment;
+-    //! Time between scans
+-    float scan_time;
+-    //! Minimum range [m]
+-    float min_range;
+-    //! Maximum range [m]
+-    float max_range;
+-    //! Range Resolution [m]
+-    float range_res;
+-  };
+-
+-
+-  //! A struct for returning laser readings from the Hokuyo
+-  struct LaserScan
+-  {
+-    //! Array of ranges
+-    std::vector<float> ranges;
+-    //! Array of intensities
+-    std::vector<float> intensities;
+-    //! Self reported time stamp in nanoseconds
+-    uint64_t self_time_stamp;
+-    //! System time when first range was measured in nanoseconds
+-    uint64_t system_time_stamp;
+-    //! Configuration of scan
+-    LaserConfig config;
+-  };
+-
+-
+-  //! A class for interfacing to an SCIP2.0-compliant Hokuyo laser device
+-  /*!
+-   * Almost all methods of this class may throw an exception of type
+-   * hokuyo::Exception in the event of an error when communicating
+-   * with the device.  This primarily include read/write problems
+-   * (hokuyo::Exception), communication time-outs
+-   * (hokuyo:TimeoutException), and corrupted data
+-   * (hokuyo::CorruptedDataException).  However, many methods which
+-   * wrap commands that are sent to the hokuyo will return a
+-   * hokuyo-supplied status code as well.  These are not
+-   * "exceptional," in that the device is operating correctly from a
+-   * communication standpoint, although the return code may still
+-   * indicate that the device has undergone some sort of failure.  In
+-   * these cases, return codes of 0 are normal operation.  For more
+-   * information on the possible device error codes, consult the
+-   * hokuyo manual.
+-   */
+-  class Laser
+-  {
+-  public:
+-    //! Constructor
+-    Laser();
+-
+-    //! Destructor
+-    ~Laser();
+-  
+-    //! Open the port
+-    /*! 
+-     * This must be done before the hokuyo can be used. This call essentially
+-     * wraps fopen, with some additional calls to tcsetattr.
+-     * 
+-     * \param port_name   A character array containing the name of the port
+-     *
+-     */
+-    void open(const char * port_name);
+-
+-    //! Close the port
+-    /*!
+-     * This call essentiall wraps fclose.
+-     */
+-    void close();
+-
+-    //! Reset the laser to its power on state.
+-    /*!
+-     * This calls TM2 and RS. Exceptions raised by TM2 are ignored as they
+-     * are normal in the case where the laser is scanning. Exceptions
+-     * raised by RS are passed back to the caller.
+-     */
+-    void reset();
+-  
+-    //! Check whether the port is open
+-    bool portOpen() {  return laser_fd_ != -1; }
+-
+-    //! Sends an SCIP2.0 command to the hokuyo device
+-	// sets up model 04LX to work in SCIP 2.0 mode
+-    void setToSCIP2();
+-
+-    /*!
+-     *  This function allows commands to be sent directly to the hokuyo.
+-     *  Possible commands can be found in the hokuyo documentation.  It
+-     *  will only read up until the end of the status code.  Any
+-     *  additional bytes will be left on the line for parsing.
+-     *
+-     *  \param cmd    Command and arguments in a character array
+-     *  \param timeout Timeout in milliseconds.
+-     * 
+-     *  \return Status code returned from hokuyo device.
+-     */
+-    int sendCmd(const char* cmd, int timeout = -1);
+-
+-    //! Retrieve the native hokuyo configuration.
+-    /*!
+-     * This function will retrieve the native configuration for the laser.
+-     * In particular, this specifies the smallest possible min, and largest
+-     * possible maximum values that can be used.
+-     *
+-     * \param config     A reference to the LaserConfig which will be populated
+-     *
+-     * \return Status code returned from hokuyo device.
+-     */
+-    void getConfig(LaserConfig& config);
+-
+-
+-    //! Retrieve a single scan from the hokuyo
+-    /*!
+-     * \param scan       A reference to the LaserScan which will be populated
+-     * \param min_ang    Minimal angle of the scan
+-     * \param max_ang    Maximum angle of the scan
+-     * \param clustering Number of adjascent ranges to be clustered into a single measurement.
+-     * \param timeout    Timeout in milliseconds.
+-     *
+-     * \return Status code returned from hokuyo device.
+-     */
+-    int pollScan(LaserScan& scan, double min_ang, double max_ang, int clustering = 0, int timeout = -1);
+-
+-    //! Request a sequence of scans from the hokuyo
+-    /*!
+-     *  This function will request a sequence of scans from the hokuyo.  If
+-     *  indefinite scans are requested, stop_scanning() must be called
+-     *  to terminate scanning.  Service_scan() must be called repeatedly
+-     *  to receive scans as they come in.
+-     *
+-     * \param intensity  Whether or not intensity data should be provided
+-     * \param min_ang    Minimal angle of the scan (radians)
+-     * \param max_ang    Maximum angle of the scan (radians)
+-     * \param clustering Number of adjascent ranges to be clustered into a single measurement
+-     * \param skip       Number of scans to skip between returning measurements
+-     * \param num        Number of scans to return (0 for indefinite)
+-     * \param timeout    Timeout in milliseconds.
+-     *
+-     * \return Status code returned from hokuyo device.
+-     */
+-    int requestScans(bool intensity, double min_ang, double max_ang, int clustering = 0, int skip = 0, int num = 0, int timeout = -1);
+-
+-    //! Retrieve a scan if they have been requested
+-    /*!
+-     * \param scan       A reference to the LaserScan which will be populated.
+-     * \param timeout    Timeout in milliseconds.
+-     *
+-     * \return 0 on succes, Status code returned from hokuyo device on failure.  (Normally 99 is used for success)
+-     */
+-    int serviceScan(LaserScan& scan, int timeout = -1);
+-
+-    //! Turn the laser off
+-    /*!
+-     * \return Status code returned from hokuyo device.
+-     */
+-    int laserOff();
+-
+-    //! Turn the laser on
+-    /*!
+-     * \return Status code returned from hokuyo device.
+-     */
+-    int laserOn();
+-
+-    //! Stop retrieving scans
+-    /*!
+-     * \return Status code returned from hokuyo device.
+-     */
+-    int stopScanning();
+-
+-    //! Return hokuyo serial number
+-    /*!
+-     * \return  Serial number of hokuyo.
+-     */
+-    std::string getID();
+-
+-    //! Get status message from the hokuyo
+-    /*!
+-     * \return  Status message
+-     */
+-    std::string getStatus();
+-
+-    //! Compute latency between actual hokuyo readings and system time
+-    /*!
+-     *  This function will estimate the latency between when the data
+-     *  is actually acquired by the hokuyo and a read call returns from
+-     *  the hokuyo with the data.  This latency is stored in an offset
+-     *  variable and applied to the measurement of system time which
+-     *  occurs immediately after a read.  This means that the
+-     *  system_time_stamp variable on LaserScan struct is corrected
+-     *  and accurately reflects the exact time of the hokuyo data in
+-     *  computer system time.  This function takes the same arguments
+-     *  as a call to request scans, since this latency may be
+-     *  parameter dependent.  NOTE: This method will take
+-     *  approximately 10 seconds to return.
+-     *
+-     * \param intensity  Whether or not intensity data should be provided
+-     * \param min_ang    Minimal angle of the scan (radians)
+-     * \param max_ang    Maximum angle of the scan (radians)
+-     * \param clustering Number of adjascent ranges to be clustered into a single measurement
+-     * \param skip       Number of scans to skip between returning measurements
+-     * \param num        Number of times to repeat the measurement 0 for auto.
+-     * \param timeout    Timeout in milliseconds.
+-     *
+-     * \return Median latency in nanoseconds
+-     */
+-    long long calcLatency(bool intensity, double min_ang, double max_ang, int clustering = 0, int skip = 0, int num = 0, int timeout = -1);
+-
+-    //! This method clears the offset that was computed with calcLatency.
+-    void clearLatency()
+-    {
+-      offset_ = 0;
+-    }
+-
+-    //! Returns the latency that is in use.
+-    //! \return Latency in nanoseconds.
+-    long long getLatency()
+-    {
+-      return offset_;
+-    }
+-
+-    //! Return firmware version
+-    /*!
+-     * \return  Firmware version of hokuyo.
+-     */
+-    std::string getFirmwareVersion();
+-
+-    //! Return hokuyo vendor name
+-    /*!
+-     * \return  Vendor name of hokuyo.
+-     */
+-    std::string getVendorName();
+-
+-    //! Return hokuyo product name
+-    /*!
+-     * \return  Product name of hokuyo.
+-     */
+-    std::string getProductName();
+-
+-    //! Return hokuyo protocol version
+-    /*!
+-     * \return Protocol version of hokuyo.
+-     */
+-    std::string getProtocolVersion();
+-
+-    //! Tries to determine if intensity mode is supported
+-    /*!
+-     * \return True if intensity mode is supported, false if it is not.
+-     * hokuyo::Exception if no scan could be read even out of intensity
+-     * mode.
+-     */
+-    bool isIntensitySupported();
+-
+-    //! Call VV and store the returned version information
+-    //! Use other methods to read the information.
+-    void queryVersionInformation();
+-  
+-    //! Wrapper around fputs
+-    int laserWrite(const char* msg);
+-
+-    //! Read a full line from the hokuyo using fgets
+-    int laserReadline(char *buf, int len, int timeout = -1);
+-
+-    //! Wrapper around tcflush
+-    int laserFlush();
+-
+-    //! Read in a time value
+-    uint64_t readTime(int timeout = -1);
+-
+-  private:
+-    //! Use the TM command to determine the offset between the PC clock and
+-    //the Hokuyo clock. Returns the median of reps measurements.
+-    long long int getHokuyoClockOffset(int reps, int timeout = -1);
+-
+-    //! Get reps scans and returns the median difference between the system
+-    // timestamp (PC) and the scan timestamp (Hokuyo).
+-    long long int getHokuyoScanStampToSystemStampOffset(bool intensity, double min_ang, double max_ang, int clustering, int skip, int reps, int timeout = -1);
+-     
+-    //! Query the sensor configuration of the hokuyo
+-    void querySensorConfig();
+-
+-    //! Search for a particular sequence and then read the rest of the line
+-    char* laserReadlineAfter(char *buf, int len, const char *str, int timeout = -1);
+-
+-    //! Compute the checksum of a given buffer
+-    bool checkSum(const char* buf, int buf_len);
+-
+-    //! Read in a scan
+-    void readData(LaserScan& scan, bool has_intensity, int timout = -1);
+-
+-    int dmin_;
+-    int dmax_;
+-    int ares_;
+-    int amin_;
+-    int amax_;
+-    int afrt_;
+-    int rate_;
+-
+-    int wrapped_;
+-
+-    unsigned int last_time_;
+-
+-    unsigned int time_repeat_count_;
+-
+-    long long offset_;
+-
+-    int laser_fd_;
+-
+-    std::string vendor_name_;
+-    std::string product_name_;
+-    std::string serial_number_;
+-    std::string protocol_version_;
+-    std::string firmware_version_;
+-
+-    char read_buf[256];
+-    int read_buf_start;
+-    int read_buf_end;
+-  };
+-
+-}
+-
+-#endif
+diff --git a/hokuyo_node/package.xml b/hokuyo_node/package.xml
+deleted file mode 100644
+index d01e237..0000000
+--- a/hokuyo_node/package.xml
++++ /dev/null
+@@ -1,37 +0,0 @@
+-<package>
+-  <name>hokuyo_node</name>
+-  <version>1.7.8</version>
+-  <description>A ROS node to provide access to SCIP 2.0-compliant Hokuyo laser range finders (including 04LX).</description>
+-  <maintainer email="chadrockey@gmail.com">Chad Rockey</maintainer>
+-
+-  <license>LGPL</license>
+-
+-  <url type="website">http://www.ros.org/wiki/hokuyo_node</url>
+-  <url type="bugtracker">https://github.com/ros-drivers/hokuyo_node/issues</url>
+-  <url type="repository">https://github.com/ros-drivers/hokuyo_node</url>
+-
+-  <author>Brian P. Gerkey</author>
+-  <author>Jeremy Leibs</author>
+-  <author>Blaise Gassend</author>
+-
+-  <buildtool_depend>catkin</buildtool_depend>
+-
+-  <build_depend>rosconsole</build_depend>
+-  <build_depend>roscpp</build_depend>
+-  <build_depend>sensor_msgs</build_depend>
+-  <build_depend>driver_base</build_depend>
+-  <build_depend>self_test</build_depend>
+-  <build_depend>diagnostic_updater</build_depend>
+-  <build_depend>dynamic_reconfigure</build_depend>
+-  <build_depend>log4cxx</build_depend>
+-
+-  <run_depend>rosconsole</run_depend>
+-  <run_depend>roscpp</run_depend>
+-  <run_depend>sensor_msgs</run_depend>
+-  <run_depend>driver_base</run_depend>
+-  <run_depend>self_test</run_depend>
+-  <run_depend>diagnostic_updater</run_depend>
+-  <run_depend>dynamic_reconfigure</run_depend>
+-  <run_depend>log4cxx</run_depend>
+-
+-</package>
+diff --git a/hokuyo_node/src/CMakeLists.txt b/hokuyo_node/src/CMakeLists.txt
+deleted file mode 100644
+index 1d7355f..0000000
+--- a/hokuyo_node/src/CMakeLists.txt
++++ /dev/null
+@@ -1,10 +0,0 @@
+-find_library(LOG4CXX_LIBRARY log4cxx)
+-if(NOT LOG4CXX_LIBRARY)
+-  message(FATAL_ERROR "Couldn't find log4cxx library")
+-endif()
+-
+-rosbuild_add_executable(getID getID.cpp)
+-target_link_libraries(getID libhokuyo ${LOG4CXX_LIBRARY})
+-
+-rosbuild_add_executable(getFirmwareVersion getFirmwareVersion.cpp)
+-target_link_libraries(getFirmwareVersion libhokuyo ${LOG4CXX_LIBRARY})
+diff --git a/hokuyo_node/src/getFirmwareVersion.cpp b/hokuyo_node/src/getFirmwareVersion.cpp
+deleted file mode 100644
+index 064ca7a..0000000
+--- a/hokuyo_node/src/getFirmwareVersion.cpp
++++ /dev/null
+@@ -1,88 +0,0 @@
+-/*********************************************************************
+-* Software License Agreement (BSD License)
+-*
+-*  Copyright (c) 2009, Willow Garage, Inc.
+-*  All rights reserved.
+-*
+-*  Redistribution and use in source and binary forms, with or without
+-*  modification, are permitted provided that the following conditions
+-*  are met:
+-*
+-*   * Redistributions of source code must retain the above copyright
+-*     notice, this list of conditions and the following disclaimer.
+-*   * Redistributions in binary form must reproduce the above
+-*     copyright notice, this list of conditions and the following
+-*     disclaimer in the documentation and/or other materials provided
+-*     with the distribution.
+-*   * Neither the name of the Willow Garage nor the names of its
+-*     contributors may be used to endorse or promote products derived
+-*     from this software without specific prior written permission.
+-*
+-*  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+-*  "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+-*  LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS
+-*  FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+-*  COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT,
+-*  INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
+-*  BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+-*  LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+-*  CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+-*  LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN
+-*  ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+-*  POSSIBILITY OF SUCH DAMAGE.
+-*********************************************************************/
+-
+-#include "hokuyo_node/hokuyo.h"
+-#include <stdio.h>
+-#include <ros/console.h>
+-#include <log4cxx/logger.h>
+-
+-using namespace std;
+-
+-
+-int
+-main(int argc, char** argv)
+-{
+-  if (argc < 2 || argc > 3)
+-  {
+-    fprintf(stderr, "usage: getFirmwareVersion /dev/ttyACM? [quiet]\nOutputs the firmware version of a hokuyo at /dev/ttyACM?. Add a second argument for script friendly output.\n");
+-    return 1;
+-  }
+-  
+-  bool verbose = (argc == 2);
+-  
+-  if (!verbose)
+-  {
+-    // In quiet mode we want to turn off logging levels that go to stdout.
+-    log4cxx::LoggerPtr logger = log4cxx::Logger::getLogger(ROSCONSOLE_DEFAULT_NAME);
+-    logger->setLevel(ros::console::g_level_lookup[ros::console::levels::Error]);
+-    ros::console::notifyLoggerLevelsChanged();
+-  }
+-
+-  hokuyo::Laser laser;
+-  
+-  for (int retries = 10; retries; retries--)
+-  {
+-    try 
+-    {
+-      laser.open(argv[1]);
+-      std::string firmware_version = laser.getFirmwareVersion();
+-      if (verbose)
+-        printf("Device at %s has FW rev ", argv[1]);
+-      printf("%s\n", firmware_version.c_str());
+-      laser.close();
+-      return 0;
+-    }
+-    catch (hokuyo::Exception &e)
+-    {
+-      if (verbose)
+-        ROS_WARN("getFirmwareVersion failed: %s", e.what());
+-      laser.close();
+-    }
+-    sleep(1);
+-  }
+-
+-  if (verbose)
+-    ROS_ERROR("getFirmwareVersion failed for 10 seconds. Giving up.");
+-  return 1;
+-}
+diff --git a/hokuyo_node/src/getID.cpp b/hokuyo_node/src/getID.cpp
+deleted file mode 100644
+index 7d4021f..0000000
+--- a/hokuyo_node/src/getID.cpp
++++ /dev/null
+@@ -1,88 +0,0 @@
+-/*********************************************************************
+-* Software License Agreement (BSD License)
+-*
+-*  Copyright (c) 2009, Willow Garage, Inc.
+-*  All rights reserved.
+-*
+-*  Redistribution and use in source and binary forms, with or without
+-*  modification, are permitted provided that the following conditions
+-*  are met:
+-*
+-*   * Redistributions of source code must retain the above copyright
+-*     notice, this list of conditions and the following disclaimer.
+-*   * Redistributions in binary form must reproduce the above
+-*     copyright notice, this list of conditions and the following
+-*     disclaimer in the documentation and/or other materials provided
+-*     with the distribution.
+-*   * Neither the name of the Willow Garage nor the names of its
+-*     contributors may be used to endorse or promote products derived
+-*     from this software without specific prior written permission.
+-*
+-*  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+-*  "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+-*  LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS
+-*  FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+-*  COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT,
+-*  INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
+-*  BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+-*  LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+-*  CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+-*  LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN
+-*  ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+-*  POSSIBILITY OF SUCH DAMAGE.
+-*********************************************************************/
+-
+-#include "hokuyo_node/hokuyo.h"
+-#include <stdio.h>
+-#include <ros/console.h>
+-#include <log4cxx/logger.h>
+-
+-using namespace std;
+-
+-
+-int
+-main(int argc, char** argv)
+-{
+-  if (argc < 2 || argc > 3)
+-  {
+-    fprintf(stderr, "usage: getID /dev/ttyACM? [quiet]\nOutputs the device ID of a hokuyo at /dev/ttyACM?. Add a second argument for script friendly output.\n");
+-    return 1;
+-  }
+-  
+-  bool verbose = (argc == 2);
+-  
+-  if (!verbose)
+-  {
+-    // In quiet mode we want to turn off logging levels that go to stdout.
+-    log4cxx::LoggerPtr logger = log4cxx::Logger::getLogger(ROSCONSOLE_DEFAULT_NAME);
+-    logger->setLevel(ros::console::g_level_lookup[ros::console::levels::Error]);
+-    ros::console::notifyLoggerLevelsChanged();
+-  }
+-
+-  hokuyo::Laser laser;
+-  
+-  for (int retries = 10; retries; retries--)
+-  {
+-    try 
+-    {
+-      laser.open(argv[1]);
+-      std::string device_id = laser.getID();
+-      if (verbose)
+-        printf("Device at %s has ID ", argv[1]);
+-      printf("%s\n", device_id.c_str());
+-      laser.close();
+-      return 0;
+-    }
+-    catch (hokuyo::Exception &e)
+-    {
+-      if (verbose)
+-        ROS_WARN("getID failed: %s", e.what());
+-      laser.close();
+-    }
+-    sleep(1);
+-  }
+-
+-  if (verbose)
+-    ROS_ERROR("getID failed for 10 seconds. Giving up.");
+-  return 1;
+-}
+diff --git a/hokuyo_node/src/hokuyo.cpp b/hokuyo_node/src/hokuyo.cpp
+deleted file mode 100644
+index 40890d2..0000000
+--- a/hokuyo_node/src/hokuyo.cpp
++++ /dev/null
+@@ -1,1172 +0,0 @@
+-/*
+- *  Player - One Hell of a Robot Server
+- *  Copyright (C) 2008-2010  Willow Garage
+- *                      
+- *
+- *  This library is free software; you can redistribute it and/or
+- *  modify it under the terms of the GNU Lesser General Public
+- *  License as published by the Free Software Foundation; either
+- *  version 2.1 of the License, or (at your option) any later version.
+- *
+- *  This library is distributed in the hope that it will be useful,
+- *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+- *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+- *  Lesser General Public License for more details.
+- *
+- *  You should have received a copy of the GNU Lesser General Public
+- *  License along with this library; if not, write to the Free Software
+- *  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
+- */
+-
+-
+-#include <stdio.h>
+-#include <string.h>
+-#include <errno.h>
+-#include <termios.h>
+-#include <math.h>
+-#include <poll.h>
+-#include <signal.h>
+-
+-#include "hokuyo_node/hokuyo.h"
+-
+-#include <algorithm>
+-
+-#include <time.h>
+-
+-#include <fcntl.h>
+-
+-#include "ros/console.h"
+-
+-#if POSIX_TIMERS <= 0
+-#include <sys/time.h>
+-#endif
+-
+-
+-//! Macro for throwing an exception with a message, passing args
+-#define HOKUYO_EXCEPT(except, msg, ...) \
+-  { \
+-    char __buf[1000]; \
+-    snprintf(__buf, 1000, msg " (in hokuyo::laser::%s) You may find further details at http://www.ros.org/wiki/hokuyo_node/Troubleshooting" , ##__VA_ARGS__, __FUNCTION__); \
+-    throw except(__buf); \
+-  }
+-
+-
+-//! Helper function for querying the system time
+-static uint64_t timeHelper()
+-{
+-#if POSIX_TIMERS > 0
+-  struct timespec curtime;
+-  clock_gettime(CLOCK_REALTIME, &curtime);
+-  return (uint64_t)(curtime.tv_sec) * 1000000000 + (uint64_t)(curtime.tv_nsec);  
+-#else
+-  struct timeval timeofday;
+-  gettimeofday(&timeofday,NULL);
+-  return (uint64_t)(timeofday.tv_sec) * 1000000000 + (uint64_t)(timeofday.tv_usec) * 1000;  
+-#endif
+-}
+-
+-
+-#ifdef USE_LOG_FILE
+-FILE *logfile;
+-#endif
+-
+-///////////////////////////////////////////////////////////////////////////////
+-hokuyo::Laser::Laser() :
+-                      dmin_(0), dmax_(0), ares_(0), amin_(0), amax_(0), afrt_(0), rate_(0),
+-                      wrapped_(0), last_time_(0), time_repeat_count_(0), offset_(0),
+-                      laser_fd_(-1)
+-{ 
+-#ifdef USE_LOG_FILE
+-  if (!logfile)
+-    logfile = fopen("hokuyo.log", "w");
+-#endif
+-}
+-
+-
+-///////////////////////////////////////////////////////////////////////////////
+-hokuyo::Laser::~Laser ()
+-{
+-  if (portOpen())
+-    close();
+-}
+-
+-
+-///////////////////////////////////////////////////////////////////////////////
+-void
+-hokuyo::Laser::open(const char * port_name)
+-{
+-  if (portOpen())
+-    close();
+-  
+-  // Make IO non blocking. This way there are no race conditions that
+-  // cause blocking when a badly behaving process does a read at the same
+-  // time as us. Will need to switch to blocking for writes or errors
+-  // occur just after a replug event.
+-  laser_fd_ = ::open(port_name, O_RDWR | O_NONBLOCK | O_NOCTTY);
+-  read_buf_start = read_buf_end = 0;
+-
+-  if (laser_fd_ == -1)
+-  {
+-    const char *extra_msg = "";
+-    switch (errno)
+-    {
+-      case EACCES:
+-        extra_msg = "You probably don't have premission to open the port for reading and writing.";
+-        break;
+-      case ENOENT:
+-        extra_msg = "The requested port does not exist. Is the hokuyo connected? Was the port name misspelled?";
+-        break;
+-    }
+-
+-    HOKUYO_EXCEPT(hokuyo::Exception, "Failed to open port: %s. %s (errno = %d). %s", port_name, strerror(errno), errno, extra_msg);
+-  }
+-  try
+-  {
+-    struct flock fl;
+-    fl.l_type   = F_WRLCK;
+-    fl.l_whence = SEEK_SET;
+-    fl.l_start = 0;
+-    fl.l_len   = 0;
+-    fl.l_pid   = getpid();
+-
+-    if (fcntl(laser_fd_, F_SETLK, &fl) != 0)
+-      HOKUYO_EXCEPT(hokuyo::Exception, "Device %s is already locked. Try 'lsof | grep %s' to find other processes that currently have the port open.", port_name, port_name);
+-
+-    // Settings for USB?
+-    struct termios newtio;
+-    tcgetattr(laser_fd_, &newtio);
+-    memset (&newtio.c_cc, 0, sizeof (newtio.c_cc));
+-    newtio.c_cflag = CS8 | CLOCAL | CREAD;
+-    newtio.c_iflag = IGNPAR;
+-    newtio.c_oflag = 0;
+-    newtio.c_lflag = 0;
+-
+-    // activate new settings
+-    tcflush (laser_fd_, TCIFLUSH);
+-    if (tcsetattr (laser_fd_, TCSANOW, &newtio) < 0)
+-      HOKUYO_EXCEPT(hokuyo::Exception, "Unable to set serial port attributes. The port you specified (%s) may not be a serial port.", port_name); /// @todo tcsetattr returns true if at least one attribute was set. Hence, we might not have set everything on success.
+-    usleep (200000);
+-
+-    // Some models (04LX) need to be told to go into SCIP2 mode...
+-    laserFlush();
+-    // Just in case a previous failure mode has left our Hokuyo
+-    // spewing data, we send reset the laser to be safe.
+-    try {
+-      reset();
+-    }
+-    catch (hokuyo::Exception &e)
+-    { 
+-      // This might be a device that needs to be explicitely placed in
+-      // SCIP2 mode. 
+-      // Note: Not tested: a device that is currently scanning in SCIP1.1
+-      // mode might not manage to switch to SCIP2.0.
+-      
+-      setToSCIP2(); // If this fails then it wasn't a device that could be switched to SCIP2.
+-      reset(); // If this one fails, it really is an error.
+-    }
+-
+-    querySensorConfig();
+-
+-    queryVersionInformation(); // In preparation for calls to get various parts of the version info.
+-  }
+-  catch (hokuyo::Exception& e)
+-  {
+-    // These exceptions mean something failed on open and we should close
+-    if (laser_fd_ != -1)
+-      ::close(laser_fd_);
+-    laser_fd_ = -1;
+-    throw e;
+-  }
+-}
+-
+-
+-///////////////////////////////////////////////////////////////////////////////
+-void hokuyo::Laser::reset ()
+-{
+-	if (!portOpen())
+-	    HOKUYO_EXCEPT(hokuyo::Exception, "Port not open.");
+-        laserFlush();
+-        try
+-        {
+-          sendCmd("TM2", 1000);
+-        }
+-        catch (hokuyo::Exception &e)
+-        {} // Ignore. If the laser was scanning TM2 would fail
+-        try
+-        {
+-          sendCmd("RS", 1000);
+-          last_time_ = 0; // RS resets the hokuyo clock.
+-          wrapped_ = 0; // RS resets the hokuyo clock.
+-        }
+-        catch (hokuyo::Exception &e)
+-        {} // Ignore. If the command coincided with a scan we might get garbage.
+-        laserFlush();
+-        sendCmd("RS", 1000); // This one should just work.
+-}
+-
+-
+-///////////////////////////////////////////////////////////////////////////////
+-void
+-hokuyo::Laser::close ()
+-{
+-  int retval = 0;
+-
+-  if (portOpen()) {
+-    //Try to be a good citizen and completely shut down the laser before we shutdown communication
+-    try
+-    {
+-      reset();
+-    }
+-    catch (hokuyo::Exception& e) {
+-      //Exceptions here can be safely ignored since we are closing the port anyways
+-    }
+-
+-    retval = ::close(laser_fd_); // Automatically releases the lock.
+-  }
+-
+-  laser_fd_ = -1;
+-
+-  if (retval != 0)
+-    HOKUYO_EXCEPT(hokuyo::Exception, "Failed to close port properly -- error = %d: %s\n", errno, strerror(errno));
+-}
+-
+-///////////////////////////////////////////////////////////////////////////////
+-void
+-hokuyo::Laser::setToSCIP2()
+-{
+-	if (!portOpen())
+-	    HOKUYO_EXCEPT(hokuyo::Exception, "Port not open.");
+-	const char * cmd = "SCIP2.0";
+-	char buf[100];
+-	laserWrite(cmd);
+-  	laserWrite("\n");
+-
+-	laserReadline(buf, 100, 1000);
+-	ROS_DEBUG("Laser comm protocol changed to %s \n", buf);
+-	//printf ("Laser comm protocol changed to %s \n", buf);
+-}
+-
+-
+-///////////////////////////////////////////////////////////////////////////////
+-int
+-hokuyo::Laser::sendCmd(const char* cmd, int timeout)
+-{
+-if (!portOpen())
+-    HOKUYO_EXCEPT(hokuyo::Exception, "Port not open.");
+-
+-  char buf[100]; 
+-
+-  laserWrite(cmd);
+-  laserWrite("\n");
+-
+-  laserReadlineAfter(buf, 100, cmd, timeout);
+-  laserReadline(buf,100,timeout);
+-
+-  if (!checkSum(buf,4))
+-    HOKUYO_EXCEPT(hokuyo::CorruptedDataException, "Checksum failed on status code.");
+-
+-  buf[2] = 0;
+-  
+-  if (buf[0] - '0' >= 0 && buf[0] - '0' <= 9 && buf[1] - '0' >= 0 && buf[1] - '0' <= 9)
+-    return (buf[0] - '0')*10 + (buf[1] - '0');
+-  else
+-    HOKUYO_EXCEPT(hokuyo::Exception, "Hokuyo error code returned. Cmd: %s --  Error: %s", cmd, buf);
+-}
+-
+-
+-///////////////////////////////////////////////////////////////////////////////
+-void
+-hokuyo::Laser::getConfig(LaserConfig& config)
+-{
+-  config.min_angle  =  (amin_ - afrt_) * (2.0*M_PI)/(ares_);
+-  config.max_angle  =  (amax_ - afrt_) * (2.0*M_PI)/(ares_);
+-  config.ang_increment =  (2.0*M_PI)/(ares_);
+-  config.time_increment = (60.0)/(double)(rate_ * ares_);
+-  config.scan_time = 60.0/((double)(rate_));
+-  config.min_range  =  dmin_ / 1000.0;
+-  config.max_range  =  dmax_ / 1000.0;
+-}
+-
+-
+-///////////////////////////////////////////////////////////////////////////////
+-int
+-hokuyo::Laser::laserWrite(const char* msg)
+-{
+-  // IO is currently non-blocking. This is what we want for the more common read case.
+-  int origflags = fcntl(laser_fd_,F_GETFL,0);
+-  fcntl(laser_fd_, F_SETFL, origflags & ~O_NONBLOCK); // @todo can we make this all work in non-blocking?
+-  ssize_t len = strlen(msg);
+-  ssize_t retval = write(laser_fd_, msg, len);
+-  int fputserrno = errno;
+-  fcntl(laser_fd_, F_SETFL, origflags | O_NONBLOCK);
+-  errno = fputserrno; // Don't want to see the fcntl errno below.
+-  
+-  if (retval != -1)
+-  {
+-#ifdef USE_LOG_FILE
+-    if (strlen(msg) > 1)
+-    {
+-      long long outtime = timeHelper();
+-      fprintf(logfile, "Out: %lli.%09lli %s\n", outtime / 1000000000L, outtime % 1000000000L, msg);
+-    }
+-#endif
+-    return retval;
+-  }
+-  else
+-    HOKUYO_EXCEPT(hokuyo::Exception, "fputs failed -- Error = %d: %s", errno, strerror(errno));
+-}
+-
+-
+-///////////////////////////////////////////////////////////////////////////////
+-int
+-hokuyo::Laser::laserFlush()
+-{
+-  int retval = tcflush(laser_fd_, TCIOFLUSH);
+-  if (retval != 0)
+-    HOKUYO_EXCEPT(hokuyo::Exception, "tcflush failed");
+-  read_buf_start = 0;
+-  read_buf_end = 0;
+-  
+-  return retval;
+-} 
+-
+-
+-///////////////////////////////////////////////////////////////////////////////
+-int 
+-hokuyo::Laser::laserReadline(char *buf, int len, int timeout)
+-{
+-  int current=0;
+-
+-  struct pollfd ufd[1];
+-  int retval;
+-  ufd[0].fd = laser_fd_;
+-  ufd[0].events = POLLIN;
+-    
+-  if (timeout == 0)
+-    timeout = -1; // For compatibility with former behavior, 0 means no timeout. For poll, negative means no timeout.
+-
+-  while (true)
+-  {
+-    if (read_buf_start == read_buf_end) // Need to read?
+-    {
+-      if ((retval = poll(ufd, 1, timeout)) < 0)
+-        HOKUYO_EXCEPT(hokuyo::Exception, "poll failed   --  error = %d: %s", errno, strerror(errno));
+-
+-      if (retval == 0)
+-        HOKUYO_EXCEPT(hokuyo::TimeoutException, "timeout reached");
+-      
+-      if (ufd[0].revents & POLLERR)
+-        HOKUYO_EXCEPT(hokuyo::Exception, "error on socket, possibly unplugged");
+-      
+-      int bytes = read(laser_fd_, read_buf, sizeof(read_buf));
+-      if (bytes == -1 && errno != EAGAIN && errno != EWOULDBLOCK)
+-        HOKUYO_EXCEPT(hokuyo::Exception, "read failed");
+-      read_buf_start = 0;
+-      read_buf_end = bytes;
+-    }
+-       
+-    while (read_buf_end != read_buf_start)
+-    {
+-      if (current == len - 1)
+-      {
+-        buf[current] = 0;
+-        HOKUYO_EXCEPT(hokuyo::Exception, "buffer filled without end of line being found");
+-      }
+-
+-      buf[current] = read_buf[read_buf_start++];
+-      if (buf[current++] == '\n')
+-      {
+-        buf[current] = 0;
+-        return current;
+-      }
+-    }
+-
+-#ifdef USE_LOG_FILE
+-    long long outtime = timeHelper();
+-    fprintf(logfile, "In: %lli.%09lli %s", outtime / 1000000000L, outtime % 1000000000L, buf);
+-#endif
+-  }
+-}
+-
+-
+-char*
+-hokuyo::Laser::laserReadlineAfter(char* buf, int len, const char* str, int timeout)
+-{
+-  buf[0] = 0;
+-  char* ind = &buf[0];
+-
+-  int bytes_read = 0;
+-  int skipped = 0;
+-
+-  while ((strncmp(buf, str, strlen(str))) != 0) {
+-    bytes_read = laserReadline(buf,len,timeout);
+-
+-    if ((skipped += bytes_read) > MAX_SKIPPED)
+-      HOKUYO_EXCEPT(hokuyo::Exception, "too many bytes skipped while searching for match");
+-  }
+-
+-  return ind += strlen(str);
+-}
+-
+-
+-///////////////////////////////////////////////////////////////////////////////
+-void
+-hokuyo::Laser::querySensorConfig()
+-{
+-  if (!portOpen())
+-    HOKUYO_EXCEPT(hokuyo::Exception, "Port not open.");
+-
+-  if (sendCmd("PP",1000) != 0)
+-    HOKUYO_EXCEPT(hokuyo::Exception, "Error requesting configuration information");
+-
+-  char buf[100];
+-  char* ind;
+-    
+-  ind = laserReadlineAfter(buf,100,"DMIN:",-1);
+-  sscanf(ind, "%d", &dmin_);
+-    
+-  ind = laserReadlineAfter(buf,100,"DMAX:",-1);
+-  sscanf(ind, "%d", &dmax_);
+-    
+-  ind = laserReadlineAfter(buf,100,"ARES:",-1);
+-  sscanf(ind, "%d", &ares_);
+-    
+-  ind = laserReadlineAfter(buf,100,"AMIN:",-1);
+-  sscanf(ind, "%d", &amin_);
+-    
+-  ind = laserReadlineAfter(buf,100,"AMAX:",-1);
+-  sscanf(ind, "%d", &amax_);
+-    
+-  ind = laserReadlineAfter(buf,100,"AFRT:",-1);
+-  sscanf(ind, "%d", &afrt_);
+-    
+-  ind = laserReadlineAfter(buf,100,"SCAN:",-1);
+-  sscanf(ind, "%d", &rate_);
+-    
+-  return;
+-}
+-
+-
+-///////////////////////////////////////////////////////////////////////////////
+-bool
+-hokuyo::Laser::checkSum(const char* buf, int buf_len)
+-{
+-  char sum = 0;
+-  for (int i = 0; i < buf_len - 2; i++)
+-    sum += (unsigned char)(buf[i]);
+-
+-  if ((sum & 63) + 0x30 == buf[buf_len - 2])
+-    return true;
+-  else
+-    return false;
+-}
+-
+-
+-///////////////////////////////////////////////////////////////////////////////
+-uint64_t
+-hokuyo::Laser::readTime(int timeout)
+-{
+-  char buf[100];
+-
+-  laserReadline(buf, 100, timeout);
+-  if (!checkSum(buf, 6))
+-    HOKUYO_EXCEPT(hokuyo::CorruptedDataException, "Checksum failed on time stamp.");
+-
+-  unsigned int laser_time = ((buf[0]-0x30) << 18) | ((buf[1]-0x30) << 12) | ((buf[2]-0x30) << 6) | (buf[3] - 0x30);
+-
+-  if (laser_time == last_time_)
+-  {
+-    if (++time_repeat_count_ > 2)
+-    {
+-      HOKUYO_EXCEPT(hokuyo::RepeatedTimeException, "The timestamp has not changed for %d reads", time_repeat_count_);
+-    }
+-    else if (time_repeat_count_ > 0)
+-      ROS_DEBUG("The timestamp has not changed for %d reads. Ignoring for now.", time_repeat_count_);
+-  }
+-  else
+-  {
+-    time_repeat_count_ = 0;
+-  }
+-
+-  if (laser_time < last_time_)
+-    wrapped_++;
+-  
+-  last_time_ = laser_time;
+-  
+-  return (uint64_t)((wrapped_ << 24) | laser_time)*(uint64_t)(1000000);
+-}
+-
+-
+-///////////////////////////////////////////////////////////////////////////////
+-void
+-hokuyo::Laser::readData(hokuyo::LaserScan& scan, bool has_intensity, int timeout)
+-{
+-  scan.ranges.clear();
+-  scan.intensities.clear();
+-
+-  int data_size = 3;
+-  if (has_intensity)
+-    data_size = 6;
+-
+-  char buf[100];
+-
+-  int ind = 0;
+-
+-  scan.self_time_stamp = readTime(timeout);
+-
+-  int bytes;
+-
+-  int range;
+-  float intensity;
+-
+-  for (;;)
+-  {
+-    bytes = laserReadline(&buf[ind], 100 - ind, timeout);
+-    
+-    if (bytes == 1)          // This is \n\n so we should be done
+-      return;
+-    
+-    if (!checkSum(&buf[ind], bytes))
+-      HOKUYO_EXCEPT(hokuyo::CorruptedDataException, "Checksum failed on data read.");
+-    
+-    bytes += ind - 2;
+-    
+-    // Read as many ranges as we can get
+-    if(dmax_ > 20000){ // Check error codes for the UTM 30LX (it is the only one with the long max range and has different error codes)
+-      for (int j = 0; j < bytes - (bytes % data_size); j+=data_size)
+-      {
+-	if (scan.ranges.size() < MAX_READINGS)
+-	{
+-	  range = (((buf[j]-0x30) << 12) | ((buf[j+1]-0x30) << 6) | (buf[j+2]-0x30));
+-	  
+-	  switch (range) // See the SCIP2.0 reference on page 12, Table 4
+-	  {
+-	    case 1: // No Object in Range
+-	      scan.ranges.push_back(std::numeric_limits<float>::infinity());
+-	      break;
+-	    case 2: // Object is too near (Internal Error)
+-	      scan.ranges.push_back(-std::numeric_limits<float>::infinity());
+-	      break;
+-	    case 3: // Measurement Error (May be due to interference)
+-	      scan.ranges.push_back(std::numeric_limits<float>::quiet_NaN());
+-	      break;
+-	    case 4: // Object out of range (at the near end)
+-	      ///< @todo, Should this be an Infinity Instead?
+-	      scan.ranges.push_back(std::numeric_limits<float>::quiet_NaN());
+-	      break;
+-	    case 5: // Other errors
+-	      scan.ranges.push_back(std::numeric_limits<float>::quiet_NaN());
+-	      break;
+-	    default:
+-	      scan.ranges.push_back(((float)range)/1000.0);
+-	  }
+-
+-	  if (has_intensity)
+-	  {
+-	    intensity = (((buf[j+3]-0x30) << 12) | ((buf[j+4]-0x30) << 6) | (buf[j+5]-0x30));
+-	    scan.intensities.push_back(intensity);
+-	  }
+-	}
+-	else
+-	{
+-	  HOKUYO_EXCEPT(hokuyo::CorruptedDataException, "Got more readings than expected");
+-	}
+-      }
+-    } else { // Check error codes for all other lasers (URG-04LX UBG-04LX-F01 UHG-08LX)
+-      for (int j = 0; j < bytes - (bytes % data_size); j+=data_size)
+-      {
+-	if (scan.ranges.size() < MAX_READINGS)
+-	{
+-	  range = (((buf[j]-0x30) << 12) | ((buf[j+1]-0x30) << 6) | (buf[j+2]-0x30));
+-	  
+-	  switch (range) // See the SCIP2.0 reference on page 12, Table 3
+-	  {
+-	    case 0: // Detected object is possibly at 22m
+-	      scan.ranges.push_back(std::numeric_limits<float>::infinity());
+-	      break;
+-	    case 1: // Reflected light has low intensity
+-	      scan.ranges.push_back(std::numeric_limits<float>::quiet_NaN());
+-	      break;
+-	    case 2: // Reflected light has low intensity
+-	      scan.ranges.push_back(std::numeric_limits<float>::quiet_NaN());
+-	      break;
+-	    case 6: // Detected object is possibly at 5.7m
+-	      scan.ranges.push_back(std::numeric_limits<float>::infinity());
+-	      break;
+-	    case 7: // Distance data on the preceding and succeeding steps have errors
+-	      scan.ranges.push_back(std::numeric_limits<float>::quiet_NaN());
+-	      break;
+-	    case 8: // Intensity difference of two waves
+-	      scan.ranges.push_back(std::numeric_limits<float>::quiet_NaN());
+-	      break;
+-	    case 9: // The same step had error in the last two scan
+-	      scan.ranges.push_back(std::numeric_limits<float>::quiet_NaN());
+-	      break;
+-	    case 10: // Others
+-	      scan.ranges.push_back(std::numeric_limits<float>::quiet_NaN());
+-	      break;
+-	    case 11: // Others
+-	      scan.ranges.push_back(std::numeric_limits<float>::quiet_NaN());
+-	      break;
+-	    case 12: // Others
+-	      scan.ranges.push_back(std::numeric_limits<float>::quiet_NaN());
+-	      break;
+-	    case 13: // Others
+-	      scan.ranges.push_back(std::numeric_limits<float>::quiet_NaN());
+-	      break;
+-	    case 14: // Others
+-	      scan.ranges.push_back(std::numeric_limits<float>::quiet_NaN());
+-	      break;
+-	    case 15: // Others
+-	      scan.ranges.push_back(std::numeric_limits<float>::quiet_NaN());
+-	      break;
+-	    case 16: // Others
+-	      scan.ranges.push_back(std::numeric_limits<float>::quiet_NaN());
+-	      break;
+-	    case 17: // Others
+-	      scan.ranges.push_back(std::numeric_limits<float>::quiet_NaN());
+-	      break;
+-	    case 18: // Error reading due to strong reflective object
+-	      scan.ranges.push_back(std::numeric_limits<float>::quiet_NaN());
+-	      break;
+-	    case 19: // Non-Measurable step
+-	      scan.ranges.push_back(std::numeric_limits<float>::quiet_NaN());
+-	      break;
+-	    default:
+-	      scan.ranges.push_back(((float)range)/1000.0);
+-	  }
+-
+-	  if (has_intensity)
+-	  {
+-	    intensity = (((buf[j+3]-0x30) << 12) | ((buf[j+4]-0x30) << 6) | (buf[j+5]-0x30));
+-	    scan.intensities.push_back(intensity);
+-	  }
+-	}
+-	else
+-	{
+-	  HOKUYO_EXCEPT(hokuyo::CorruptedDataException, "Got more readings than expected");
+-	}
+-      }
+-    }
+-    // Shuffle remaining bytes to front of buffer to get them on the next loop
+-    ind = 0;
+-    for (int j = bytes - (bytes % data_size); j < bytes ; j++)
+-      buf[ind++] = buf[j];
+-  }
+-}
+-
+-
+-///////////////////////////////////////////////////////////////////////////////
+-int
+-hokuyo::Laser::pollScan(hokuyo::LaserScan& scan, double min_ang, double max_ang, int cluster, int timeout)
+-{
+-  if (!portOpen())
+-    HOKUYO_EXCEPT(hokuyo::Exception, "Port not open.");
+-
+-  int status;
+-
+-  // Always clear ranges/intensities so we can return easily in case of erro
+-  scan.ranges.clear();
+-  scan.intensities.clear();
+-
+-  // clustering of 0 and 1 are actually the same
+-  if (cluster == 0)
+-    cluster = 1;
+-  
+-  int min_i = (int)(afrt_ + min_ang*ares_/(2.0*M_PI));
+-  int max_i = (int)(afrt_ + max_ang*ares_/(2.0*M_PI));
+-  
+-  char cmdbuf[MAX_CMD_LEN];
+-  
+-  sprintf(cmdbuf,"GD%.4d%.4d%.2d", min_i, max_i, cluster);
+-  
+-  status = sendCmd(cmdbuf, timeout);
+-  
+-  scan.system_time_stamp = timeHelper() + offset_;
+-  
+-  if (status != 0)
+-    return status;
+-  
+-  // Populate configuration
+-  scan.config.min_angle  =  (min_i - afrt_) * (2.0*M_PI)/(ares_);
+-  scan.config.max_angle  =  (max_i - afrt_) * (2.0*M_PI)/(ares_);
+-  scan.config.ang_increment =  cluster*(2.0*M_PI)/(ares_);
+-  scan.config.time_increment = (60.0)/(double)(rate_ * ares_);
+-  scan.config.scan_time = 0.0;
+-  scan.config.min_range  =  dmin_ / 1000.0;
+-  scan.config.max_range  =  dmax_ / 1000.0;
+-  
+-  readData(scan, false, timeout);
+-  
+-  long long inc = (long long)(min_i * scan.config.time_increment * 1000000000);
+-  
+-  scan.system_time_stamp += inc;
+-  scan.self_time_stamp += inc;
+-  
+-  return 0;
+-}
+-
+-int
+-hokuyo::Laser::laserOn() {
+-  int res = sendCmd("BM",1000);
+-  if (res == 1)
+-    HOKUYO_EXCEPT(hokuyo::Exception, "Unable to control laser due to malfunction.");
+-  return res;
+-}
+-
+-int
+-hokuyo::Laser::laserOff() {
+-  return sendCmd("QT",1000);
+-}
+-
+-int
+-hokuyo::Laser::stopScanning() {
+-  try {
+-    return laserOff();
+-  }
+-  catch (hokuyo::Exception &e)
+-  {
+-    // Ignore exception because we might have gotten part of a scan 
+-    // instead of the expected response, which shows up as a bad checksum.
+-    laserFlush();
+-  } 
+-  return laserOff(); // This one should work because the scan is stopped.
+-}
+-
+-///////////////////////////////////////////////////////////////////////////////
+-int
+-hokuyo::Laser::requestScans(bool intensity, double min_ang, double max_ang, int cluster, int skip, int count, int timeout)
+-{
+-  if (!portOpen())
+-    HOKUYO_EXCEPT(hokuyo::Exception, "Port not open.");
+-
+-  //! @todo check that values are within range?
+-
+-  int status;
+-
+-  if (cluster == 0)
+-    cluster = 1;
+-  
+-  int min_i = (int)(afrt_ + min_ang*ares_/(2.0*M_PI));
+-  int max_i = (int)(afrt_ + max_ang*ares_/(2.0*M_PI));
+-  
+-  char cmdbuf[MAX_CMD_LEN];
+-  
+-  char intensity_char = 'D';
+-  if (intensity)
+-    intensity_char = 'E';
+-  
+-  sprintf(cmdbuf,"M%c%.4d%.4d%.2d%.1d%.2d", intensity_char, min_i, max_i, cluster, skip, count);
+-  
+-  status = sendCmd(cmdbuf, timeout);
+-  
+-  return status;
+-}
+-
+-bool
+-hokuyo::Laser::isIntensitySupported()
+-{
+-  hokuyo::LaserScan  scan;
+-  
+-  if (!portOpen())
+-    HOKUYO_EXCEPT(hokuyo::Exception, "Port not open.");
+-
+-  // Try an intensity command.
+-  try
+-  {
+-    requestScans(1, 0, 0, 0, 0, 1);
+-    serviceScan(scan, 1000);
+-    return true;
+-  }
+-  catch (hokuyo::Exception &e)
+-  {} 
+-  
+-  // Try a non intensity command.
+-  try
+-  {
+-    requestScans(0, 0, 0, 0, 0, 1);
+-    serviceScan(scan, 1000);
+-    return false;
+-  }
+-  catch (hokuyo::Exception &e)
+-  {
+-    HOKUYO_EXCEPT(hokuyo::Exception, "Exception whil trying to determine if intensity scans are supported.")
+-  } 
+-}
+-
+-int
+-hokuyo::Laser::serviceScan(hokuyo::LaserScan& scan, int timeout)
+-{
+-  if (!portOpen())
+-    HOKUYO_EXCEPT(hokuyo::Exception, "Port not open.");
+-
+-  // Always clear ranges/intensities so we can return easily in case of erro
+-  scan.ranges.clear();
+-  scan.intensities.clear();
+-
+-  char buf[100];
+-
+-  bool intensity = false;
+-  int min_i;
+-  int max_i;
+-  int cluster;
+-  int skip;
+-  int left;
+-
+-  char* ind;
+-
+-  int status = -1;
+-
+-  do {
+-    ind = laserReadlineAfter(buf, 100, "M",timeout);
+-    scan.system_time_stamp = timeHelper() + offset_;
+-
+-    if (ind[0] == 'D')
+-      intensity = false;
+-    else if (ind[0] == 'E')
+-      intensity = true;
+-    else
+-      continue;
+-
+-    ind++;
+-
+-    sscanf(ind, "%4d%4d%2d%1d%2d", &min_i, &max_i, &cluster, &skip, &left);  
+-    laserReadline(buf,100,timeout);
+-
+-    buf[4] = 0;
+-
+-    if (!checkSum(buf, 4))
+-      HOKUYO_EXCEPT(hokuyo::CorruptedDataException, "Checksum failed on status code: %s", buf);
+-
+-    sscanf(buf, "%2d", &status);
+-
+-    if (status != 99)
+-      return status;
+-    
+-  } while(status != 99);
+-    
+-  scan.config.min_angle  =  (min_i - afrt_) * (2.0*M_PI)/(ares_);
+-  scan.config.max_angle  =  (max_i - afrt_) * (2.0*M_PI)/(ares_);
+-  scan.config.ang_increment =  cluster*(2.0*M_PI)/(ares_);
+-  scan.config.time_increment = (60.0)/(double)(rate_ * ares_);
+-  scan.config.scan_time = (60.0 * (skip + 1))/((double)(rate_));
+-  scan.config.min_range  =  dmin_ / 1000.0;
+-  scan.config.max_range  =  dmax_ / 1000.0;
+-
+-  readData(scan, intensity, timeout);
+-
+-  long long inc = (long long)(min_i * scan.config.time_increment * 1000000000);
+-
+-  scan.system_time_stamp += inc;
+-  scan.self_time_stamp += inc;
+-
+-//  printf("Scan took %lli.\n", -scan.system_time_stamp + timeHelper() + offset_);
+-
+-  return 0;
+-}
+-
+-//////////////////////////////////////////////////////////////////////////////
+-void
+-hokuyo::Laser::queryVersionInformation()
+-{
+-  if (!portOpen())
+-    HOKUYO_EXCEPT(hokuyo::Exception, "Port not open.");
+-
+-  if (sendCmd("VV",1000) != 0)
+-    HOKUYO_EXCEPT(hokuyo::Exception, "Error requesting version information");
+-  
+-  char buf[100];
+-  vendor_name_ = laserReadlineAfter(buf, 100, "VEND:");
+-  vendor_name_ = vendor_name_.substr(0,vendor_name_.length() - 3);
+-  
+-  product_name_ = laserReadlineAfter(buf, 100, "PROD:");
+-  product_name_ = product_name_.substr(0,product_name_.length() - 3);
+-  
+-  firmware_version_ = laserReadlineAfter(buf, 100, "FIRM:");
+-  firmware_version_ = firmware_version_.substr(0,firmware_version_.length() - 3);
+-
+-  protocol_version_ = laserReadlineAfter(buf, 100, "PROT:");
+-  protocol_version_ = protocol_version_.substr(0,protocol_version_.length() - 3);
+-  
+-  // This crazy naming scheme is for backward compatibility. Initially
+-  // the serial number always started with an H. Then it got changed to a
+-  // zero. For a while the driver was removing the leading zero in the
+-  // serial number. This is fine as long as it is indeed a zero in front.
+-  // The current behavior is backward compatible but will accomodate full
+-  // length serial numbers.
+-  serial_number_ = laserReadlineAfter(buf, 100, "SERI:");
+-  serial_number_ = serial_number_.substr(0,serial_number_.length() - 3);
+-  if (serial_number_[0] == '0')
+-    serial_number_[0] = 'H';
+-  else if (serial_number_[0] != 'H')
+-    serial_number_ = 'H' + serial_number_;
+-}
+-
+-
+-//////////////////////////////////////////////////////////////////////////////
+-std::string 
+-hokuyo::Laser::getID()
+-{
+-  if (!portOpen())
+-    HOKUYO_EXCEPT(hokuyo::Exception, "Port not open.");
+-
+-  return serial_number_;
+-}
+-
+-
+-//////////////////////////////////////////////////////////////////////////////
+-std::string 
+-hokuyo::Laser::getFirmwareVersion()
+-{
+-  if (!portOpen())
+-    HOKUYO_EXCEPT(hokuyo::Exception, "Port not open.");
+-
+-  return firmware_version_;
+-}
+-
+-
+-//////////////////////////////////////////////////////////////////////////////
+-std::string 
+-hokuyo::Laser::getProtocolVersion()
+-{
+-  if (!portOpen())
+-    HOKUYO_EXCEPT(hokuyo::Exception, "Port not open.");
+-
+-  return protocol_version_;
+-}
+-
+-
+-//////////////////////////////////////////////////////////////////////////////
+-std::string 
+-hokuyo::Laser::getVendorName()
+-{
+-  if (!portOpen())
+-    HOKUYO_EXCEPT(hokuyo::Exception, "Port not open.");
+-
+-  return vendor_name_;
+-}
+-
+-
+-//////////////////////////////////////////////////////////////////////////////
+-std::string 
+-hokuyo::Laser::getProductName()
+-{
+-  if (!portOpen())
+-    HOKUYO_EXCEPT(hokuyo::Exception, "Port not open.");
+-
+-  return product_name_;
+-}
+-
+-
+-//////////////////////////////////////////////////////////////////////////////
+-std::string
+-hokuyo::Laser::getStatus()
+-{
+-  if (!portOpen())
+-    HOKUYO_EXCEPT(hokuyo::Exception, "Port not open.");
+-
+-  if (sendCmd("II",1000) != 0)
+-    HOKUYO_EXCEPT(hokuyo::Exception, "Error requesting device information information");
+-  
+-  char buf[100];
+-  char* stat = laserReadlineAfter(buf, 100, "STAT:");
+-
+-  std::string statstr(stat);
+-  statstr = statstr.substr(0,statstr.length() - 3);
+-
+-  return statstr;
+-}
+-    
+-template <class C>
+-C median(std::vector<C> &v)
+-{
+-  std::vector<long long int>::iterator start  = v.begin();
+-  std::vector<long long int>::iterator end    = v.end();
+-  std::vector<long long int>::iterator median = start + (end - start) / 2;
+-  //std::vector<long long int>::iterator quarter1 = median - (end - start) / 4;
+-  //std::vector<long long int>::iterator quarter2 = median + (end - start) / 4;
+-  std::nth_element(start, median, end);
+-  //long long int medianval = *median;
+-  //std::nth_element(start, quarter1, end);
+-  //long long int quarter1val = *quarter1;
+-  //std::nth_element(start, quarter2, end);
+-  //long long int quarter2val = *quarter2;
+-  return *median;
+-}
+-
+-#if 1
+-long long int hokuyo::Laser::getHokuyoClockOffset(int reps, int timeout)
+-{
+-  std::vector<long long int> offset(reps);
+-
+-  sendCmd("TM0",timeout);
+-  for (int i = 0; i < reps; i++)
+-  {
+-    long long int prestamp = timeHelper();
+-    sendCmd("TM1",timeout);
+-    long long int hokuyostamp = readTime();
+-    long long int poststamp = timeHelper();
+-    offset[i] = hokuyostamp - (prestamp + poststamp) / 2;
+-    //printf("%lli %lli %lli", hokuyostamp, prestamp, poststamp);
+-  }
+-  sendCmd("TM2",timeout);
+-  
+-  long long out = median(offset);
+-
+-  return out;
+-}
+-
+-long long int hokuyo::Laser::getHokuyoScanStampToSystemStampOffset(bool intensity, double min_ang, double max_ang, int clustering, int skip, int reps, int timeout)
+-{
+-  if (reps < 1)
+-    reps = 1;
+-  else if (reps > 99) 
+-    reps = 99;
+-  
+-  std::vector<long long int> offset(reps);
+-  
+-  if (requestScans(intensity, min_ang, max_ang, clustering, skip, reps, timeout) != 0)
+-  {
+-    HOKUYO_EXCEPT(hokuyo::Exception, "Error requesting scan while caliblating time.");
+-    return 1;
+-  }
+-
+-  hokuyo::LaserScan scan;
+-  for (int i = 0; i < reps; i++)
+-  {
+-    serviceScan(scan, timeout);
+-    //printf("%lli %lli\n", scan.self_time_stamp, scan.system_time_stamp);
+-    offset[i] = scan.self_time_stamp - scan.system_time_stamp;
+-  }
+-
+-  return median(offset);
+-}
+-
+-//////////////////////////////////////////////////////////////////////////////
+-long long
+-hokuyo::Laser::calcLatency(bool intensity, double min_ang, double max_ang, int clustering, int skip, int num, int timeout)
+-{
+-  offset_ = 0;
+-  if (!portOpen())
+-    HOKUYO_EXCEPT(hokuyo::Exception, "Port not open.");
+-
+-  if (num <= 0)
+-    num = 10;
+-  
+-  int ckreps = 1;
+-  int scanreps = 1;
+-  long long int start = getHokuyoClockOffset(ckreps, timeout);
+-  long long int pre = 0;
+-  std::vector<long long int> samples(num);
+-  for (int i = 0; i < num; i++)
+-  {                                                 
+-    long long int scan = getHokuyoScanStampToSystemStampOffset(intensity, min_ang, max_ang, clustering, skip, scanreps, timeout) - start; 
+-    long long int post = getHokuyoClockOffset(ckreps, timeout) - start;
+-    samples[i] = scan - (post+pre)/2;
+-    //printf("%lli %lli %lli %lli %lli\n", samples[i], post, pre, scan, pre - post);
+-    //fflush(stdout);
+-    pre = post;
+-  }
+-
+-  offset_ = median(samples);
+-  //printf("%lli\n", median(samples));
+-  return offset_;
+-}
+-
+-#else
+-//////////////////////////////////////////////////////////////////////////////
+-long long
+-hokuyo::Laser::calcLatency(bool intensity, double min_ang, double max_ang, int clustering, int skip, int num, int timeout)
+-{
+-  ROS_DEBUG("Entering calcLatency.");
+-
+-  if (!portOpen())
+-    HOKUYO_EXCEPT(hokuyo::Exception, "Port not open.");
+-
+-  static const std::string buggy_version = "1.16.02(19/Jan./2010)";
+-  if (firmware_version_ == buggy_version) 
+-  {
+-    ROS_INFO("Hokuyo firmware version %s detected. Using hard-coded time offset of -23 ms.", 
+-        buggy_version.c_str());
+-    offset_ = -23000000;
+-  }
+-  else
+-  {
+-    offset_ = 0;
+-
+-    uint64_t comp_time = 0;
+-    uint64_t laser_time = 0;
+-    long long diff_time = 0;
+-    long long drift_time = 0;
+-    long long tmp_offset1 = 0;
+-    long long tmp_offset2 = 0;
+-
+-    int count = 0;
+-
+-    sendCmd("TM0",timeout);
+-    count = 100;
+-
+-    for (int i = 0; i < count;i++)
+-    {
+-      usleep(1000);
+-      sendCmd("TM1",timeout);
+-      comp_time = timeHelper();
+-      try 
+-      {
+-        laser_time = readTime();
+-
+-        diff_time = comp_time - laser_time;
+-
+-        tmp_offset1 += diff_time / count;
+-      } catch (hokuyo::RepeatedTimeException &e)
+-      {
+-        // We expect to get Repeated Time's when hammering on the time server
+-        continue;
+-      }
+-    }
+-
+-    uint64_t start_time = timeHelper();
+-    usleep(5000000);
+-    sendCmd("TM1;a",timeout);
+-    sendCmd("TM1;b",timeout);
+-    comp_time = timeHelper();
+-    drift_time = comp_time - start_time;
+-    laser_time = readTime() + tmp_offset1;
+-    diff_time = comp_time - laser_time;
+-    double drift_rate = double(diff_time) / double(drift_time);
+-
+-    sendCmd("TM2",timeout);
+-
+-    if (requestScans(intensity, min_ang, max_ang, clustering, skip, num, timeout) != 0)
+-      HOKUYO_EXCEPT(hokuyo::Exception, "Error requesting scans during latency calculation");
+-
+-    hokuyo::LaserScan scan;
+-
+-    count = 200; 
+-    for (int i = 0; i < count;i++)
+-    {
+-      try
+-      {
+-        serviceScan(scan, 1000);
+-      } catch (hokuyo::CorruptedDataException &e) {
+-        continue;
+-      }
+-
+-      comp_time = scan.system_time_stamp;
+-      drift_time = comp_time - start_time;
+-      laser_time = scan.self_time_stamp + tmp_offset1 + (long long)(drift_time*drift_rate);
+-      diff_time = laser_time - comp_time;
+-
+-      tmp_offset2 += diff_time / count;
+-    }
+-    
+-    offset_ = tmp_offset2;
+-
+-    stopScanning();
+-  }
+-
+-  ROS_DEBUG("Leaving calcLatency.");
+-
+-  return offset_;
+-} 
+-#endif
+diff --git a/hokuyo_node/src/hokuyo_node.cpp b/hokuyo_node/src/hokuyo_node.cpp
+deleted file mode 100644
+index f8ad7f3..0000000
+--- a/hokuyo_node/src/hokuyo_node.cpp
++++ /dev/null
+@@ -1,645 +0,0 @@
+-/*********************************************************************
+-* Software License Agreement (BSD License)
+-*
+-*  Copyright (c) 2008-2010, Willow Garage, Inc.
+-*  All rights reserved.
+-*
+-*  Redistribution and use in source and binary forms, with or without
+-*  modification, are permitted provided that the following conditions
+-*  are met:
+-*
+-*   * Redistributions of source code must retain the above copyright
+-*     notice, this list of conditions and the following disclaimer.
+-*   * Redistributions in binary form must reproduce the above
+-*     copyright notice, this list of conditions and the following
+-*     disclaimer in the documentation and/or other materials provided
+-*     with the distribution.
+-*   * Neither the name of the Willow Garage nor the names of its
+-*     contributors may be used to endorse or promote products derived
+-*     from this software without specific prior written permission.
+-*
+-*  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+-*  "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+-*  LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS
+-*  FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+-*  COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT,
+-*  INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
+-*  BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+-*  LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+-*  CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+-*  LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN
+-*  ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+-*  POSSIBILITY OF SUCH DAMAGE.
+-*********************************************************************/
+-
+-#include "driver_base/driver.h"
+-#include "driver_base/driver_node.h"
+-#include <diagnostic_updater/publisher.h>
+-
+-#include <assert.h>
+-#include <math.h>
+-#include <iostream>
+-#include <sstream>
+-#include <iomanip>
+-
+-#include "ros/ros.h"
+-
+-#include "sensor_msgs/LaserScan.h"
+-
+-#include "hokuyo_node/HokuyoConfig.h"
+-
+-#include "hokuyo_node/hokuyo.h"
+-
+-using namespace std;
+-
+-class HokuyoDriver : public driver_base::Driver
+-{
+-  friend class HokuyoNode;
+-
+-  typedef boost::function<void(const hokuyo::LaserScan &)> UseScanFunction;
+-  UseScanFunction useScan_;
+-
+-  boost::shared_ptr<boost::thread> scan_thread_;
+-
+-  std::string device_status_;
+-  std::string device_id_;
+-  std::string last_seen_device_id_;
+-  
+-  bool first_scan_;
+-
+-  std::string vendor_name_;
+-  std::string product_name_;
+-  std::string protocol_version_;
+-  std::string firmware_version_;
+-  
+-  std::string connect_fail_;
+-  
+-  hokuyo::LaserScan  scan_;
+-  hokuyo::Laser laser_;
+-  hokuyo::LaserConfig laser_config_;
+-
+-  bool calibrated_;
+-  int lost_scan_thread_count_;
+-  int corrupted_scan_count_;
+-
+-public:
+-  hokuyo_node::HokuyoConfig config_;
+-  typedef hokuyo_node::HokuyoConfig Config;
+-
+-  HokuyoDriver()
+-  {
+-    calibrated_ = false;
+-    lost_scan_thread_count_ = 0;
+-    corrupted_scan_count_ = 0;
+-  }
+-
+-  bool checkAngleRange(Config &conf)
+-  {
+-    bool changed = false;
+-
+-    if (conf.min_ang < laser_config_.min_angle)
+-    {
+-      changed = true;
+-      if (laser_config_.min_angle - conf.min_ang > 1e-10)  /// @todo Avoids warning when restarting node pending ros#2353 getting fixed.
+-      {
+-        ROS_WARN("Requested angle (%f rad) out of range, using minimum scan angle supported by device: %f rad.", 
+-            conf.min_ang, laser_config_.min_angle);
+-      }
+-      conf.min_ang = laser_config_.min_angle;
+-    }                                    
+-    
+-    double max_safe_angular_range_per_cluster_deg = 95;
+-    if (firmware_version_ == "1.16.01(16/Nov./2009)")
+-      max_safe_angular_range_per_cluster_deg = 190;
+-    
+-    int real_cluster = conf.cluster == 0 ? 1 : conf.cluster;
+-    double max_safe_angular_range = (real_cluster * max_safe_angular_range_per_cluster_deg) * M_PI / 180;
+-
+-    if (conf.intensity && (conf.max_ang - conf.min_ang) > max_safe_angular_range + 1e-8 &&
+-        !config_.allow_unsafe_settings && laser_.getProductName() ==
+-            "SOKUIKI Sensor TOP-URG UTM-30LX")
+-    {
+-      changed = true;
+-      conf.max_ang = conf.min_ang + max_safe_angular_range;
+-      ROS_WARN("More than %f degree/cluster scan range requested on UTM-30LX firmware version %s in intensity mode with cluster=%i. The max_ang was adjusted to limit the range. You may extend the scanner's angular range using the allow_unsafe_settings option, but this may result in incorrect data or laser crashes that will require a power cycle of the laser.", max_safe_angular_range_per_cluster_deg, firmware_version_.c_str(), real_cluster);
+-    }
+-
+-    if (conf.max_ang - laser_config_.max_angle > 1e-10)   /// @todo Avoids warning when restarting node pending ros#2353 getting fixed.
+-    {
+-      changed = true;
+-      ROS_WARN("Requested angle (%f rad) out of range, using maximum scan angle supported by device: %f rad.", 
+-          conf.max_ang, laser_config_.max_angle);
+-      conf.max_ang = laser_config_.max_angle;
+-    }
+-    
+-    if (conf.min_ang > conf.max_ang)
+-    {
+-      changed = true;
+-      if (conf.max_ang < laser_config_.min_angle)
+-      {
+-        if (laser_config_.min_angle - conf.max_ang > 1e-10)  /// @todo Avoids warning when restarting node pending ros#2353 getting fixed.
+-          ROS_WARN("Requested angle (%f rad) out of range, using minimum scan angle supported by device: %f rad.", 
+-              conf.max_ang, laser_config_.min_angle);
+-        conf.max_ang = laser_config_.min_angle;
+-      }
+-      ROS_WARN("Minimum angle must be greater than maximum angle. Adjusting min_ang.");
+-      conf.min_ang = conf.max_ang;
+-    }                                    
+-      
+-    return changed;
+-  }
+-
+-  bool checkIntensitySupport(Config &conf)
+-  {
+-    if (conf.intensity && !laser_.isIntensitySupported())
+-    {
+-      ROS_WARN("This unit does not appear to support intensity mode. Turning intensity off.");
+-      conf.intensity = false;
+-      return true;
+-    }
+-    return false;
+-  }
+-
+-  void doOpen()
+-  {
+-    try
+-    {
+-      std::string old_device_id = device_id_;
+-      device_id_ = "unknown";
+-      device_status_ =  "unknown";
+-      first_scan_ = true;
+-      
+-      laser_.open(config_.port.c_str());
+-      
+-      device_id_ = getID();
+-      vendor_name_ = laser_.getVendorName();
+-      firmware_version_ = laser_.getFirmwareVersion();
+-      product_name_ = laser_.getProductName();
+-      protocol_version_ = laser_.getProtocolVersion();
+-
+-      device_status_ = laser_.getStatus();
+-      if (device_status_ != std::string("Sensor works well."))
+-      {
+-        doClose();
+-        setStatusMessagef("Laser returned abnormal status message, aborting: %s You may be able to find further information at http://www.ros.org/wiki/hokuyo_node/Troubleshooting/", device_status_.c_str());
+-        return;
+-      }
+-      
+-      if (old_device_id != device_id_)
+-      {
+-        ROS_INFO("Connected to device with ID: %s", device_id_.c_str());
+-        
+-        if (last_seen_device_id_ != device_id_)
+-        {
+-          // Recalibrate when the device changes.
+-          last_seen_device_id_ = device_id_;
+-          calibrated_ = false;
+-        }
+-
+-        // Do this elaborate retry circuis if we were just plugged in.
+-        for (int retries = 10;; retries--)
+-          try {
+-            laser_.laserOn();
+-            break;
+-          }
+-        catch (hokuyo::Exception &e)
+-        { 
+-          if (!retries)
+-            throw e; // After trying for 10 seconds, give up and throw the exception.
+-          else if (retries == 10)
+-            ROS_WARN("Could not turn on laser. This may happen just after the device is plugged in. Will retry for 10 seconds.");
+-          ros::Duration(1).sleep();
+-        }
+-      }
+-      else
+-        laser_.laserOn(); // Otherwise, it should just work, so no tolerance.
+-
+-      if (config_.calibrate_time && !calibrated_)
+-      {
+-        ROS_INFO("Starting calibration. This will take up a few seconds.");
+-        double latency = laser_.calcLatency(false && config_.intensity, config_.min_ang, config_.max_ang, config_.cluster, config_.skip) * 1e-9;
+-        calibrated_ = true; // This is a slow step that we only want to do once.
+-        ROS_INFO("Calibration finished. Latency is: %0.4f", latency);
+-      }
+-      else
+-      {
+-        calibrated_ = false;
+-        laser_.clearLatency();
+-      }
+-
+-      setStatusMessage("Device opened successfully.", true);
+-      laser_.getConfig(laser_config_);
+-      
+-      state_ = OPENED;
+-    } 
+-    catch (hokuyo::Exception& e) 
+-    {
+-      doClose();
+-      setStatusMessagef("Exception thrown while opening Hokuyo.\n%s", e.what());
+-      return;
+-    }
+-  }
+-
+-  void doClose()
+-  {
+-    try
+-    {
+-      laser_.close();
+-      setStatusMessage("Device closed successfully.", true);
+-    } catch (hokuyo::Exception& e) {
+-      setStatusMessagef("Exception thrown while trying to close:\n%s",e.what());
+-    }
+-    
+-    state_ = CLOSED; // If we can't close, we are done for anyways.
+-  }
+-
+-  void doStart()
+-  {
+-    try
+-    {
+-      laser_.laserOn();
+-      
+-      int status = laser_.requestScans(config_.intensity, config_.min_ang, config_.max_ang, config_.cluster, config_.skip);
+-
+-      if (status != 0) {
+-        setStatusMessagef("Failed to request scans from device.  Status: %d.", status);
+-        corrupted_scan_count_++;
+-        return;
+-      }
+-    
+-      setStatusMessagef("Waiting for first scan.", true);
+-      state_ = RUNNING;
+-      scan_thread_.reset(new boost::thread(boost::bind(&HokuyoDriver::scanThread, this)));
+-    } 
+-    catch (hokuyo::Exception& e) 
+-    {
+-      doClose();
+-      setStatusMessagef("Exception thrown while starting Hokuyo.\n%s", e.what());
+-      connect_fail_ = e.what();
+-      return;
+-    }
+-  }
+-
+-  void doStop()
+-  {
+-    if (state_ != RUNNING) // RUNNING can exit asynchronously.
+-      return;
+-
+-    state_ = OPENED;
+-
+-    if (scan_thread_ && !scan_thread_->timed_join((boost::posix_time::milliseconds) 2000))
+-    {
+-      ROS_ERROR("scan_thread_ did not die after two seconds. Pretending that it did. This is probably a bad sign.");
+-      lost_scan_thread_count_++;
+-    }
+-    scan_thread_.reset();
+-    
+-    setStatusMessagef("Stopped.", true);
+-  }
+-
+-  virtual std::string getID()
+-  {
+-    std::string id = laser_.getID();
+-    if (id == std::string("H0000000"))
+-      return "unknown";
+-    return id;
+-  }
+-
+-  void config_update(Config &new_config, int level = 0)
+-  {
+-    ROS_DEBUG("Reconfigure called from state %i", state_);
+-    
+-    if (state_ == OPENED) 
+-      // If it is closed, we don't know what to check for. If it is running those parameters haven't changed,
+-      // and talking to the hokuyo would cause loads of trouble.
+-    {
+-      checkIntensitySupport(new_config);
+-      checkAngleRange(new_config);
+-    }
+-
+-    config_ = new_config;
+-  }
+-
+-  void scanThread()
+-  {
+-    while (state_ == RUNNING)
+-    {
+-      try
+-      {
+-        int status = laser_.serviceScan(scan_);
+-
+-        if(status != 0)
+-        {
+-          ROS_WARN("Error getting scan: %d", status);
+-          break;
+-        }
+-      } catch (hokuyo::CorruptedDataException &e) {
+-        ROS_WARN("Skipping corrupted data");
+-        continue;
+-      } catch (hokuyo::Exception& e) {
+-        ROS_WARN("Exception thrown while trying to get scan.\n%s", e.what());
+-        doClose();
+-        return;
+-      }
+-
+-      if (first_scan_)
+-      {
+-        first_scan_ = false;
+-        setStatusMessage("Streaming data.", true, true);
+-        ROS_INFO("Streaming data.");
+-      }
+-
+-      useScan_(scan_);
+-    }
+-
+-    try
+-    {
+-      laser_.stopScanning(); // This actually just calls laser Off internally.
+-    } catch (hokuyo::Exception &e)
+-    {
+-        ROS_WARN("Exception thrown while trying to stop scan.\n%s", e.what());
+-    }
+-    state_ = OPENED;
+-  }
+-};
+-
+-class HokuyoNode : public driver_base::DriverNode<HokuyoDriver>
+-{
+-private:   
+-  string connect_fail_;
+-  
+-  double desired_freq_;
+-
+-  ros::NodeHandle node_handle_;
+-  diagnostic_updater::DiagnosedPublisher<sensor_msgs::LaserScan> scan_pub_;
+-  sensor_msgs::LaserScan scan_msg_;
+-  diagnostic_updater::FunctionDiagnosticTask hokuyo_diagnostic_task_;
+-
+-public:
+-  HokuyoNode(ros::NodeHandle &nh) :
+-    driver_base::DriverNode<HokuyoDriver>(nh),
+-    node_handle_(nh),
+-    scan_pub_(node_handle_.advertise<sensor_msgs::LaserScan>("scan", 100),
+-        diagnostic_,
+-        diagnostic_updater::FrequencyStatusParam(&desired_freq_, &desired_freq_, 0.05),
+-        diagnostic_updater::TimeStampStatusParam()),
+-        hokuyo_diagnostic_task_("Hokuyo Diagnostics", boost::bind(&HokuyoNode::connectionStatus, this, _1))
+-  {
+-    desired_freq_ = 0;
+-    driver_.useScan_ = boost::bind(&HokuyoNode::publishScan, this, _1);
+-    driver_.setPostOpenHook(boost::bind(&HokuyoNode::postOpenHook, this));
+-
+-    // Check if use_rep_117 is set.
+-    std::string key;
+-    if (nh.searchParam("use_rep_117", key))
+-    {
+-      ROS_ERROR("The use_rep_117 parameter has not been specified and is now ignored.  This parameter was removed in Hydromedusa.  Please see: http://ros.org/wiki/rep_117/migration");
+-    }
+-  }
+-
+-  void postOpenHook()
+-  {
+-    private_node_handle_.setParam("min_ang_limit", (double) (driver_.laser_config_.min_angle));
+-    private_node_handle_.setParam("max_ang_limit", (double) (driver_.laser_config_.max_angle));
+-    private_node_handle_.setParam("min_range", (double) (driver_.laser_config_.min_range));
+-    private_node_handle_.setParam("max_range", (double) (driver_.laser_config_.max_range));
+-
+-    diagnostic_.setHardwareID(driver_.getID());
+-
+-    if (driver_.checkIntensitySupport(driver_.config_) || 
+-        driver_.checkAngleRange(driver_.config_)) // Might have been set before the device's range was known.
+-      reconfigure_server_.updateConfig(driver_.config_);
+-    
+-    scan_pub_.clear_window(); // Reduce glitches in the frequency diagnostic.
+-  }
+-
+-  virtual void addOpenedTests()
+-  {
+-    self_test_.add( "Status Test", this, &HokuyoNode::statusTest );
+-    self_test_.add( "Laser Test", this, &HokuyoNode::laserTest );
+-    self_test_.add( "Polled Data Test", this, &HokuyoNode::polledDataTest );
+-    self_test_.add( "Streamed Data Test", this, &HokuyoNode::streamedDataTest );
+-    self_test_.add( "Streamed Intensity Data Test", this, &HokuyoNode::streamedIntensityDataTest );
+-    self_test_.add( "Laser Off Test", this, &HokuyoNode::laserOffTest );
+-  }
+-
+-  virtual void addStoppedTests()
+-  { 
+-  }
+-
+-  virtual void addRunningTests()
+-  { 
+-  }
+-
+-  virtual void addDiagnostics()
+-  {
+-    driver_status_diagnostic_.addTask(&hokuyo_diagnostic_task_);
+-  }
+-  
+-  void reconfigureHook(int level)
+-  {
+-    if (private_node_handle_.hasParam("frameid"))
+-    {
+-      ROS_WARN("~frameid is deprecated, please use ~frame_id instead");
+-      private_node_handle_.getParam("frameid", driver_.config_.frame_id);
+-    }
+-
+-    if (private_node_handle_.hasParam("min_ang_degrees"))
+-    {
+-      ROS_WARN("~min_ang_degrees is deprecated, please use ~min_ang instead");
+-      private_node_handle_.getParam("min_ang_degrees", driver_.config_.min_ang);
+-      driver_.config_.min_ang *= M_PI/180;
+-    }
+-
+-    if (private_node_handle_.hasParam("max_ang_degrees"))
+-    {
+-      ROS_WARN("~max_ang_degrees is deprecated, please use ~max_ang instead");
+-      private_node_handle_.getParam("max_ang_degrees", driver_.config_.max_ang);
+-      driver_.config_.max_ang *= M_PI/180;
+-    }
+-
+-    diagnostic_.force_update();   
+-    
+-    scan_pub_.clear_window(); // Reduce glitches in the frequency diagnostic.
+-  }
+-
+-  int publishScan(const hokuyo::LaserScan &scan)
+-  {
+-    //ROS_DEBUG("publishScan");
+-
+-    scan_msg_.angle_min = scan.config.min_angle;
+-    scan_msg_.angle_max = scan.config.max_angle;
+-    scan_msg_.angle_increment = scan.config.ang_increment;
+-    scan_msg_.time_increment = scan.config.time_increment;
+-    scan_msg_.scan_time = scan.config.scan_time;
+-    scan_msg_.range_min = scan.config.min_range;
+-    scan_msg_.range_max = scan.config.max_range;
+-    scan_msg_.ranges = scan.ranges;
+-    scan_msg_.intensities = scan.intensities;
+-    scan_msg_.header.stamp = ros::Time().fromNSec((uint64_t)scan.system_time_stamp) + ros::Duration(driver_.config_.time_offset);
+-    scan_msg_.header.frame_id = driver_.config_.frame_id;
+-  
+-    desired_freq_ = (1. / scan.config.scan_time);
+-
+-    scan_pub_.publish(scan_msg_);
+-
+-    //ROS_DEBUG("publishScan done");
+-
+-    return(0);
+-  }
+-
+-  void connectionStatus(diagnostic_updater::DiagnosticStatusWrapper& status)
+-  {
+-    if (driver_.state_ == driver_.CLOSED)
+-      status.summary(2, "Not connected. " + driver_.device_status_ + " " + connect_fail_);
+-    else if (driver_.device_status_ != std::string("Sensor works well."))
+-      status.summaryf(2, "Abnormal status: %s", driver_.device_status_.c_str());
+-    else if (driver_.state_ == driver_.RUNNING)
+-    {
+-      if (driver_.first_scan_)
+-        status.summary(0, "Waiting for first scan");
+-      else
+-        status.summary(0, "Streaming");
+-    }
+-    else if (driver_.state_ == driver_.OPENED)
+-      status.summary(0, "Open");
+-    else 
+-      status.summary(2, "Unknown state");
+-
+-    status.add("Device Status", driver_.device_status_);
+-    status.add("Port", driver_.config_.port);
+-    status.add("Device ID", driver_.device_id_);
+-    status.add("Scan Thread Lost Count", driver_.lost_scan_thread_count_);
+-    status.add("Corrupted Scan Count", driver_.corrupted_scan_count_);
+-    status.add("Vendor Name", driver_.vendor_name_);
+-    status.add("Product Name", driver_.product_name_);
+-    status.add("Firmware Version", driver_.firmware_version_);
+-    status.add("Protocol Version", driver_.protocol_version_);
+-    status.add("Computed Latency", driver_.laser_.getLatency());
+-    status.add("User Time Offset", driver_.config_.time_offset);
+-  }
+-
+-  void statusTest(diagnostic_updater::DiagnosticStatusWrapper& status)
+-  {
+-    std::string stat = driver_.laser_.getStatus();
+-
+-    if (stat != std::string("Sensor works well."))
+-    {
+-      status.level = 2;
+-    } else {
+-      status.level = 0;
+-    }
+-
+-    status.message = stat;
+-  }
+-
+-  void laserTest(diagnostic_updater::DiagnosticStatusWrapper& status)
+-  {
+-    driver_.laser_.laserOn();
+-
+-    status.level = 0;
+-    status.message = "Laser turned on successfully.";
+-  }
+-
+-  void polledDataTest(diagnostic_updater::DiagnosticStatusWrapper& status)
+-  {
+-    hokuyo::LaserScan  scan;
+-
+-    int res = driver_.laser_.pollScan(scan, driver_.laser_config_.min_angle, driver_.laser_config_.max_angle, 1, 1000);
+-
+-    if (res != 0)
+-    {
+-      status.level = 2;
+-      ostringstream oss;
+-      oss << "Hokuyo error code: " << res << ". Consult manual for meaning.";
+-      status.message = oss.str();
+-
+-    } else {
+-      status.level = 0;
+-      status.message = "Polled Hokuyo for data successfully.";
+-    }
+-  }
+-
+-  void streamedDataTest(diagnostic_updater::DiagnosticStatusWrapper& status)
+-  {
+-    hokuyo::LaserScan  scan;
+-
+-    int res = driver_.laser_.requestScans(false, driver_.laser_config_.min_angle, driver_.laser_config_.max_angle, 1, 1, 99, 1000);
+-
+-    if (res != 0)
+-    {
+-      status.level = 2;
+-      ostringstream oss;
+-      oss << "Hokuyo error code: " << res << ". Consult manual for meaning.";
+-      status.message = oss.str();
+-
+-    } else {
+-
+-      for (int i = 0; i < 99; i++)
+-      {
+-        driver_.laser_.serviceScan(scan, 1000);
+-      }
+-
+-      status.level = 0;
+-      status.message = "Streamed data from Hokuyo successfully.";
+-
+-    }
+-  }
+-
+-  void streamedIntensityDataTest(diagnostic_updater::DiagnosticStatusWrapper& status)
+-  {
+-    hokuyo::LaserScan  scan;
+-
+-    int res = driver_.laser_.requestScans(false, driver_.laser_config_.min_angle, driver_.laser_config_.max_angle, 1, 1, 99, 1000);
+-
+-    if (res != 0)
+-    {
+-      status.level = 2;
+-      ostringstream oss;
+-      oss << "Hokuyo error code: " << res << ". Consult manual for meaning.";
+-      status.message = oss.str();
+-
+-    } else {
+-
+-      int corrupted_data = 0;
+-
+-      for (int i = 0; i < 99; i++)
+-      {
+-        try {
+-          driver_.laser_.serviceScan(scan, 1000);
+-        } catch (hokuyo::CorruptedDataException &e) {
+-          corrupted_data++;
+-        }
+-      }
+-      if (corrupted_data == 1)
+-      {
+-        status.level = 1;
+-        status.message = "Single corrupted message.  This is acceptable and unavoidable";
+-      } else if (corrupted_data > 1)
+-      {
+-        status.level = 2;
+-        ostringstream oss;
+-        oss << corrupted_data << " corrupted messages.";
+-        status.message = oss.str();
+-      } else
+-      {
+-        status.level = 0;
+-        status.message = "Stramed data with intensity from Hokuyo successfully.";
+-      }
+-    }
+-  }
+-
+-  void laserOffTest(diagnostic_updater::DiagnosticStatusWrapper& status)
+-  {
+-    driver_.laser_.laserOff();
+-
+-    status.level = 0;
+-    status.message = "Laser turned off successfully.";
+-  }
+-};
+-
+-int main(int argc, char **argv)
+-{ 
+-  return driver_base::main<HokuyoNode>(argc, argv, "hokuyo_node");
+-}
+-
+diff --git a/hokuyo_node/src/timestamp_test.cpp b/hokuyo_node/src/timestamp_test.cpp
+deleted file mode 100644
+index 99438ad..0000000
+--- a/hokuyo_node/src/timestamp_test.cpp
++++ /dev/null
+@@ -1,202 +0,0 @@
+-#include <hokuyo_node/hokuyo.h>
+-#include <time.h>
+-#include <sys/time.h> 
+-#include <algorithm>
+-
+-static uint64_t timeHelper()
+-{
+-#if POSIX_TIMERS > 0
+-  struct timespec curtime;
+-  clock_gettime(CLOCK_REALTIME, &curtime);
+-  return (uint64_t)(curtime.tv_sec) * 1000000000 + (uint64_t)(curtime.tv_nsec);
+-#else
+-  struct timeval timeofday;
+-  gettimeofday(&timeofday,NULL);
+-  return (uint64_t)(timeofday.tv_sec) * 1000000000 + (uint64_t)(timeofday.tv_usec) * 1000;
+-#endif
+-}
+-
+-template <class C>
+-C median(std::vector<C> &v)
+-{
+-  std::vector<long long int>::iterator start  = v.begin();
+-  std::vector<long long int>::iterator end    = v.end();
+-  std::vector<long long int>::iterator median = start + (end - start) / 2;
+-  //std::vector<long long int>::iterator quarter1 = median - (end - start) / 4;
+-  //std::vector<long long int>::iterator quarter2 = median + (end - start) / 4;
+-  std::nth_element(start, median, end);
+-  //long long int medianval = *median;
+-  //std::nth_element(start, quarter1, end);
+-  //long long int quarter1val = *quarter1;
+-  //std::nth_element(start, quarter2, end);
+-  //long long int quarter2val = *quarter2;
+-  return *median;
+-}
+-
+-long long int getClockOffset(hokuyo::Laser &laser, int reps)
+-{
+-  std::vector<long long int> offset(reps);
+-  int timeout = 1000;
+-
+-  laser.sendCmd("TM0",timeout);
+-  for (int i = 0; i < reps; i++)
+-  {
+-    long long int prestamp = timeHelper();
+-    laser.sendCmd("TM1",timeout);
+-    long long int hokuyostamp = laser.readTime();
+-    long long int poststamp = timeHelper();
+-    offset[i] = hokuyostamp - (prestamp + poststamp) / 2;
+-    printf("%lli %lli %lli - ", prestamp, hokuyostamp, poststamp);
+-  }
+-  laser.sendCmd("TM2",timeout);
+-
+-  return median(offset);
+-}
+-
+-long long int getScanOffset(hokuyo::Laser &laser, int reps)
+-{
+-  std::vector<long long int> offset(reps);
+-  int timeout = 1000;
+-
+-  if (reps > 99) 
+-    reps = 99;
+-  
+-  if (laser.requestScans(1, -2, 2, 0, 0, reps, timeout) != 0)
+-  {
+-    fprintf(stderr, "Error requesting scan.\n");
+-    return 1;
+-  }
+-
+-  hokuyo::LaserScan scan;
+-  for (int i = 0; i < reps; i++)
+-  {
+-    laser.serviceScan(scan, timeout);
+-    offset[i] = scan.self_time_stamp - scan.system_time_stamp;
+-    printf("%lli %lli - ", scan.self_time_stamp, scan.system_time_stamp);
+-  }
+-
+-  return median(offset);
+-}
+-
+-long long int getDataOffset(hokuyo::Laser &laser, int cycles)
+-{
+-  int ckreps = 1;
+-  int scanreps = 1;
+-  long long int pre = getClockOffset(laser, ckreps);
+-  std::vector<long long int> samples(cycles);
+-  for (int i = 0; i < cycles; i++)
+-  {                                                 
+-    long long int scan = getScanOffset(laser, ckreps);
+-    long long int post = getClockOffset(laser, scanreps);
+-    samples[i] = scan - (post+pre)/2;
+-//    printf("%lli %lli %lli %lli\n", samples[i], post, pre, scan);
+-//    fflush(stdout);
+-    pre = post;
+-  }
+-
+-  printf("%lli\n", median(samples));
+-  return median(samples);
+-}
+-
+-int main(int argc, char **argv)
+-{
+-  if (argc != 2)
+-  {
+-    fprintf(stderr, "usage: timestamp_test <port>\n");
+-    return 1;
+-  }
+-
+-  char *port = argv[1];
+-
+-  hokuyo::Laser laser;
+-
+-  //printf("# %s\n", laser.getFirmwareVersion().c_str());
+-  //fprintf(stderr, "%s\n", laser.getFirmwareVersion().c_str());
+-
+-  /*
+-  int timeout = 1000;
+-  laser.sendCmd("TM0",timeout);
+-  long long int pc_start = timeHelper();
+-  laser.sendCmd("TM1",timeout);
+-  long long int hokuyo_start = laser.readTime();
+-  for (int i = 0; i < 10000; i++)
+-  {
+-    laser.sendCmd("TM1",timeout);
+-    long long int hokuyo_time = laser.readTime() - hokuyo_start;
+-    long long int pc_time = timeHelper() - pc_start;
+-    printf("%lli %lli\n", hokuyo_time, pc_time);
+-    fflush(stdout);
+-  }
+-  */
+-  /*int timeout = 1000;
+-  for (int i = 0; i < 10; i++)
+-  {
+-    fprintf(stderr, ".");
+-    laser.sendCmd("TM0",timeout);
+-    laser.sendCmd("TM1",timeout);
+-    long long int hokuyo_time = laser.readTime();
+-    long long int pc_time = timeHelper();
+-    laser.sendCmd("TM2",timeout);
+-   
+-    if (laser.requestScans(0, -1, 1, 0, 0, 1, timeout) != 0)
+-    {
+-      fprintf(stderr, "Error requesting scan.\n");
+-      return 1;
+-    }
+-
+-    hokuyo::LaserScan scan;
+-    laser.serviceScan(scan, timeout);
+-    long long int hokuyo_time2 = scan.self_time_stamp;
+-    long long int pc_time2 = scan.system_time_stamp;
+-
+-    printf("%lli %lli %lli %lli\n", hokuyo_time, pc_time, hokuyo_time2, pc_time2);
+-    fflush(stdout);
+-  }*/
+-
+-  //long long int initial_offset = getClockOffset(laser, 20);
+-  //long long int end_offset = getClockOffset(laser, 20);
+-  
+-  /*while (true)
+-  {
+-    getDataOffset(laser, 1);
+-    fflush(stdout);
+-  } */
+-  
+-  hokuyo::LaserScan  scan_;
+-
+-  laser.open(port);
+-  while (true)
+-  {
+-    try {
+-      //std::string status = laser.getStatus();
+-      //if (status == std::string("Sensor works well."))
+-      {
+-        laser.laserOn(); 
+-        laser.requestScans(true, -2.3562, 2.3562, 0, 0);
+-        //laser.serviceScan(scan_);
+-        laser.serviceScan(scan_);
+-      }
+-      //else
+-      //  fprintf(stderr, "%s\n", laser.getStatus().c_str());
+-    }
+-    catch (hokuyo::Exception e)
+-    {
+-      fprintf(stderr, "%s\n", e.what());
+-    }
+-    try {
+-        laser.stopScanning();
+-    }
+-    catch (hokuyo::Exception e)
+-    {
+-      fprintf(stderr, "%s\n", e.what());
+-    }
+-    //usleep(100000);
+-    try {
+-      //laser.close();
+-    }
+-    catch (hokuyo::Exception e)
+-    {
+-      fprintf(stderr, "%s\n", e.what());
+-    }
+-  }
+-}
+diff --git a/hokuyo_node/test/TODO b/hokuyo_node/test/TODO
+deleted file mode 100644
+index d869a9a..0000000
+--- a/hokuyo_node/test/TODO
++++ /dev/null
+@@ -1,3 +0,0 @@
+-Need to check:
+-* Unplug/replug doesn't kill the driver.
+-* Starting up with the laser scanning doesn't cause problems.
+diff --git a/hokuyo_node/test/unplug_test.launch b/hokuyo_node/test/unplug_test.launch
+deleted file mode 100644
+index e78634c..0000000
+--- a/hokuyo_node/test/unplug_test.launch
++++ /dev/null
+@@ -1,7 +0,0 @@
+-<launch>
+-  <!-- Useful launch file for testing if SIGHUP is triggered when a device
+-  is unplugged. -->
+-
+-  <machine name="localhost" address="localhost" ros-root="$(env ROS_ROOT)" ros-package-path="$(env ROS_PACKAGE_PATH)" default="true" /> 
+-  <node machine="localhost" name="hokuyo_node" pkg="hokuyo_node" type="hokuyo_node" />
+-</launch>
+diff --git a/racecar/racecar/config/racecar-v2/high_level_mux.yaml b/racecar/racecar/config/racecar-v2/high_level_mux.yaml
+index e422db0..0bef0e7 100644
+--- a/racecar/racecar/config/racecar-v2/high_level_mux.yaml
++++ b/racecar/racecar/config/racecar-v2/high_level_mux.yaml
+@@ -6,8 +6,8 @@
+ #   short_desc:     Short description (optional)
+ 
+ subscribers:
+-  - name:        "Nav_0"
+-    topic:       "input/nav_0"
++  - name:        "disp"
++    topic:       "/disp"
+     timeout:     0.2
+     priority:    20
+     short_desc:  "Input for autonomous navigation, highest priority"
+@@ -15,13 +15,13 @@ subscribers:
+   - name:        "Nav_1"
+     topic:       "input/nav_1"
+     timeout:     0.2
+-    priority:    15
++    priority:    1
+     short_desc:  "Input for autonomous navigation"
+ 
+   - name:        "Nav_2"
+     topic:       "input/nav_2"
+     timeout:     0.2
+-    priority:    10
++    priority:    15
+     short_desc:  "Input for autonomous navigation"
+ 
+   - name:        "Nav_3"
+@@ -33,6 +33,6 @@ subscribers:
+   - name:        "Default"
+     topic:       "input/default"
+     timeout:     1.0
+-    priority:    0
++    priority:    10
+     short_desc:  "Default input, lowest priority"
+-publisher:       "output"
+\ No newline at end of file
++publisher:       "output"
+diff --git a/racecar/racecar/config/racecar-v2/sensors.yaml b/racecar/racecar/config/racecar-v2/sensors.yaml
+index 179f66c..cadbd4a 100644
+--- a/racecar/racecar/config/racecar-v2/sensors.yaml
++++ b/racecar/racecar/config/racecar-v2/sensors.yaml
+@@ -1,6 +1,6 @@
+ 
+ laser_node:
+-  device: /dev/sensors/hokuyo
++  ip_address: 192.168.0.10
+ 
+ imu_node:
+   device: /dev/imu
+diff --git a/racecar/racecar/config/racecar-v2/vesc.yaml b/racecar/racecar/config/racecar-v2/vesc.yaml
+index 002b42e..b653863 100644
+--- a/racecar/racecar/config/racecar-v2/vesc.yaml
++++ b/racecar/racecar/config/racecar-v2/vesc.yaml
+@@ -1,6 +1,8 @@
+ 
+ # erpm (electrical rpm) = speed_to_erpm_gain * speed (meters / second) + speed_to_erpm_offset
+-speed_to_erpm_gain: 4614
++# speed_to_erpm_gain: 2000
++# speed_to_erpm_gain: 3000
++speed_to_erpm_gain: 1500
+ speed_to_erpm_offset: 0.0
+ 
+ # Set gains for converting acceleration to current and brake control values
+@@ -13,7 +15,7 @@ max_servo_speed: 3.2 # radians/second
+ servo_smoother_rate: 75.0 # messages/sec
+ 
+ # servo smoother - limits acceleration and smooths anything above limit
+-max_acceleration: 2.5 # meters/second^2
++max_acceleration: 3.5 # meters/second^2
+ throttle_smoother_rate: 75.0 # messages/sec
+ 
+ # servo value (0 to 1) =  steering_angle_to_servo_gain * steering angle (radians) + steering_angle_to_servo_offset
+@@ -27,7 +29,8 @@ vesc_to_odom/publish_tf: false
+ wheelbase: .25
+ 
+ vesc_driver:
+-  port: /dev/sensors/vesc
++  port: /dev/ttyACM0
++# port: /dev/sensors/vesc
+   duty_cycle_min: 0.0
+   duty_cycle_max: 0.0
+   current_min: 0.0
+@@ -35,8 +38,8 @@ vesc_driver:
+   brake_min: -20000.0
+   brake_max: 200000.0
+   speed_min: -23250
+-  speed_max: 23250
++  speed_max: 23250 #change
+   position_min: 0.0
+   position_max: 0.0
+-  servo_min: 0.15
+-  servo_max: 0.85
++  servo_min: 0.0
++  servo_max: 1.0
+diff --git a/racecar/racecar/config/racecar-v2/vesc_new.yaml b/racecar/racecar/config/racecar-v2/vesc_new.yaml
+index 74cdabe..c245d8e 100644
+--- a/racecar/racecar/config/racecar-v2/vesc_new.yaml
++++ b/racecar/racecar/config/racecar-v2/vesc_new.yaml
+@@ -23,7 +23,7 @@ vesc_to_odom/publish_tf: false
+ wheelbase: .25
+ 
+ vesc_driver:
+-  port: /dev/ttyACM1
++  port: /dev/ttyACM0
+   duty_cycle_min: 0.0
+   duty_cycle_max: 0.5
+   current_min: 0.0
+diff --git a/racecar/racecar/launch/includes/common/sensors.launch.xml b/racecar/racecar/launch/includes/common/sensors.launch.xml
+index 00caeac..12ec33b 100644
+--- a/racecar/racecar/launch/includes/common/sensors.launch.xml
++++ b/racecar/racecar/launch/includes/common/sensors.launch.xml
+@@ -7,8 +7,8 @@
+   <rosparam file="$(arg sensors_config)" command="load" />
+ 
+   <!-- laser -->
+-  <node pkg="hokuyo_node" type="hokuyo_node" name="laser_node" />
++  <node pkg="urg_node" type="urg_node" name="laser_node" />
+ <!-- Set the port to connect to here -->
+-  <param name="port" type="string" value="/dev/ttyACM0"/> 
++  <param name="port" type="string" value="ip_address: 192.168.0.15"/> 
+ 
+ </launch>
+diff --git a/racecar/racecar/launch/includes/racecar-v2-teleop.launch.xml b/racecar/racecar/launch/includes/racecar-v2-teleop.launch.xml
+index f59f9ba..71295a7 100644
+--- a/racecar/racecar/launch/includes/racecar-v2-teleop.launch.xml
++++ b/racecar/racecar/launch/includes/racecar-v2-teleop.launch.xml
+@@ -2,12 +2,14 @@
+ <launch>
+   <arg name="racecar_version" default="racecar-v2" />
+   <arg name="run_camera" default="false"/>
++  <arg name="run_joy" default="True"/>
+ 
+   <group ns="vesc">
++
+     <!-- joystick node -->
+     <include file="$(find racecar)/launch/includes/common/joy_teleop.launch.xml" >
+       <arg name="racecar_version" value="$(arg racecar_version)" />
+-    </include>
++    </include> -->
+ 
+     <!-- Spawn MUXs -->
+     <include file="$(find racecar)/launch/mux.launch" />
+@@ -16,14 +18,14 @@
+     <include file="$(find racecar)/launch/includes/$(arg racecar_version)/vesc.launch.xml" >
+       <arg name="racecar_version" value="$(arg racecar_version)" />
+     </include>
+-  </group>
++
+ 
+   <!-- start imu and laser scanner -->
+-  <include file="$(find racecar)/launch/includes/common/sensors.launch.xml" >
++  <!-- <include file="$(find racecar)/launch/includes/common/sensors.launch.xml" >
+     <arg name="racecar_version" value="$(arg racecar_version)" />
+-  </include>
++  </include> -->
+ 
+   <!-- static transforms, e.g. base_link to imu -->
+-  <include file="$(find racecar)/launch/includes/$(arg racecar_version)/static_transforms.launch.xml" />
+-
++   <!-- <include file="$(find racecar)/launch/includes/$(arg racecar_version)/static_transforms.launch.xml" /> -->
++  </group>
+ </launch>
+diff --git a/racecar/racecar/launch/known_map_localization.launch b/racecar/racecar/launch/known_map_localization.launch
+old mode 100644
+new mode 100755
+diff --git a/racecar/racecar/launch/mux.launch b/racecar/racecar/launch/mux.launch
+old mode 100644
+new mode 100755
+index 48e6662..082d48c
+--- a/racecar/racecar/launch/mux.launch
++++ b/racecar/racecar/launch/mux.launch
+@@ -25,12 +25,12 @@
+   
+   <!-- default (zero) ackermann command for high level MUX -->
+   <node name="zero_ackermann_cmd" pkg="rostopic" type="rostopic" args="pub -r 6 high_level/ackermann_cmd_mux/input/default ackermann_msgs/AckermannDriveStamped '{header: auto, drive: {steering_angle: 0.0, speed: 0.0} }'" />
+-  
++
+   <!-- High level MUX -->
+-  <include file="$(find ackermann_cmd_mux)/launch/standalone.launch" ns="high_level">
++ <include file="$(find ackermann_cmd_mux)/launch/standalone.launch" ns="high_level">
+     <arg name="nodelet_manager_name" value="ackermann_cmd_mux_nodelet_manager" />
+     <arg name="config_file" value="$(find racecar)/config/$(arg racecar_version)/high_level_mux.yaml" />
+-  </include>
++  </include> 
+ 
+   <!-- Low level MUX -->
+   <include file="$(find ackermann_cmd_mux)/launch/standalone.launch" ns="low_level">
+diff --git a/racecar/racecar/launch/teleop.launch b/racecar/racecar/launch/teleop.launch
+old mode 100644
+new mode 100755
+diff --git a/racecar/racecar/scripts/joy_teleop.py b/racecar/racecar/scripts/joy_teleop.py
+index 2878589..be7fab8 100755
+--- a/racecar/racecar/scripts/joy_teleop.py
++++ b/racecar/racecar/scripts/joy_teleop.py
+@@ -308,4 +308,4 @@ if __name__ == "__main__":
+     except JoyTeleopException:
+         pass
+     except rospy.ROSInterruptException:
+-        pass
++        pass
+\ No newline at end of file
+diff --git a/vesc/vesc_driver/launch/vesc_driver_node.launch b/vesc/vesc_driver/launch/vesc_driver_node.launch
+index f7d4765..d8a3bd5 100644
+--- a/vesc/vesc_driver/launch/vesc_driver_node.launch
++++ b/vesc/vesc_driver/launch/vesc_driver_node.launch
+@@ -9,7 +9,7 @@
+   <arg unless="$(arg debug)" name="launch_prefix" value="" />
+ 
+   <!-- VESC driver parameters -->
+-  <arg name="port" default="/dev/ttyUSB0" />
++  <arg name="port" default="/dev/ttyACM0" />
+ 
+   <!-- VESC driver node -->
+   <node pkg="vesc_driver" type="vesc_driver_node" name="$(arg node_name)"
+diff --git a/vesc/vesc_driver/src/vesc_driver_node.cpp b/vesc/vesc_driver/src/vesc_driver_node.cpp
+index 115191e..14777c8 100644
+--- a/vesc/vesc_driver/src/vesc_driver_node.cpp
++++ b/vesc/vesc_driver/src/vesc_driver_node.cpp
+@@ -4,7 +4,7 @@
+ 
+ int main(int argc, char** argv)
+ {
+-  ros::init(argc, argv, "vesc_driver_node");
++  ros::init(argc, argv, "vesc_driver_node123");
+   ros::NodeHandle nh;
+   ros::NodeHandle private_nh("~");
+ 

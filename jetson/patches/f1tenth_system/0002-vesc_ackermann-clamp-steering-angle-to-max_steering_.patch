@@ -1,0 +1,58 @@
+From 0c01e43690a250586aca1caa464d64d08a086151 Mon Sep 17 00:00:00 2001
+From: inharobo <wonjun0206@gmail.com>
+Date: Fri, 6 Nov 2026 17:41:23 +0900
+Subject: [PATCH 2/2] vesc_ackermann: clamp steering angle to
+ max_steering_angle (default 0.21 rad)
+
+---
+ .../include/vesc_ackermann/ackermann_to_vesc.h             | 1 +
+ vesc/vesc_ackermann/src/ackermann_to_vesc.cpp              | 7 ++++++-
+ 2 files changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/vesc/vesc_ackermann/include/vesc_ackermann/ackermann_to_vesc.h b/vesc/vesc_ackermann/include/vesc_ackermann/ackermann_to_vesc.h
+index 3edb06e..1e76a35 100644
+--- a/vesc/vesc_ackermann/include/vesc_ackermann/ackermann_to_vesc.h
++++ b/vesc/vesc_ackermann/include/vesc_ackermann/ackermann_to_vesc.h
+@@ -20,6 +20,7 @@ private:
+   // conversion gain and offset
+   double speed_to_erpm_gain_, speed_to_erpm_offset_;
+   double steering_to_servo_gain_, steering_to_servo_offset_;
++  double max_steering_angle_;
+ 
+   /** @todo consider also providing an interpolated look-up table conversion */
+ 
+diff --git a/vesc/vesc_ackermann/src/ackermann_to_vesc.cpp b/vesc/vesc_ackermann/src/ackermann_to_vesc.cpp
+index 0a00aaa..85c28e0 100644
+--- a/vesc/vesc_ackermann/src/ackermann_to_vesc.cpp
++++ b/vesc/vesc_ackermann/src/ackermann_to_vesc.cpp
+@@ -2,6 +2,7 @@
+ 
+ #include "vesc_ackermann/ackermann_to_vesc.h"
+ 
++#include <algorithm>
+ #include <cmath>
+ #include <sstream>
+ 
+@@ -24,6 +25,8 @@ AckermannToVesc::AckermannToVesc(ros::NodeHandle nh, ros::NodeHandle private_nh)
+     return;
+   if (!getRequiredParam(nh, "steering_angle_to_servo_offset", steering_to_servo_offset_))
+     return;
++  nh.param("max_steering_angle", max_steering_angle_, 0.21);
++  ROS_INFO("AckermannToVesc: max_steering_angle = %.3f rad", max_steering_angle_);
+ 
+   // create publishers to vesc electric-RPM (speed) and servo commands
+   erpm_pub_ = nh.advertise<std_msgs::Float64>("commands/motor/speed", 10);
+@@ -42,7 +45,9 @@ void AckermannToVesc::ackermannCmdCallback(const AckermannMsgPtr& cmd)
+ 
+   // calc steering angle (servo)
+   std_msgs::Float64::Ptr servo_msg(new std_msgs::Float64);
+-  servo_msg->data = steering_to_servo_gain_ * cmd->drive.steering_angle + steering_to_servo_offset_;
++  double steering = std::max(-max_steering_angle_,
++                             std::min(max_steering_angle_, static_cast<double>(cmd->drive.steering_angle)));
++  servo_msg->data = steering_to_servo_gain_ * steering + steering_to_servo_offset_;
+ 
+   // publish
+   if (ros::ok()) {
+-- 
+2.17.1
+

@@ -95,7 +95,7 @@ fi
 if unzip -l "$OUT" | grep -qiE '\.(mp4|mov|avi|mkv|jpg|jpeg|heic)$'; then
   echo "오류: zip에 사진·영상이 들어갔다."; unzip -l "$OUT" | grep -iE '\.(mp4|mov|avi|mkv|jpg|jpeg|heic)$' | head; fail=1
 fi
-SECRET_SCAN="$(unzip -p "$OUT" 2>/dev/null | grep -aoE '(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|xox[baprs]-[A-Za-z0-9-]{10,})' | sort -u | head)"
+SECRET_SCAN="$(unzip -p "$OUT" 2>/dev/null | grep -aoE '(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|xox[baprs]-[A-Za-z0-9-]{10,})' | sort -u | head || true)"
 if [ -n "$SECRET_SCAN" ]; then
   echo "오류: 토큰·키로 보이는 문자열이 있다."; echo "$SECRET_SCAN"; fail=1
 fi

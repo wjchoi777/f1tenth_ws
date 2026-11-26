@@ -15,8 +15,10 @@
 
 | 무엇 | 어디 |
 |---|---|
-| 결과 보고서 초안 | [`docs/final/report_draft.md`](docs/final/report_draft.md) |
-| 발표 초안 (대본 포함) | [`docs/final/presentation_outline.md`](docs/final/presentation_outline.md), `docs/final/presentation_draft.pptx` |
+| **제출용 결과 보고서** | `docs/final/결과보고서_F1x-It.docx` (표지 1쪽 + 본문 7쪽). 초안은 [`docs/final/report_draft.md`](docs/final/report_draft.md) |
+| **제출용 발표 자료** | `docs/final/결과발표자료_F1x-It.pptx` (20장, 학교 양식 디자인). 초안은 [`docs/final/presentation_outline.md`](docs/final/presentation_outline.md) |
+| **발표 대본·녹화 방법** | [`docs/final/presentation_script.md`](docs/final/presentation_script.md) |
+| **사람이 넣을 사진·영상 목록** | [`docs/final/media_slots.md`](docs/final/media_slots.md) |
 | 그림 8종 / 표 8종 | [`docs/final/figures/`](docs/final/figures/), [`docs/final/tables/`](docs/final/tables/) |
 | Phase 5 판정과 판정 검증 | [`docs/phase5_result_20261120.md`](docs/phase5_result_20261120.md) |
 | 원인 분석과 실현 가능성 | [`docs/phase5_cause_analysis.md`](docs/phase5_cause_analysis.md) |
@@ -264,14 +266,26 @@ docker exec -u ubuntu f1tenth-melodic bash -lc \
 
 ```bash
 python3 docs/final/figures/make_figures.py    # PNG 300dpi + SVG 8종 (bags가 있으면 더 정확)
-python3 docs/final/make_pptx.py               # presentation_draft.pptx 14장
+
+# 제출물 (학교 양식 파일이 docs/templates/에 있어야 한다. python-pptx, python-docx 필요)
+python3 docs/final/make_submission_pptx.py    # 결과발표자료_F1x-It.pptx (20장)
+python3 docs/final/make_submission_docx.py    # 결과보고서_F1x-It.docx (표지 1쪽 + 본문 7쪽)
+
+python3 docs/final/make_pptx.py               # (초안) presentation_draft.pptx
 ```
+
+실차 사진과 발표 영상은 코드로 만들지 않는다. 들어갈 자리는 빈 상자로 두었고 목록은
+[`docs/final/media_slots.md`](docs/final/media_slots.md)에 있다.
 
 ### 5.5 제출 zip
 
 ```bash
-bash scripts/make_submission_zip.sh           # bags 제외, jetson 포함
+bash scripts/make_submission_zip.sh --yes     # docs/final/F1x-It_소스코드.zip
 ```
+
+bags·제출 문서(pptx/docx)·양식 원본은 빼고, 사진·영상·토큰이 섞이지 않았는지 검사한다.
+이 zip을 풀어 README 3.2절대로 컨테이너에서 `catkin_make`가 되고 테스트(C++ 14개, Python 5개)가
+통과하는 것을 2026-11-27에 확인했다.
 
 ---
 

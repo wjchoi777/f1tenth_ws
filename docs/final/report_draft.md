@@ -1,5 +1,9 @@
 # 결과 보고서 초안
 
+> **이 문서는 초안이다. 제출본은 `docs/final/결과보고서_F1x-It.docx`(표지 1쪽 + 본문 7쪽)이고,**
+> 양식(`docs/templates/결과보고서_팀명.hwp`)의 표지 칸과 1~9 항목 구조를 그대로 옮긴 것이다.
+> 다시 만들려면 `python3 docs/final/make_submission_docx.py`. 아래 초안은 같은 내용의 긴 판이다.
+>
 > 학교 결과 보고서 양식의 **9개 항목 순서 그대로** 썼다. 분량 목표 **5 ~ 8쪽**(그림 8개, 표 8개 포함).
 > 그림은 `docs/final/figures/`, 표는 `docs/final/tables/`에 있다.
 > 숫자는 결과 문서와 결과 폴더에서만 가져왔고, 없는 것은 `TODO`로 두었다.
@@ -10,11 +14,11 @@
 
 | 항목 | 내용 |
 |---|---|
-| **팀명** | **TODO** |
-| **작품명** | **LiDAR Localization Confidence 기반 MPC 속도 조절의 실차 검증** |
+| **팀명** | **F1x-It (픽스잇)** |
+| **작품(과제)명** | 국문 **LiDAR 기반 Localization Confidence-Aware MPC를 이용한 F1TENTH 적응형 주행제어** / 영문 Confidence-Aware Model Predictive Control for Adaptive F1TENTH Driving Using LiDAR-Based Localization |
 | 지도교수 | **TODO** |
 | 멘토 | **TODO** |
-| 팀원 (성명 / 학과 / 학번 / 역할) | **TODO** — `docs/final/project_record.md` 3절 |
+| 팀원 (성명 / 학과 / 학번 / 역할) | 최원준 / 스마트모빌리티공학과 / 12234004 / 팀장, 총괄·실차 구축·실험·실험 설계와 판정 · 박성빈 / 조선해양공학과 / 12240565 / 팀원, MPC(M3)·제어(**확인 필요**) · 민채원 / 컴퓨터공학과 / 12243885 / 팀원, Quality 검증(M2)·판정 기준 동결(**확인 필요**) |
 | 과제 기간 | 2026-2학기 (저장소 기준 2026-10-28 ~ 2026-11-26) |
 | 플랫폼 | F1TENTH (Jetson Nano, ROS Melodic, VESC, Hokuyo UST-10LX) |
 

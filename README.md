@@ -56,6 +56,8 @@ f1tenth_ws/
 │   ├─ src/robo/                 실차 기본 구동 패키지 사본
 │   ├─ patches/f1tenth_system/   upstream 패치 2개 (VESC FW 6.x, 조향 클램프)
 │   ├─ env/                      OS·ROS·OSQP 버전, 패키지 목록, 11/23 실행 로그, 풀이 시간 측정
+│   ├─ tools/odom_diag/          11/20 오도메트리·gain 진단 스크립트 11개 (읽기 전용)
+│   ├─ robo_with_git_history.tar.gz  robo 패키지의 git 이력(커밋 9개, 원격 없음)
 │   └─ debs/, *.sh               foxglove_bridge arm64 deb와 설치 스크립트
 ├─ docs/
 │   ├─ final/                    ★ 제출물 (보고서·발표·그림·표·기록·영상 가이드)

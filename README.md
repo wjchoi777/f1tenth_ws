@@ -16,7 +16,7 @@
 | 무엇 | 어디 |
 |---|---|
 | **제출용 결과 보고서** | `docs/final/결과보고서_F1x-It.docx` (표지 1쪽 + 본문 7쪽). 초안은 [`docs/final/report_draft.md`](docs/final/report_draft.md) |
-| **제출용 발표 자료** | `docs/final/결과발표자료_F1x-It.pptx` (20장, 학교 양식 디자인). 초안은 [`docs/final/presentation_outline.md`](docs/final/presentation_outline.md) |
+| **제출용 발표 자료** | `docs/final/결과발표자료_F1x-It.pptx` (22장, 학교 양식 디자인). 초안은 [`docs/final/presentation_outline.md`](docs/final/presentation_outline.md) |
 | **발표 대본·녹화 방법** | [`docs/final/presentation_script.md`](docs/final/presentation_script.md) |
 | **사람이 넣을 사진·영상 목록** | [`docs/final/media_slots.md`](docs/final/media_slots.md) |
 | 그림 8종 / 표 8종 | [`docs/final/figures/`](docs/final/figures/), [`docs/final/tables/`](docs/final/tables/) |
@@ -268,7 +268,7 @@ docker exec -u ubuntu f1tenth-melodic bash -lc \
 python3 docs/final/figures/make_figures.py    # PNG 300dpi + SVG 8종 (bags가 있으면 더 정확)
 
 # 제출물 (학교 양식 파일이 docs/templates/에 있어야 한다. python-pptx, python-docx 필요)
-python3 docs/final/make_submission_pptx.py    # 결과발표자료_F1x-It.pptx (20장)
+python3 docs/final/make_submission_pptx.py    # 결과발표자료_F1x-It.pptx (22장)
 python3 docs/final/make_submission_docx.py    # 결과보고서_F1x-It.docx (표지 1쪽 + 본문 7쪽)
 
 python3 docs/final/make_pptx.py               # (초안) presentation_draft.pptx

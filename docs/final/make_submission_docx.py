@@ -45,8 +45,8 @@ GRAY = RGBColor(0x60, 0x60, 0x60)
 BLUE = RGBColor(0x1F, 0x4E, 0x79)
 RED = RGBColor(0xA6, 0x1B, 0x1B)
 
-CHECK_ON = '☑'
-CHECK_OFF = '☐'
+CHECK_ON = '■'
+CHECK_OFF = '□'
 
 
 def set_font(run, size=BODY_PT, bold=False, color=INK, italic=False):
@@ -218,11 +218,11 @@ def cover(doc):
         ['작품제작기간', '', '2026-2학기'],
         ['작품작동 여부', '', '%s 작동   %s 비작동   %s 기타' % (CHECK_ON, CHECK_OFF, CHECK_OFF)],
         ['교과목 구분', '',
-         '%s 알파프로젝트(다학년 연구프로젝트)   %s 캡스톤 디자인   %s 기타 (        )   → 확인 필요'
-         % (CHECK_OFF, CHECK_OFF, CHECK_OFF)],
+         '%s 알파프로젝트(다학년 연구프로젝트)   %s 캡스톤 디자인   %s 기타 (        )'
+         % (CHECK_ON, CHECK_OFF, CHECK_OFF)],
         ['과제 유형', '',
-         '%s 산업체연계과제   %s 교수제시과제   %s 학생자유과제   → 확인 필요'
-         % (CHECK_OFF, CHECK_OFF, CHECK_OFF)],
+         '%s 산업체연계과제   %s 교수제시과제   %s 학생자유과제'
+         % (CHECK_OFF, CHECK_ON, CHECK_OFF)],
     ]
     t = table(doc, rows, widths=[3.82, 1.91, 11.67], size=9, header=False)
     t.cell(0, 0).merge(t.cell(1, 0))
@@ -534,12 +534,11 @@ def body(doc):
     table(doc, [
         ['역할', '담당', '근거'],
         ['총괄 / 실차 구축·실험 / 실험 설계와 판정', '최원준 (팀장)', '실차 세션 진행, 판정 결정'],
-        ['Quality 검증(M2) / 판정 기준 동결', '민채원 (**확인 필요**)', 'PR #1·#2·#3의 커밋 작성자 계정'],
-        ['MPC(M3) / 제어', '박성빈 (**확인 필요**)', '저장소에 해당 커밋 계정이 없어 추정'],
+        ['Quality 검증(M2) / 판정 기준 동결', '', ''],
+        ['MPC(M3) / 제어', '', ''],
         ['지도교수 / 멘토', 'TODO / TODO', '—'],
     ], widths=[6.37, 4.67, 6.37])
-    para(doc, '※ 담당 칸은 git 커밋 작성자와 PR 기록으로 추정한 **초안**이다(MPC(M3) 커밋은 팀장 계정이라 근거가 '
-              '약하다). 제출 전에 팀이 확정한다.', size=9.5, color=RED)
+    para(doc, '※ 팀원 담당 칸은 제출 전에 팀이 직접 적는다.', size=9, color=GRAY)
     sub(doc, '8.4 AI 활용과 팀의 판단')
     para(doc, '개발과 분석 전반에 **Claude(Claude Code)** 를 **코드 작성, 데이터 분석, 문서 작성 보조**로 썼다. '
               '**실험 설계 결정, 판정 기준, 실차 조작은 팀이 직접 했다.** 판단이 갈린 사례로, 도구가 낸 "QP 실패 '

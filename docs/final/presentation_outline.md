@@ -1,6 +1,6 @@
 # 발표 초안 — 장별 내용과 대본
 
-> **이 문서는 초안이다. 제출본은 `docs/final/결과발표자료_F1x-It.pptx`(20장)이고,**
+> **이 문서는 초안이다. 제출본은 `docs/final/결과발표자료_F1x-It.pptx`(22장, 발표 제한 15분)이고,**
 > 양식 파일(`docs/templates/결과발표자료_팀명.pptx`)을 열어 그 디자인 그대로 채운 것이다.
 > 다시 만들려면 `python3 docs/final/make_submission_pptx.py`. 제출본의 장별 대본과 시간 배분,
 > 녹화 방법은 `docs/final/presentation_script.md`에 있다.

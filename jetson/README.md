@@ -9,10 +9,24 @@
 | `src/robo/` | 실차 기본 구동 패키지(VESC 드라이버 + ackermann 변환 + teleop). `~/catkin_ws/src/robo`의 사본 |
 | `patches/f1tenth_system/` | upstream `f1tenth_system`에 올린 커밋 2개와 현장 상태 기록 |
 | `env/` | OS·ROS·OSQP 버전, 설치 패키지 목록, 네트워크 설정, 11/23 실행 로그, Jetson 풀이 시간 측정 |
+| `tools/odom_diag/` | 2026-11-20 오도메트리·gain 진단 스크립트 11개(5절). bag을 **읽기만** 한다 |
+| `robo_with_git_history.tar.gz` | `src/robo`와 같은 패키지를 `.git`까지 묶은 것(커밋 9개, 86 KB). robo는 원격 저장소가 없어 이 묶음이 유일한 이력이다 |
 | `debs/`, `fetch_bridge_debs.sh`, `install_bridge.sh` | foxglove_bridge 설치용 arm64 deb와 설치 스크립트(기존 파일) |
 
 실차 환경 요약: Jetson Nano(t210, R32.6.1), Ubuntu 18.04, ROS Melodic, Python 2.7, GCC 7.5,
 워크스페이스 `~/conf_ws`(이 저장소를 `src/conf_speed`로 링크) + `~/catkin_ws`(robo, f1tenth_system).
+
+**워크스페이스 체인 (2026-11-24에 각 `devel/_setup_util.py`로 확인)**
+
+| 워크스페이스 | 빌드 때 underlay |
+|---|---|
+| `~/catkin_ws` | `/opt/ros/melodic` |
+| `~/conf_ws` | `~/catkin_ws/devel` → `/opt/ros/melodic` |
+| `~/KORA_K3` (이전 사용자 overlay, 이 저장소에 포함하지 않음) | `~/catkin_ws/devel` → `/opt/ros/melodic` |
+
+`conf_ws`와 `KORA_K3`는 둘 다 `catkin_ws` 위에 따로 얹혀 있고 한 줄로 이어져 있지 않다.
+2026-11-23 실차 mpc 실행 때의 환경도 `CMAKE_PREFIX_PATH=~/conf_ws/devel:~/catkin_ws/devel:/opt/ros/melodic`
+였다(ROS 로그의 roslaunch 환경 기록).
 
 ---
 
@@ -113,3 +127,46 @@ B0 실제 값(0.60 / 0.45)과 다르다. 실제 주행 중 값은 bag의 `/mpc/d
 | `~/jetson_patches/` | 위 2절 파일의 원본 |
 | `~/jetson_env/` | 위 3절 파일의 원본(로그 전체, 지우지 않은 상태) |
 | `~/f1tenth_jetson_20261124.tar.gz` (+ `.md5`) | 11/24 Jetson 전체 묶음 190 MB. 저장소에 넣지 않는다 |
+
+---
+
+## 5. `tools/odom_diag` — 오도메트리·gain 진단 스크립트 (2026-11-20)
+
+`speed_to_erpm_gain`이 틀린 것을 찾고 7630을 확정할 때 쓴 스크립트다. 모두 **읽기 전용**(bag을
+읽기만 한다)이고 Python 2 + rosbag + numpy로 돈다. 결과 txt·csv는 저장소에 넣지 않았다.
+보고서의 사후 보정(`docs/bag_correction_20261120.md`)과 B0 일탈 8(`docs/mpc_b0_result_20261123.md`)이
+이 스크립트들을 가리킨다.
+
+| 스크립트 | 용도 |
+|---|---|
+| `diag.py` | trial bag의 오도메트리 진단(`/odom` vs 명령 속도 등). 안에 `GAIN = 2000.0`이 고정되어 있다(당시 설정값) |
+| `start1s.py` | bag 첫 1초의 ERPM, 명령 속도, odom vx (출발 직후 상태 확인) |
+| `scan_motion.py` | 오도메트리 없이 `/scan_raw` 거리 변화로 움직임 확인 |
+| `icp_motion.py` | `/scan_raw` scan-to-scan ICP로 이동 추정 |
+| `icp2.py` | ICP + 진행 방향 관측성, 같은 구간 ERPM 적분 CSV. 복도 진행 방향을 과소 추정하므로 gain 결정에는 쓰지 않았다 |
+| `mapmatch.py` | 첫·마지막 scan을 맵에 전역 매칭, 진행 방향 모호성 프로파일 |
+| `mapseries.py` | 일정 간격으로 scan을 맵에 전역 매칭(`mapmatch.py` 사용) |
+| `maptrack.py` | 오도메트리 없이 scan-to-map 추적 + ERPM 적분. **gain 진단의 주 도구**(bag 6개에서 7629 ± 24) |
+| `aggregate.py` | `maptrack.py` 결과(`t00N_track.csv`)에서 bag별 gain 집계. `MAP_SCALE = 1.065`는 당시 미확인 값이고, 이후 맵 축척은 정상으로 확인됐다(기둥 간격 900 cm) |
+| `amcl_at_s.py` | `/trial/distance`가 지정 station을 지날 때의 `/amcl_pose` x 확인(출발 x 기본 −1.77) |
+| `calib.py` | bag 하나 + 줄자 거리(cm)로 gain 보정. `calib.py BAG TAPE_CM LATERAL_CM` |
+
+**`calib.py` 알려진 버그 (고치지 않았다)**
+
+- "still before"(출발 전 1초 정지) 계산: 첫 `|ERPM| > 300` 직전에 `50 < |ERPM| < 300`인 구간(서서히
+  출발)이 있으면 정지 구간의 시작이 끝보다 늦어져 **음수**가 나오고 FAIL로 판정한다. 2026-11-23
+  calib_01에서 `−0.40 s`로 나왔다. 원본 데이터는 출발 전 약 20.3 s 동안 ERPM 0, 명령 0이었고,
+  사전 기준(비율 0.97 ~ 1.03, gain 7400 ~ 7860) 안이어서 사람 판단으로 채택했다(비율 1.006, gain 7629).
+  **결과를 본 뒤 판정 도구를 고치면 판정이 흔들리므로 고치지 않았다.**
+- 출력의 `/trial/distance` 줄은 gain 2000을 가정한 계산이 박혀 있다. gain 7630으로 달린 bag에는 맞지 않는다.
+
+## 6. `robo_with_git_history.tar.gz` — robo 패키지의 git 이력
+
+`src/robo/`는 커밋된 파일만 펼쳐 둔 사본이고, 이 묶음은 같은 패키지를 `.git`까지 포함해 받은 것이다
+(86 KB, 커밋 9개, 마지막 `a25491f` "vesc.yaml: gain 7630, wheelbase 0.33"). robo는 **원격 저장소가 없어서**
+이 파일이 유일한 이력이다. `.git/config`에 remote나 자격 정보는 없다.
+
+```bash
+tar xzf jetson/robo_with_git_history.tar.gz -C ~/catkin_ws/src   # robo/ 가 통째로 풀린다
+git -C ~/catkin_ws/src/robo log --oneline
+```

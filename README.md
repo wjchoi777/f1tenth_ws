@@ -19,7 +19,12 @@
 | **제출용 발표 자료** | `docs/final/결과발표자료_F1x-It.pptx` (22장, 학교 양식 디자인). 초안은 [`docs/final/presentation_outline.md`](docs/final/presentation_outline.md) |
 | **발표 대본·녹화 방법** | [`docs/final/presentation_script.md`](docs/final/presentation_script.md) |
 | **사람이 넣을 사진·영상 목록** | [`docs/final/media_slots.md`](docs/final/media_slots.md) |
+| **영어 포스터 (A0 세로)** | `docs/final/F1x-It_Poster_EN.pptx` / `.pdf` (1쪽, 841 × 1189 mm) |
+| **영어 발표 자료 (페차쿠차)** | `docs/final/F1x-It_Presentation_EN.pptx` (표지 1 + 본문 **20장**, 장당 20초 자동 전환) |
+| **영어 대본·영상 녹화 방법** | [`docs/final/presentation_script_EN.md`](docs/final/presentation_script_EN.md), [`docs/final/pechakucha_guide.md`](docs/final/pechakucha_guide.md) |
+| **영어 자료에 넣을 사진·영상** | [`docs/final/media_slots_EN.md`](docs/final/media_slots_EN.md) |
 | 그림 8종 / 표 8종 | [`docs/final/figures/`](docs/final/figures/), [`docs/final/tables/`](docs/final/tables/) |
+| 영어 그림 19종 / 클립 2종 | [`docs/final/figures_en/`](docs/final/figures_en/), [`docs/final/clips/`](docs/final/clips/) |
 | Phase 5 판정과 판정 검증 | [`docs/phase5_result_20261120.md`](docs/phase5_result_20261120.md) |
 | 원인 분석과 실현 가능성 | [`docs/phase5_cause_analysis.md`](docs/phase5_cause_analysis.md) |
 | MPC B0 실차 검증 결과 | [`docs/mpc_b0_result_20261123.md`](docs/mpc_b0_result_20261123.md) |
@@ -279,7 +284,33 @@ python3 docs/final/make_pptx.py               # (초안) presentation_draft.pptx
 실차 사진과 발표 영상은 코드로 만들지 않는다. 들어갈 자리는 빈 상자로 두었고 목록은
 [`docs/final/media_slots.md`](docs/final/media_slots.md)에 있다.
 
-### 5.5 제출 zip
+### 5.5 영어 포스터와 페차쿠차 발표 자료
+
+평가 기준이 바뀌어(영어, 포스터 + 20장 페차쿠차) 따로 만든 한 벌이다. 한국어 제출물과
+그림(`docs/final/figures/`)은 그대로 둔다.
+
+```bash
+python3 docs/final/figures_en/make_figures_en.py   # 일반인용 영어 그림 19종 (PNG 200dpi)
+python3 tools/make_clips.py                        # 19초 애니메이션 클립 2종 (gif, ffmpeg 있으면 mp4도)
+
+python3 docs/final/make_pechakucha_pptx.py         # F1x-It_Presentation_EN.pptx (표지 1 + 본문 20장)
+python3 docs/final/make_poster_en.py               # F1x-It_Poster_EN.pptx (A0 세로)
+python3 docs/final/make_pechakucha_guide.py        # pechakucha_guide.md + presentation_script_EN.md
+
+# 포스터 PDF (LibreOffice)
+soffice --headless --convert-to pdf --outdir docs/final docs/final/F1x-It_Poster_EN.pptx
+
+python3 docs/final/check_en_materials.py           # 20장·20초·대본 길이·A0·클립 길이 검사
+```
+
+슬라이드 내용과 영어·한국어 대본은 [`docs/final/en_script.py`](docs/final/en_script.py)
+한 곳에만 있다. 대본을 고치면 pptx와 두 md를 다시 만든다. 본문이 **정확히 20장**인지는
+`make_pechakucha_pptx.py`가 찍어 준다(초과하면 감점).
+
+실차 bag 재생 화면을 그대로 녹화하고 싶으면
+[`tools/record_bag_clip.sh`](tools/record_bag_clip.sh)를 쓴다(ffmpeg 필요).
+
+### 5.6 제출 zip
 
 ```bash
 bash scripts/make_submission_zip.sh --yes     # docs/final/F1x-It_소스코드.zip
